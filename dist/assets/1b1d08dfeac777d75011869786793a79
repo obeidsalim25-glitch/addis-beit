@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="27" height="27" viewBox="0 0 27 27" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Vector">
+<use xlink:href="#stroke0_0_31" fill="#005430"/>
+<mask id="stroke1_0_31" fill="white">
+<use xlink:href="#stroke0_0_31"/>
+</mask>
+<path d="M24 10.5C22.35 10.5 21 11.85 21 13.5H19.5V0L0 7.5V27H27V13.5C27 11.85 25.65 10.5 24 10.5ZM3 9.555L16.5 4.365V13.5H9V24H3V9.555ZM24 24H19.5V19.5H16.5V24H12V16.5H24V24Z" stroke-width="1.4" stroke="white" mask="url(#stroke1_0_31)"/>
+</g>
+<defs>
+<path id="stroke0_0_31" d="M24 10.5C22.35 10.5 21 11.85 21 13.5H19.5V0L0 7.5V27H27V13.5C27 11.85 25.65 10.5 24 10.5ZM3 9.555L16.5 4.365V13.5H9V24H3V9.555ZM24 24H19.5V19.5H16.5V24H12V16.5H24V24Z"/>
+</defs>
+</svg>

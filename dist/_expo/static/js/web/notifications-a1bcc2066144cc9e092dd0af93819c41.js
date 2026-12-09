@@ -1,0 +1,3 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return c}});var t=r(d[0]),n=r(d[1]),o=r(d[2]);function c(){const c=(0,t.c)(2);let s;c[0]===Symbol.for("react.memo_cache_sentinel")?(s={pathname:"/(tabs)",params:{showNotificationPrompt:"1"}},c[0]=s):s=c[0];const f=s;let l;return c[1]===Symbol.for("react.memo_cache_sentinel")?(l=(0,o.jsx)(n.Redirect,{href:f}),c[1]=l):l=c[1],l}},776,[798,799,6]);
+//# sourceMappingURL=/_expo/static/js/web/notifications-a1bcc2066144cc9e092dd0af93819c41.js.map
+//# debugId=988191c0-5545-495e-a9f4-464f2e8d2587

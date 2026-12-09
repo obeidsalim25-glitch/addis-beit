@@ -1,0 +1,252 @@
+import { Image } from 'expo-image';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+
+import { AnimatedHeartButton } from '@/components/AnimatedPrimitives';
+import { BathIcon, BedIcon, GuestsIcon, HeartIcon, KeyIcon } from '@/components/Icons';
+import { Palette, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { useLanguage } from '@/context/LanguageContext';
+import { useSaved } from '@/context/SavedContext';
+import { type Apartment } from '@/data/apartments';
+import { hapticSelection } from '@/utils/haptics';
+
+interface ApartmentCardProps {
+  apartment: Apartment;
+  width: number;
+  onPress: (apartment: Apartment) => void;
+}
+
+export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps) {
+  const { language, t, rowDirection, textAlign, writingDirection } = useLanguage();
+  const { isSaved, toggleSaved } = useSaved();
+  const saved = isSaved(apartment.id);
+
+  const scale = useSharedValue(1);
+  const animatedCardStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.975, { damping: 18, stiffness: 260 });
+  };
+
+  const handlePressOut = () => {
+    scale.value = withSpring(1, { damping: 16, stiffness: 240 });
+  };
+
+  return (
+    <Animated.View style={[{ width }, animatedCardStyle]}>
+      <View style={styles.card}>
+        <Pressable
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          onPress={() => {
+            hapticSelection();
+            onPress(apartment);
+          }}
+          style={styles.cardContent}>
+          <View style={styles.photoWrapper}>
+            <Image source={apartment.image} style={styles.photo} contentFit="cover" transition={200} />
+          </View>
+
+          <View style={styles.body}>
+            <View style={styles.headerBlock}>
+              <View style={[styles.titlePriceRow, { flexDirection: rowDirection }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.title, { textAlign, writingDirection }]}>
+                  {apartment.title[language]}
+                </Text>
+
+                <View style={[styles.priceRow, { flexDirection: rowDirection }]}>
+                  <Text style={styles.priceValue}>${apartment.pricePerNight}</Text>
+                  <Text style={[styles.priceSuffix, { writingDirection }]}>{t.card.perNight}</Text>
+                </View>
+              </View>
+
+              <Text style={[styles.neighborhood, { textAlign, writingDirection }]}>
+                {t.neighborhoods[apartment.neighborhood]}
+              </Text>
+            </View>
+
+            <View style={[styles.amenitiesRow, { flexDirection: rowDirection }]}>
+              <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
+                <BedIcon size={16} color={Palette.textSecondary} />
+                <Text numberOfLines={1} style={[styles.amenityText, { writingDirection }]}>
+                  {t.card.beds(apartment.beds)}
+                </Text>
+              </View>
+
+              <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
+                <BathIcon size={16} color={Palette.textSecondary} />
+                <Text numberOfLines={1} style={[styles.amenityText, { writingDirection }]}>
+                  {t.card.baths(apartment.baths)}
+                </Text>
+              </View>
+
+              <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
+                <GuestsIcon size={16} color={Palette.textSecondary} />
+                <Text numberOfLines={1} style={[styles.amenityText, { writingDirection }]}>
+                  {t.card.guests(apartment.guests)}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </Pressable>
+
+        <View
+          pointerEvents="box-none"
+          style={[styles.photoOverlayRow, { flexDirection: rowDirection }]}>
+          {apartment.selfCheckIn ? (
+            <View style={[styles.badge, { flexDirection: rowDirection }]}>
+              <KeyIcon size={13} color={Palette.primary} />
+              <Text style={[styles.badgeText, { writingDirection }]}>{t.card.selfCheckIn}</Text>
+            </View>
+          ) : (
+            <View />
+          )}
+
+          <AnimatedHeartButton
+            accessibilityLabel={
+              language === 'ar'
+                ? saved
+                  ? 'إزالة من المحفوظات'
+                  : 'حفظ الشقة'
+                : saved
+                  ? 'Remove from saved'
+                  : 'Save apartment'
+            }
+            onToggle={() => toggleSaved(apartment.id)}
+            style={styles.favoriteButton}>
+            <HeartIcon size={21} filled={saved} color={Palette.primary} />
+          </AnimatedHeartButton>
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Palette.surface,
+    borderRadius: Radii.card,
+    paddingTop: Spacing.one,
+    paddingBottom: 14,
+    paddingHorizontal: 7,
+    height: 279,
+    justifyContent: 'space-between',
+    position: 'relative',
+    ...Shadows.card,
+  },
+  cardContent: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  cardPressed: {
+    opacity: 0.94,
+    transform: [{ scale: 0.99 }],
+  },
+  photoWrapper: {
+    width: '100%',
+    height: 158,
+    borderRadius: Radii.card,
+    overflow: 'hidden',
+    backgroundColor: Palette.surfaceMuted,
+  },
+  photo: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  photoOverlayRow: {
+    position: 'absolute',
+    top: 7,
+    left: 7,
+    right: 7,
+    height: 158,
+    paddingHorizontal: 11,
+    paddingTop: 11,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    zIndex: 1,
+  },
+  badge: {
+    backgroundColor: Palette.surface,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 9,
+    paddingVertical: Spacing.xs,
+    alignItems: 'center',
+    gap: 5,
+  },
+  badgeText: {
+    ...Typography.cardBadge,
+    color: Palette.textPrimary,
+  },
+  favoriteButton: {
+    width: 40,
+    height: 40,
+    borderRadius: Radii.pill,
+    backgroundColor: Palette.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    paddingHorizontal: 5,
+    gap: Spacing.md,
+  },
+  headerBlock: {
+    gap: Spacing.half,
+  },
+  titlePriceRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  title: {
+    ...Typography.cardTitle,
+    color: Palette.textPrimary,
+    flex: 1,
+  },
+  priceRow: {
+    alignItems: 'baseline',
+    gap: Spacing.one,
+    flexShrink: 0,
+  },
+  priceValue: {
+    ...Typography.cardPriceValue,
+    color: Palette.textPrimary,
+  },
+  priceSuffix: {
+    ...Typography.cardPriceSuffix,
+    color: Palette.textSecondary,
+  },
+  neighborhood: {
+    ...Typography.cardNeighborhood,
+    color: Palette.primary,
+  },
+  amenitiesRow: {
+    gap: 8,
+    alignItems: 'center',
+  },
+  amenityPill: {
+    flex: 1,
+    height: 37,
+    backgroundColor: Palette.surfaceMuted,
+    borderRadius: Radii.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+  },
+  amenityText: {
+    ...Typography.cardAmenity,
+    color: Palette.textSecondary,
+  },
+});

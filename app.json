@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Addis Beit",
+    "slug": "addis-beit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "addisbeit",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.ubbyboi.addis-beit",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Addis Beit",
+      "shortName": "Addis Beit",
+      "themeColor": "#005430",
+      "backgroundColor": "#FDFDFD"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FDFDFD",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Addis Beit lets you choose photos for your property listing.",
+          "cameraPermission": "Addis Beit uses your camera to add photos to your property listing.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6d318ae2-7864-4596-8b7b-f90735eedb4e"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6d318ae2-7864-4596-8b7b-f90735eedb4e"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
+  }
+}

@@ -1,0 +1,1156 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { type TextStyle, type ViewStyle } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { hapticSelection } from '@/utils/haptics';
+
+const LANGUAGE_STORAGE_KEY = '@addis_beit/language';
+
+export type Language = 'en' | 'ar';
+export type NeighborhoodKey = 'bole' | 'kazanchis' | 'cmc' | 'oldAirport';
+
+interface Translations {
+  brandFirst: string;
+  brandSecond: string;
+  brandFull: string;
+  languageBadge: string;
+  heroEyebrow: string;
+  heroTitleLine1: string;
+  heroTitleLine2: string;
+  heroSubtitle: string;
+  searchPlaceholder: string;
+  searchInputPlaceholder: string;
+  clearSearch: string;
+  noSearchResults: string;
+  sections: {
+    mostRelevant: string;
+    popularBole: string;
+    popularKazanchis: string;
+    searchResults: string;
+  };
+  neighborhoods: Record<NeighborhoodKey, string>;
+  card: {
+    selfCheckIn: string;
+    perNight: string;
+    beds: (count: number) => string;
+    baths: (count: number) => string;
+    guests: (count: number) => string;
+  };
+  whyBook: {
+    eyebrow: string;
+    heading: string;
+    items: {
+      selfCheckInTitle: string;
+      selfCheckInDesc: string;
+      powerTitle: string;
+      powerDesc: string;
+      cleanTitle: string;
+      cleanDesc: string;
+      supportTitle: string;
+      supportDesc: string;
+    };
+  };
+  payment: {
+    eyebrow: string;
+    heading: string;
+    telebirr: string;
+    bankTransfer: string;
+    whatsapp: string;
+    deposit: string;
+  };
+  owners: {
+    eyebrow: string;
+    heading: string;
+    description: string;
+    cta: string;
+  };
+  footer: {
+    whatsappPrefix: string;
+    phone: string;
+    copyright: string;
+  };
+  tabs: {
+    explore: string;
+    saved: string;
+    trips: string;
+    profile: string;
+  };
+  details: {
+    guestsPill: (count: number) => string;
+    bedroomsPill: (count: number) => string;
+    bedsPill: (count: number) => string;
+    bathsPill: (count: number) => string;
+    managedBy: string;
+    highlights: {
+      selfCheckInTitle: string;
+      selfCheckInDesc: string;
+      utilitiesTitle: string;
+      utilitiesDesc: string;
+      workReadyTitle: string;
+      workReadyDesc: string;
+    };
+    aboutTitle: string;
+    showMore: string;
+    whereSleep: string;
+    bedroomTitle: string;
+    livingRoomTitle: string;
+    amenitiesTitle: string;
+    showAllAmenities: string;
+    amenityLabels: {
+      wifi: string;
+      kitchen: string;
+      washer: string;
+      hotWater: string;
+      backupPower: string;
+      backupParking: string;
+      securityGuard: string;
+      workspace: string;
+    };
+    selectDates: string;
+    checkInLabel: string;
+    checkOutLabel: string;
+    addDate: string;
+    calendarHint: string;
+    usdPerNight: string;
+    months: {
+      november: string;
+      december: string;
+      novemberYear: string;
+      decemberYear: string;
+      novShort: string;
+      decShort: string;
+      fullNames: string[];
+      shortNames: string[];
+    };
+    weekdays: string[];
+    locationTitle: string;
+    locationNote: string;
+    rulesTitle: string;
+    rules: {
+      checkIn: string;
+      checkOut: string;
+      noSmoking: string;
+      idRequired: string;
+    };
+    cancellationBanner: string;
+    reviewsTitle: string;
+    newApartmentBadge: string;
+    reviewsNote: string;
+    reviewsEmptyTitle: string;
+    reviewsEmptySubtitle: string;
+    chooseDatesPrompt: string;
+    nightsSelected: (nights: number) => string;
+    bookButton: string;
+    reserveButton: string;
+    showAllPhotos: string;
+    showLess: string;
+    verifiedHost: string;
+    openInGoogleMaps: string;
+    approximateArea: string;
+    quickSelect: {
+      weekend: string;
+      week1: string;
+      week2: string;
+      month1: string;
+      longStayHint: string;
+    };
+  };
+  amenitiesModal: {
+    title: string;
+    categories: {
+      scenic: string;
+      bathroom: string;
+      bedroom: string;
+      safety: string;
+      internet: string;
+      kitchen: string;
+      outdoor: string;
+      notIncluded: string;
+    };
+    items: {
+      cityView: string;
+      hotWater: string;
+      washer: string;
+      essentials: string;
+      tv: string;
+      iron: string;
+      bedLinen: string;
+      hangers: string;
+      doorLock: string;
+      cctv: string;
+      wifi: string;
+      workspace: string;
+      fridge: string;
+      miniFridge: string;
+      coffeeMaker: string;
+      balcony: string;
+      backGarden: string;
+      airConditioning: string;
+    };
+  };
+  photoTour: {
+    title: string;
+    checkAvailability: string;
+    sections: {
+      bedroom: string;
+      livingRoom: string;
+      kitchenette: string;
+      fullBathroom: string;
+      balcony: string;
+      kitchen: string;
+      diningArea: string;
+      exterior: string;
+      additionalPhotos: string;
+    };
+  };
+  priceModal: {
+    title: string;
+    nightlyRate: string;
+    nightsCalculation: (rate: number, nights: number) => string;
+    subtotal: string;
+    cleaningFee: string;
+    totalUsd: string;
+    deposit30: string;
+    depositNotice: string;
+  };
+  searchModal: {
+    title: string;
+    allNeighborhoods: string;
+    neighborhoodLabel: string;
+    keywordLabel: string;
+    datesLabel: string;
+    guestsLabel: string;
+    clearAll: string;
+    showStays: (count: number) => string;
+    noMatchesHint: string;
+  };
+  guestModal: {
+    title: string;
+    done: string;
+    adults: string;
+    adultsDesc: string;
+    children: string;
+    childrenDesc: string;
+    infants: string;
+    infantsDesc: string;
+    summary: (adults: number, children: number, infants: number) => string;
+  };
+  checkout: {
+    help: string;
+    eyebrow: string;
+    title: string;
+    yourTrip: string;
+    edit: string;
+    editModalTitle: string;
+    saveChanges: string;
+    chooseYourDates: string;
+    guestDetails: string;
+    leadGuestHint: string;
+    fullName: string;
+    emailAddress: string;
+    phoneNumber: string;
+    priceDetails: string;
+    arrivalTimeTitle: string;
+    arrivalSlots: {
+      morning: string;
+      afternoon: string;
+      evening: string;
+      lateNight: string;
+    };
+    nextButton: string;
+    specSummary: (bedrooms: number, beds: number, baths: number) => string;
+  };
+  reserved: {
+    badge: (ref: string) => string;
+    title: string;
+    subtitle: string;
+    bookingSummary: string;
+    leadGuest: string;
+    includesCleaning: (fee: number) => string;
+    whatHappensNext: string;
+    steps: {
+      step1Title: string;
+      step1Desc: string;
+      step2Title: string;
+      step3Title: string;
+      step4Title: string;
+    };
+    freeCancellationTitle: string;
+    freeCancellationDesc: string;
+    payOnWhatsApp: string;
+    backToHome: string;
+    helpFooter: string;
+  };
+  placeholders: {
+    savedTitle: string;
+    savedSubtitle: string;
+    tripsTitle: string;
+    tripsSubtitle: string;
+    profileTitle: string;
+    profileSubtitle: string;
+    apartmentTitle: string;
+    apartmentBack: string;
+  };
+  savedScreen: {
+    title: string;
+    subtitle: string;
+    emptyTitle: string;
+    emptyBody: string;
+    exploreStays: string;
+  };
+  tripsScreen: {
+    title: string;
+    subtitle: string;
+    tabUpcoming: (count: number) => string;
+    tabPast: (count: number) => string;
+    tabCanceled: (count: number) => string;
+    awaitingBadge: (ref: string) => string;
+    completedBadge: (ref: string) => string;
+    depositDue: (amount: number) => string;
+    paidInFull: (amount: number) => string;
+    completePaymentCta: string;
+    viewGuideCta: string;
+    checkInGuideTitle: string;
+    checkInOutLine: string;
+    accessWifiLine: string;
+    locationLine: string;
+    viewLocation: string;
+    houseRulesTitle: string;
+    houseRulesBody: string;
+    canceledEmptyTitle: string;
+    canceledEmptyBody: string;
+    findBookingTitle: string;
+    findBookingSubtitle: string;
+    referencePlaceholder: string;
+    whatsappPlaceholder: string;
+    lookupCta: string;
+    lookupNotFound: string;
+    whatsappModalTitle: string;
+    whatsappModalBody: (ref: string, deposit: number) => string;
+    depositDueLabel: (amount: number) => string;
+    openWhatsAppCta: string;
+    backToTripCta: string;
+  };
+}
+
+const translations: Record<Language, Translations> = {
+  en: {
+    brandFirst: 'Addis ',
+    brandSecond: 'Beit',
+    brandFull: 'Addis Beit',
+    languageBadge: 'EN',
+    heroEyebrow: 'ADDIS ABABA, ETHIOPIA',
+    heroTitleLine1: 'Stay in Addis,',
+    heroTitleLine2: 'Hassle-Free',
+    heroSubtitle: 'Serviced apartments managed directly by Addis Beit.',
+    searchPlaceholder: 'Start your search',
+    searchInputPlaceholder: 'Search Bole, Kazanchis, CMC, Old Airport...',
+    clearSearch: 'Clear',
+    noSearchResults: 'No apartments matched your search.',
+    sections: {
+      mostRelevant: 'The most relevant',
+      popularBole: 'Popular homes in Bole',
+      popularKazanchis: 'Popular homes in Kazanchis',
+      searchResults: 'Matching stays',
+    },
+    neighborhoods: {
+      bole: 'Bole',
+      kazanchis: 'KAZANCHIS',
+      cmc: 'CMC',
+      oldAirport: 'OLD AIRPORT',
+    },
+    card: {
+      selfCheckIn: 'Self Check-in',
+      perNight: '/ night',
+      beds: (count) => `${count} ${count === 1 ? 'Bed' : 'Beds'}`,
+      baths: (count) => `${count} bath`,
+      guests: (count) => `${count} Guest`,
+    },
+    whyBook: {
+      eyebrow: 'The Addis Beit standard',
+      heading: 'Why Book With Us',
+      items: {
+        selfCheckInTitle: 'Self Check-in',
+        selfCheckInDesc: 'Smart lock, arrive any hour',
+        powerTitle: 'Backup Power',
+        powerDesc: 'Generator and reserve tanks',
+        cleanTitle: 'Spotless Stays',
+        cleanDesc: 'Fresh linens, every time',
+        supportTitle: '24/7 Support',
+        supportDesc: 'Real people, always on call',
+      },
+    },
+    payment: {
+      eyebrow: 'Pay your way',
+      heading: 'Flexible Payment Options',
+      telebirr: 'Telebirr',
+      bankTransfer: 'Local Bank Transfer',
+      whatsapp: 'Pay via WhatsApp',
+      deposit: '30% Deposit Option',
+    },
+    owners: {
+      eyebrow: 'For owners',
+      heading: 'Own an apartment in Addis?',
+      description: 'Partner with us for full management or brokerage.',
+      cta: 'List your apartment with us',
+    },
+    footer: {
+      whatsappPrefix: 'WhatsApp:',
+      phone: '+251 987654321',
+      copyright: '© 2026 Addis Beit. All rights reserved.',
+    },
+    tabs: {
+      explore: 'Explore',
+      saved: 'Saved',
+      trips: 'Trips',
+      profile: 'Profile',
+    },
+    details: {
+      guestsPill: (count) => `${count} Guests`,
+      bedroomsPill: (count) => `${count} ${count === 1 ? 'Bedroom' : 'Bedrooms'}`,
+      bedsPill: (count) => `${count} ${count === 1 ? 'Bed' : 'Beds'}`,
+      bathsPill: (count) => `${count} ${count === 1 ? 'Bath' : 'Baths'}`,
+      managedBy: 'Managed by Addis Beit',
+      highlights: {
+        selfCheckInTitle: 'Self Check-in',
+        selfCheckInDesc: 'Keypad entry',
+        utilitiesTitle: 'Uninterrupted Utilities',
+        utilitiesDesc: 'Backup generator & water tank',
+        workReadyTitle: 'Work-Ready',
+        workReadyDesc: 'High-speed Wi-Fi & dedicated desk',
+      },
+      aboutTitle: 'About this space',
+      showMore: 'Show more',
+      whereSleep: 'Where you’ll sleep',
+      bedroomTitle: 'Bedroom',
+      livingRoomTitle: 'Living room',
+      amenitiesTitle: 'Amenities',
+      showAllAmenities: 'Show all amenities',
+      amenityLabels: {
+        wifi: 'Wi-Fi',
+        kitchen: 'Kitchen',
+        washer: 'Washing Machine',
+        hotWater: 'Hot Water',
+        backupPower: 'Backup Power',
+        backupParking: 'Backup Parking',
+        securityGuard: '24/7 Security Guard',
+        workspace: 'Dedicated Workspace',
+      },
+      selectDates: 'Select dates',
+      checkInLabel: 'CHECK-IN',
+      checkOutLabel: 'CHECK-OUT',
+      addDate: 'Add date',
+      calendarHint: 'Tap a check-in date, then a later check-out date.',
+      usdPerNight: 'USD / night',
+      months: {
+        november: 'November',
+        december: 'December',
+        novemberYear: 'November 2026',
+        decemberYear: 'December 2026',
+        novShort: 'Nov',
+        decShort: 'Dec',
+        fullNames: [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ],
+        shortNames: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      },
+      weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      locationTitle: "Where you'll be",
+      locationNote: 'Exact address is shared after booking confirmation.',
+      rulesTitle: 'House rules & cancellation',
+      rules: {
+        checkIn: 'Check-in from 2:00 PM',
+        checkOut: 'Check-out before 11:00 AM',
+        noSmoking: 'No smoking or parties',
+        idRequired: 'Passport or ID required at check-in',
+      },
+      cancellationBanner: 'Free cancellation up to 48 hours before check-in.',
+      reviewsTitle: 'Reviews',
+      newApartmentBadge: 'New Apartment',
+      reviewsNote: 'Reviews can only be submitted by guests who have completed their stay.',
+      reviewsEmptyTitle: 'Be among the first to stay',
+      reviewsEmptySubtitle: 'A new space. Your next Addis experience.',
+      chooseDatesPrompt: 'Choose your dates',
+      nightsSelected: (nights) => `${nights} ${nights === 1 ? 'night' : 'nights'}`,
+      bookButton: 'Book',
+      reserveButton: 'Reserve',
+      showAllPhotos: 'Show all photos',
+      showLess: 'Show less',
+      verifiedHost: 'Verified Host',
+      openInGoogleMaps: 'Open in Google Maps',
+      approximateArea: 'Approximate neighborhood area · Exact address shared after booking.',
+      quickSelect: {
+        weekend: 'Weekend',
+        week1: '1 Week',
+        week2: '2 Weeks',
+        month1: '1 Month',
+        longStayHint: 'Long-stay rates available for 7+ nights',
+      },
+    },
+    amenitiesModal: {
+      title: 'What this place offers',
+      categories: {
+        scenic: 'Scenic views',
+        bathroom: 'Bathroom',
+        bedroom: 'Bedroom',
+        safety: 'Privacy and safety',
+        internet: 'Internet and office',
+        kitchen: 'Kitchen and dining',
+        outdoor: 'Outdoor',
+        notIncluded: 'Not Included',
+      },
+      items: {
+        cityView: 'City Skyline view',
+        hotWater: 'Hot Water',
+        washer: 'Washing machine',
+        essentials: 'Essentials',
+        tv: 'TV',
+        iron: 'Iron',
+        bedLinen: 'Bed linen',
+        hangers: 'Hangers',
+        doorLock: 'Lock on every door',
+        cctv: 'Exterior security cameras on property',
+        wifi: 'Wi-Fi',
+        workspace: 'Dedicated Workspace',
+        fridge: 'Fridge',
+        miniFridge: 'Mini fridge',
+        coffeeMaker: 'Coffee maker',
+        balcony: 'Balcony',
+        backGarden: 'Back garden',
+        airConditioning: 'Air conditioning',
+      },
+    },
+    photoTour: {
+      title: 'Photo tour',
+      checkAvailability: 'Check availability',
+      sections: {
+        bedroom: 'Bedroom',
+        livingRoom: 'Living room',
+        kitchenette: 'Kitchenette',
+        fullBathroom: 'Full bathroom',
+        balcony: 'Balcony',
+        kitchen: 'Kitchen',
+        diningArea: 'Dining area',
+        exterior: 'Exterior',
+        additionalPhotos: 'Additional photos',
+      },
+    },
+    priceModal: {
+      title: 'Price details',
+      nightlyRate: 'Nightly rate',
+      nightsCalculation: (rate, nights) => `$${rate} × ${nights} ${nights === 1 ? 'night' : 'nights'}`,
+      subtotal: 'Stay subtotal',
+      cleaningFee: 'Cleaning fee',
+      totalUsd: 'Total · USD',
+      deposit30: '30% deposit due to reserve',
+      depositNotice: 'Pay 30% now to lock your dates, and the balance upon check-in.',
+    },
+    searchModal: {
+      title: 'Find your stay',
+      allNeighborhoods: 'All',
+      neighborhoodLabel: 'Neighborhood',
+      keywordLabel: 'Search by area or apartment',
+      datesLabel: 'Select dates',
+      guestsLabel: 'Guests',
+      clearAll: 'Clear all',
+      showStays: (count) => `Show ${count} ${count === 1 ? 'stay' : 'stays'}`,
+      noMatchesHint: 'Try adjusting your neighborhood, dates, or guest count.',
+    },
+    guestModal: {
+      title: 'Guests',
+      done: 'Done',
+      adults: 'Adults',
+      adultsDesc: 'Ages 13 or above',
+      children: 'Children',
+      childrenDesc: 'Ages 2–12',
+      infants: 'Infants',
+      infantsDesc: 'Under 2',
+      summary: (adults, children, infants) =>
+        `Adults ${adults} · Children ${children} · Infants ${infants}`,
+    },
+    checkout: {
+      help: 'Help',
+      eyebrow: 'YOUR STAY · LOCAL PAYMENT',
+      title: 'Checkout',
+      yourTrip: 'Your trip',
+      edit: 'Edit',
+      editModalTitle: 'Edit dates & guests',
+      saveChanges: 'Save',
+      chooseYourDates: 'Choose your dates',
+      guestDetails: 'Guest details',
+      leadGuestHint: 'Lead guest · Use the name on your ID.',
+      fullName: 'Full name',
+      emailAddress: 'Email address',
+      phoneNumber: 'Phone number',
+      priceDetails: 'Price details',
+      arrivalTimeTitle: 'Expected Arrival Time',
+      arrivalSlots: {
+        morning: 'Morning',
+        afternoon: 'Afternoon',
+        evening: 'Evening',
+        lateNight: 'Late Night',
+      },
+      nextButton: 'Next',
+      specSummary: (bedrooms, beds, baths) =>
+        `${bedrooms} bedrooms · ${beds} beds · ${baths} baths`,
+    },
+    reserved: {
+      badge: (ref) => `Awaiting Payment • Ref: ${ref}`,
+      title: 'Your dates are reserved!',
+      subtitle: 'Complete your local payment via WhatsApp to lock in your booking.',
+      bookingSummary: 'Booking summary',
+      leadGuest: 'LEAD GUEST',
+      includesCleaning: (fee) => `Includes $${fee} cleaning fee`,
+      whatHappensNext: 'What happens next',
+      steps: {
+        step1Title: 'Now — Complete Payment on WhatsApp',
+        step1Desc: 'Tap below to receive our Telebirr or local bank account details.',
+        step2Title: '1 Day Before Arrival — Door Code',
+        step3Title: 'Check-in Day — Self Check-in',
+        step4Title: 'After Check-out — Leave a Review',
+      },
+      freeCancellationTitle: 'Free cancellation',
+      freeCancellationDesc: 'Cancel up to 48 hours before check-in.',
+      payOnWhatsApp: 'Complete Payment on WhatsApp',
+      backToHome: 'Back to Home',
+      helpFooter: 'Need a hand? Tap Help above.',
+    },
+    placeholders: {
+      savedTitle: 'Saved stays',
+      savedSubtitle: 'Tap the heart on any apartment to keep it here.',
+      tripsTitle: 'Your trips',
+      tripsSubtitle: 'Upcoming and past Addis Beit stays will appear here.',
+      profileTitle: 'Profile',
+      profileSubtitle: 'Switch language or manage your Addis Beit preferences.',
+      apartmentTitle: 'Apartment Details',
+      apartmentBack: 'Back to Explore',
+    },
+    savedScreen: {
+      title: 'Saved',
+      subtitle: 'Your bookmarked stays in Addis Ababa',
+      emptyTitle: 'No saved stays yet',
+      emptyBody:
+        'Tap the heart icon on any apartment in Bole, Kazanchis, CMC, or Old Airport to save it for later.',
+      exploreStays: 'Explore stays',
+    },
+    tripsScreen: {
+      title: 'Trips',
+      subtitle: 'Your upcoming and past stays in Addis Ababa',
+      tabUpcoming: (count) => `Upcoming (${count})`,
+      tabPast: (count) => `Past (${count})`,
+      tabCanceled: (count) => `Canceled (${count})`,
+      awaitingBadge: (ref) => `Awaiting WhatsApp Payment • Ref: ${ref}`,
+      completedBadge: (ref) => `Completed • Ref: ${ref}`,
+      depositDue: (amount) => `30% Deposit Due: $${amount}`,
+      paidInFull: (amount) => `Paid in full: $${amount}`,
+      completePaymentCta: 'Complete payment on WhatsApp',
+      viewGuideCta: 'View Guide and Details',
+      checkInGuideTitle: 'Check-in & guide',
+      checkInOutLine: 'Check-in: From 2:00 PM · Check-out: By 11:00 AM',
+      accessWifiLine:
+        'Access & Wi-Fi: Self check-in code and Wi-Fi details unlock once your 30% deposit is confirmed on WhatsApp.',
+      locationLine: 'Location: Bole Medhanialem area, Addis Ababa',
+      viewLocation: 'View location',
+      houseRulesTitle: 'House rules',
+      houseRulesBody:
+        'No smoking indoors · Quiet hours after 10:00 PM · Registered guests only',
+      canceledEmptyTitle: 'No canceled trips',
+      canceledEmptyBody:
+        'Any canceled reservations or deposit refunds will appear here.',
+      findBookingTitle: 'Have a booking reference?',
+      findBookingSubtitle:
+        'Enter your reference code and WhatsApp number to load your trip.',
+      referencePlaceholder: 'Reference (e.g., AS-4829)',
+      whatsappPlaceholder: 'WhatsApp number (+251)',
+      lookupCta: 'Look up booking',
+      lookupNotFound: 'No booking found matching that reference code.',
+      whatsappModalTitle: 'Complete your payment',
+      whatsappModalBody: (ref, deposit) =>
+        `Open WhatsApp and choose your Addis Beit contact. Your message includes booking ${ref} and the $${deposit} deposit.`,
+      depositDueLabel: (amount) => `Deposit due: $${amount}`,
+      openWhatsAppCta: 'Open WhatsApp',
+      backToTripCta: 'Back to trip',
+    },
+  },
+  ar: {
+    brandFirst: 'أديس ',
+    brandSecond: 'بيت',
+    brandFull: 'أديس بيت',
+    languageBadge: 'AR',
+    heroEyebrow: 'أديس أبابا، إثيوبيا',
+    heroTitleLine1: 'أقم في أديس،',
+    heroTitleLine2: 'بكل راحة وسهولة',
+    heroSubtitle: 'شقق مخدومة تُدار مباشرة من قِبل أديس بيت.',
+    searchPlaceholder: 'ابدأ بحثك',
+    searchInputPlaceholder: 'ابحث في بولي، كازانشيس، سي إم سي، المطار القديم...',
+    clearSearch: 'مسح',
+    noSearchResults: 'لم يتم العثور على شقق مطابقة لبحثك.',
+    sections: {
+      mostRelevant: 'الأكثر ملاءمة',
+      popularBole: 'إقامات مميزة في بولي',
+      popularKazanchis: 'إقامات مميزة في كازانشيس',
+      searchResults: 'نتائج البحث',
+    },
+    neighborhoods: {
+      bole: 'بولي',
+      kazanchis: 'كازانشيس',
+      cmc: 'سي إم سي',
+      oldAirport: 'المطار القديم',
+    },
+    card: {
+      selfCheckIn: 'تسجيل دخول ذاتي',
+      perNight: '/ ليلة',
+      beds: (count) => `${count} غرف نوم`,
+      baths: (count) => `${count} حمام`,
+      guests: (count) => `${count} ضيوف`,
+    },
+    whyBook: {
+      eyebrow: 'معيار أديس بيت',
+      heading: 'لماذا تحجز معنا',
+      items: {
+        selfCheckInTitle: 'تسجيل دخول ذاتي',
+        selfCheckInDesc: 'قفل ذكي، وصول في أي وقت',
+        powerTitle: 'كهرباء احتياطية',
+        powerDesc: 'مولد كهربائي وخزانات احتياطية',
+        cleanTitle: 'إقامة نظيفة',
+        cleanDesc: 'مفارش نظيفة في كل مرة',
+        supportTitle: 'دعم 24/7',
+        supportDesc: 'فريق حقيقي متاح دائماً',
+      },
+    },
+    payment: {
+      eyebrow: 'ادفع بالطريقة التي تناسبك',
+      heading: 'خيارات دفع مرنة',
+      telebirr: 'تيليبير',
+      bankTransfer: 'تحويل بنكي محلي',
+      whatsapp: 'الدفع عبر واتساب',
+      deposit: 'خيار عربون 30%',
+    },
+    owners: {
+      eyebrow: 'لملاك العقارات',
+      heading: 'هل تملك شقة في أديس؟',
+      description: 'شاركنا للإدارة الكاملة أو الوساطة العقارية.',
+      cta: 'أضف شقتك معنا',
+    },
+    footer: {
+      whatsappPrefix: 'واتساب:',
+      phone: '+251 987654321',
+      copyright: '© 2026 أديس بيت. جميع الحقوق محفوظة.',
+    },
+    tabs: {
+      explore: 'استكشف',
+      saved: 'المحفوظات',
+      trips: 'رحلاتي',
+      profile: 'حسابي',
+    },
+    details: {
+      guestsPill: (count) => `${count} ضيوف`,
+      bedroomsPill: (count) => `${count} غرف نوم`,
+      bedsPill: (count) => `${count} أسرّة`,
+      bathsPill: (count) => `${count} حمامات`,
+      managedBy: 'تُدار بواسطة أديس بيت',
+      highlights: {
+        selfCheckInTitle: 'تسجيل دخول ذاتي',
+        selfCheckInDesc: 'دخول برمز لوحة المفاتيح',
+        utilitiesTitle: 'خدمات متواصلة',
+        utilitiesDesc: 'مولد كهربائي وخزان مياه احتياطي',
+        workReadyTitle: 'جاهزة للعمل',
+        workReadyDesc: 'واي فاي سريع ومكتب مخصص',
+      },
+      aboutTitle: 'عن هذا المسكن',
+      showMore: 'عرض المزيد',
+      whereSleep: 'أماكن النوم',
+      bedroomTitle: 'غرفة النوم',
+      livingRoomTitle: 'غرفة المعيشة',
+      amenitiesTitle: 'المرافق',
+      showAllAmenities: 'عرض جميع المرافق',
+      amenityLabels: {
+        wifi: 'واي فاي',
+        kitchen: 'مطبخ',
+        washer: 'غسالة ملابس',
+        hotWater: 'مياه ساخنة',
+        backupPower: 'كهرباء احتياطية',
+        backupParking: 'موقف سيارات احتياطي',
+        securityGuard: 'حراسة أمنية 24/7',
+        workspace: 'مساحة عمل مخصصة',
+      },
+      selectDates: 'اختر التواريخ',
+      checkInLabel: 'تسجيل الوصول',
+      checkOutLabel: 'تسجيل المغادرة',
+      addDate: 'أضف تاريخاً',
+      calendarHint: 'اختر تاريخ الوصول ثم تاريخ المغادرة.',
+      usdPerNight: 'دولار / ليلة',
+      months: {
+        november: 'نوفمبر',
+        december: 'ديسمبر',
+        novemberYear: 'نوفمبر 2026',
+        decemberYear: 'ديسمبر 2026',
+        novShort: 'نوفمبر',
+        decShort: 'ديسمبر',
+        fullNames: [
+          'يناير',
+          'فبراير',
+          'مارس',
+          'أبريل',
+          'مايو',
+          'يونيو',
+          'يوليو',
+          'أغسطس',
+          'سبتمبر',
+          'أكتوبر',
+          'نوفمبر',
+          'ديسمبر',
+        ],
+        shortNames: [
+          'يناير',
+          'فبراير',
+          'مارس',
+          'أبريل',
+          'مايو',
+          'يونيو',
+          'يوليو',
+          'أغسطس',
+          'سبتمبر',
+          'أكتوبر',
+          'نوفمبر',
+          'ديسمبر',
+        ],
+      },
+      weekdays: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+      locationTitle: 'موقع السكن',
+      locationNote: 'يتم مشاركة العنوان الدقيق بعد تأكيد الحجز.',
+      rulesTitle: 'قواعد المنزل والإلغاء',
+      rules: {
+        checkIn: 'تسجيل الوصول من 2:00 مساءً',
+        checkOut: 'تسجيل المغادرة قبل 11:00 صباحاً',
+        noSmoking: 'ممنوع التدخين أو الحفلات',
+        idRequired: 'مطلوب جواز سفر أو هوية عند الوصول',
+      },
+      cancellationBanner: 'إلغاء مجاني حتى 48 ساعة قبل تسجيل الوصول.',
+      reviewsTitle: 'التقييمات',
+      newApartmentBadge: 'شقة جديدة',
+      reviewsNote: 'يمكن تقديم التقييمات فقط من قِبل الضيوف الذين أتموا إقامتهم.',
+      reviewsEmptyTitle: 'كن من أوائل المقيمين',
+      reviewsEmptySubtitle: 'مساحة جديدة. تجربتك القادمة في أديس.',
+      chooseDatesPrompt: 'اختر تواريخك',
+      nightsSelected: (nights) => `${nights} ليالٍ`,
+      bookButton: 'احجز',
+      reserveButton: 'احجز الآن',
+      showAllPhotos: 'عرض كل الصور',
+      showLess: 'عرض أقل',
+      verifiedHost: 'مضيف موثق',
+      openInGoogleMaps: 'فتح في خرائط جوجل',
+      approximateArea: 'المنطقة التقريبية للحي · يُشارك العنوان الدقيق بعد الحجز.',
+      quickSelect: {
+        weekend: 'عطلة نهاية الأسبوع',
+        week1: 'أسبوع 1',
+        week2: 'أسبوعان',
+        month1: 'شهر 1',
+        longStayHint: 'تتوفر أسعار مخفضة للإقامة 7 ليالٍ أو أكثر',
+      },
+    },
+    amenitiesModal: {
+      title: 'ما يقدمه هذا المسكن',
+      categories: {
+        scenic: 'إطلالات مميزة',
+        bathroom: 'الحمام',
+        bedroom: 'غرفة النوم',
+        safety: 'الخصوصية والأمان',
+        internet: 'الإنترنت والمكتب',
+        kitchen: 'المطبخ والطعام',
+        outdoor: 'المساحات الخارجية',
+        notIncluded: 'غير مشمول',
+      },
+      items: {
+        cityView: 'إطلالة على أفق المدينة',
+        hotWater: 'مياه ساخنة',
+        washer: 'غسالة ملابس',
+        essentials: 'مستلزمات أساسية',
+        tv: 'تلفاز',
+        iron: 'مكواة',
+        bedLinen: 'بياضات الأسرّة',
+        hangers: 'شماعات ملابس',
+        doorLock: 'قفل على كل باب',
+        cctv: 'كاميرات مراقبة خارجية في العقار',
+        wifi: 'واي فاي',
+        workspace: 'مساحة عمل مخصصة',
+        fridge: 'ثلاجة',
+        miniFridge: 'ثلاجة صغيرة',
+        coffeeMaker: 'صانعة قهوة',
+        balcony: 'شرفة',
+        backGarden: 'حديقة خلفية',
+        airConditioning: 'تكييف هواء',
+      },
+    },
+    photoTour: {
+      title: 'جولة الصور',
+      checkAvailability: 'تحقق من التوفر',
+      sections: {
+        bedroom: 'غرفة النوم',
+        livingRoom: 'غرفة المعيشة',
+        kitchenette: 'مطبخ صغير',
+        fullBathroom: 'حمام كامل',
+        balcony: 'شرفة',
+        kitchen: 'المطبخ',
+        diningArea: 'منطقة الطعام',
+        exterior: 'الواجهة الخارجية',
+        additionalPhotos: 'صور إضافية',
+      },
+    },
+    priceModal: {
+      title: 'تفاصيل السعر',
+      nightlyRate: 'السعر الليلي',
+      nightsCalculation: (rate, nights) => `$${rate} × ${nights} ليالٍ`,
+      subtotal: 'المجموع الفرعي للإقامة',
+      cleaningFee: 'رسوم التنظيف',
+      totalUsd: 'الإجمالي · دولار',
+      deposit30: 'عربون 30% لتأكيد الحجز',
+      depositNotice: 'ادفع 30% الآن لتثبيت التواريخ، والباقي عند تسجيل الوصول.',
+    },
+    searchModal: {
+      title: 'ابحث عن إقامتك',
+      allNeighborhoods: 'الكل',
+      neighborhoodLabel: 'الحي',
+      keywordLabel: 'ابحث بالمنطقة أو اسم الشقة',
+      datesLabel: 'اختر التواريخ',
+      guestsLabel: 'الضيوف',
+      clearAll: 'مسح الكل',
+      showStays: (count) => `عرض ${count} ${count === 1 ? 'شقة' : 'شقق'}`,
+      noMatchesHint: 'جرّب تغيير الحي أو التواريخ أو عدد الضيوف.',
+    },
+    guestModal: {
+      title: 'الضيوف',
+      done: 'تم',
+      adults: 'البالغون',
+      adultsDesc: '13 سنة فأكثر',
+      children: 'الأطفال',
+      childrenDesc: 'من 2 إلى 12 سنة',
+      infants: 'الرضّع',
+      infantsDesc: 'أقل من سنتين',
+      summary: (adults, children, infants) =>
+        `البالغون ${adults} · الأطفال ${children} · الرضّع ${infants}`,
+    },
+    checkout: {
+      help: 'مساعدة',
+      eyebrow: 'إقامتك · دفع محلي',
+      title: 'إتمام الحجز',
+      yourTrip: 'رحلتك',
+      edit: 'تعديل',
+      editModalTitle: 'تعديل التواريخ والضيوف',
+      saveChanges: 'حفظ',
+      chooseYourDates: 'اختر تواريخك',
+      guestDetails: 'بيانات الضيف',
+      leadGuestHint: 'الضيف الرئيسي · استخدم الاسم المطابق للهوية.',
+      fullName: 'الاسم الكامل',
+      emailAddress: 'البريد الإلكتروني',
+      phoneNumber: 'رقم الهاتف',
+      priceDetails: 'تفاصيل السعر',
+      arrivalTimeTitle: 'وقت الوصول المتوقع',
+      arrivalSlots: {
+        morning: 'صباحاً',
+        afternoon: 'بعد الظهر',
+        evening: 'مساءً',
+        lateNight: 'ليلاً',
+      },
+      nextButton: 'التالي',
+      specSummary: (bedrooms, beds, baths) =>
+        `${bedrooms} غرف نوم · ${beds} أسرّة · ${baths} حمامات`,
+    },
+    reserved: {
+      badge: (ref) => `بانتظار الدفع • المرجع: ${ref}`,
+      title: 'تم حجز تواريخك!',
+      subtitle: 'أكمل الدفع المحلي عبر واتساب لتثبيت حجزك.',
+      bookingSummary: 'ملخص الحجز',
+      leadGuest: 'الضيف الرئيسي',
+      includesCleaning: (fee) => `يشمل رسوم تنظيف $${fee}`,
+      whatHappensNext: 'الخطوات التالية',
+      steps: {
+        step1Title: 'الآن — أكمل الدفع عبر واتساب',
+        step1Desc: 'اضغط أدناه لاستلام تفاصيل تيليبير أو الحساب البنكي المحلي.',
+        step2Title: 'قبل الوصول بيوم — رمز الباب',
+        step3Title: 'يوم الوصول — تسجيل دخول ذاتي',
+        step4Title: 'بعد المغادرة — أضف تقييمك',
+      },
+      freeCancellationTitle: 'إلغاء مجاني',
+      freeCancellationDesc: 'يمكنك الإلغاء مجاناً حتى 48 ساعة قبل تسجيل الوصول.',
+      payOnWhatsApp: 'إتمام الدفع عبر واتساب',
+      backToHome: 'العودة للرئيسية',
+      helpFooter: 'هل تحتاج مساعدة؟ اضغط على مساعدة أعلاه.',
+    },
+    placeholders: {
+      savedTitle: 'الإقامات المحفوظة',
+      savedSubtitle: 'اضغط على القلب في أي شقة لحفظها هنا.',
+      tripsTitle: 'رحلاتك',
+      tripsSubtitle: 'ستظهر حجوزاتك القادمة والسابقة في أديس بيت هنا.',
+      profileTitle: 'حسابي',
+      profileSubtitle: 'بدّل اللغة أو أدر تفضيلاتك في أديس بيت.',
+      apartmentTitle: 'تفاصيل الشقة',
+      apartmentBack: 'العودة للاستكشاف',
+    },
+    savedScreen: {
+      title: 'المحفوظات',
+      subtitle: 'إقاماتك المحفوظة في أديس أبابا',
+      emptyTitle: 'لا توجد إقامات محفوظة بعد',
+      emptyBody:
+        'اضغط على أيقونة القلب في أي شقة في بولي أو كازانشيس أو سي إم سي أو المطار القديم لحفظها لاحقاً.',
+      exploreStays: 'استكشف الإقامات',
+    },
+    tripsScreen: {
+      title: 'رحلاتي',
+      subtitle: 'إقاماتك القادمة والسابقة في أديس أبابا',
+      tabUpcoming: (count) => `القادمة (${count})`,
+      tabPast: (count) => `السابقة (${count})`,
+      tabCanceled: (count) => `الملغاة (${count})`,
+      awaitingBadge: (ref) => `بانتظار الدفع عبر واتساب • المرجع: ${ref}`,
+      completedBadge: (ref) => `مكتملة • المرجع: ${ref}`,
+      depositDue: (amount) => `عربون 30% مستحق: $${amount}`,
+      paidInFull: (amount) => `مدفوع بالكامل: $${amount}`,
+      completePaymentCta: 'إتمام الدفع عبر واتساب',
+      viewGuideCta: 'عرض الدليل والتفاصيل',
+      checkInGuideTitle: 'تسجيل الوصول والدليل',
+      checkInOutLine: 'تسجيل الوصول: من 2:00 مساءً · المغادرة: قبل 11:00 صباحاً',
+      accessWifiLine:
+        'الدخول والواي فاي: يتم فتح رمز الدخول الذاتي وتفاصيل الواي فاي فور تأكيد عربون 30% عبر واتساب.',
+      locationLine: 'الموقع: منطقة بولي ميدهانيالم، أديس أبابا',
+      viewLocation: 'عرض الموقع',
+      houseRulesTitle: 'قواعد المنزل',
+      houseRulesBody:
+        'ممنوع التدخين داخل الشقة · ساعات الهدوء بعد 10:00 مساءً · الضيوف المسجلون فقط',
+      canceledEmptyTitle: 'لا توجد رحلات ملغاة',
+      canceledEmptyBody: 'ستظهر أي حجوزات ملغاة أو استرداد للعربون هنا.',
+      findBookingTitle: 'هل لديك رقم مرجع للحجز؟',
+      findBookingSubtitle: 'أدخل رمز المرجع ورقم الواتساب لتحميل رحلتك.',
+      referencePlaceholder: 'المرجع (مثال: AS-4829)',
+      whatsappPlaceholder: 'رقم الواتساب (+251)',
+      lookupCta: 'البحث عن الحجز',
+      lookupNotFound: 'لم يتم العثور على حجز مطابق لرمز المرجع هذا.',
+      whatsappModalTitle: 'أكمل دفعتك',
+      whatsappModalBody: (ref, deposit) =>
+        `افتح واتساب واختر جهة اتصال أديس بيت. تتضمن رسالتك الحجز ${ref} وعربون $${deposit}.`,
+      depositDueLabel: (amount) => `العربون المستحق: $${amount}`,
+      openWhatsAppCta: 'فتح واتساب',
+      backToTripCta: 'العودة للرحلة',
+    },
+  },
+};
+
+export interface LanguageContextValue {
+  language: Language;
+  isRTL: boolean;
+  setLanguage: (lang: Language) => void;
+  toggleLanguage: () => void;
+  t: Translations;
+  rowDirection: ViewStyle['flexDirection'];
+  alignStart: ViewStyle['alignItems'];
+  textAlign: TextStyle['textAlign'];
+  writingDirection: TextStyle['writingDirection'];
+}
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const [language, setLanguageState] = useState<Language>('en');
+  const languageChanged = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)
+      .then((storedLanguage) => {
+        if (
+          active &&
+          !languageChanged.current &&
+          (storedLanguage === 'en' || storedLanguage === 'ar')
+        ) {
+          setLanguageState(storedLanguage);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load language preference', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setLanguage = useCallback((lang: Language) => {
+    hapticSelection();
+    languageChanged.current = true;
+    setLanguageState(lang);
+    void AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang).catch((error: unknown) => {
+      console.error('Failed to save language preference', error);
+    });
+  }, []);
+
+  const toggleLanguage = useCallback(() => {
+    hapticSelection();
+    languageChanged.current = true;
+    const nextLanguage = language === 'en' ? 'ar' : 'en';
+    setLanguageState(nextLanguage);
+    void AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage).catch((error: unknown) => {
+      console.error('Failed to save language preference', error);
+    });
+  }, [language]);
+
+  const value = useMemo<LanguageContextValue>(() => {
+    const isRTL = language === 'ar';
+    return {
+      language,
+      isRTL,
+      setLanguage,
+      toggleLanguage,
+      t: translations[language],
+      rowDirection: isRTL ? 'row-reverse' : 'row',
+      alignStart: isRTL ? 'flex-end' : 'flex-start',
+      textAlign: isRTL ? 'right' : 'left',
+      writingDirection: isRTL ? 'rtl' : 'ltr',
+    };
+  }, [language, setLanguage, toggleLanguage]);
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function EnglishOnlyLanguageProvider({ children }: { children: React.ReactNode }) {
+  const languageContext = useLanguage();
+  const value = useMemo<LanguageContextValue>(
+    () => ({
+      ...languageContext,
+      language: 'en',
+      isRTL: false,
+      t: translations.en,
+      rowDirection: 'row',
+      alignStart: 'flex-start',
+      textAlign: 'left',
+      writingDirection: 'ltr',
+    }),
+    [languageContext]
+  );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function useLanguage(): LanguageContextValue {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) {
+    throw new Error('useLanguage must be used within a LanguageProvider');
+  }
+  return ctx;
+}
