@@ -1,4 +1,3 @@
-
 name: Build AddisBeit IPA
 
 "on":
@@ -10,3 +9,32 @@ name: Build AddisBeit IPA
 jobs:
   build:
     runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Expo CLI
+        run: npm install -g expo
+
+      - name: Generate iOS project
+        run: npx expo prebuild --platform ios
+
+      - name: Build unsigned IPA
+        run: |
+          xcodebuild \
+            -workspace ios/*.xcworkspace \
+            -scheme AddisBeit \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/AddisBeit.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
