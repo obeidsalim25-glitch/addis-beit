@@ -74,3 +74,24 @@ jobs:
             -archivePath build/AddisBeit.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="$(find build/AddisBeit.xcarchive/Products/Applications -maxdepth 1 -type d -name '*.app' -print -quit)"
+
+          if [ -z "$APP_PATH" ]; then
+            echo "No application found in archive"
+            exit 1
+          fi
+
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry "$GITHUB_WORKSPACE/AddisBeit-unsigned.ipa" Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AddisBeit-IPA
+          path: AddisBeit-unsigned.ipa
+          retention-days: 7
