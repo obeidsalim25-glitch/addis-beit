@@ -32,6 +32,34 @@ jobs:
       - name: Install Expo CLI
         run: npm install -g expo
 
+      - name: Patch ExpoModulesJSI Swift 6.2
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+          import re
+
+          p = Path("node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift")
+          s = p.read_text()
+
+          s, a = re.subn(
+              r"(?m)^([ \t]*)nonisolated\(unsafe\) let slot = buffer\.baseAddress![ \t]*$",
+              lambda m: m.group(1) + "let slot = buffer.baseAddress!\n" + m.group(1) + "let slotAddress = UInt(bitPattern: slot)",
+              s, count=1
+          )
+
+          s, b = re.subn(
+              r"(?m)^([ \t]*)try encode\(JavaScriptValue\.Slot\(slot\), runtime\)[ \t]*$",
+              lambda m: m.group(1) + "let slot = UnsafeMutablePointer<facebook.jsi.Value>(bitPattern: slotAddress)!\n" + m.group(1) + "try encode(JavaScriptValue.Slot(slot), runtime)",
+              s, count=1
+          )
+
+          if a != 1 or b != 1:
+              raise SystemExit(f"Patch did not match source: declaration={a}, encode={b}. No source changes saved.")
+
+          p.write_text(s)
+          print("ExpoModulesJSI Swift 6.2 patch applied successfully.")
+          PATCH
+
       - name: Generate iOS project
         run: npx expo prebuild --platform ios
 
