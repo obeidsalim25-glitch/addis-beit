@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -25,6 +26,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AnimatedHeartButton, PressableScale } from '@/components/AnimatedPrimitives';
+import { ListingStatus } from '@/components/ListingStatus';
 import { NeighborhoodMap } from '@/components/NeighborhoodMap';
 import { AboutSpaceModal } from '@/components/booking/AboutSpaceModal';
 import {
@@ -37,6 +39,7 @@ import {
   serializeBookingDate,
 } from '@/components/booking/DateRangeCalendar';
 import { PriceDetailsModal } from '@/components/booking/PriceDetailsModal';
+import { LeaveReviewModal } from '@/components/reviews/LeaveReviewModal';
 import {
   BackArrowIcon,
   CheckCircleIcon,
@@ -70,7 +73,16 @@ import { useSaved } from '@/context/SavedContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { useUser } from '@/context/UserContext';
 import { getApartmentById } from '@/data/apartments';
+import {
+  type ListingReview,
+  type ListingReviewRating,
+  loadListingReviews,
+  saveListingReviews,
+} from '@/data/reviews';
+import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight } from '@/utils/haptics';
+import { useMapScrollLock } from '@/hooks/useMapScrollLock';
+import { useApartmentListing } from '@/hooks/useApartmentListing';
 
 function HeroPaginationDot({
   active,
@@ -105,7 +117,14 @@ export default function ApartmentDetailScreen() {
   const { showAuthGate } = useAuthGate();
   const { isSaved, toggleSaved } = useSaved();
 
-  const apartment = getApartmentById(params.id);
+  const {
+    apartment: loadedApartment,
+    loading: remoteListingLoading,
+    error: remoteListingError,
+    retry: retryRemoteListing,
+  } = useApartmentListing(params.id);
+  const listingCopy = SETTINGS_COPY[language].listings;
+  const apartment = loadedApartment ?? getApartmentById(undefined);
   const saved = isSaved(apartment.id);
 
   const heroGalleryKey = `${apartment.id}-${apartment.heroGallery.length}-${isRTL ? 'rtl' : 'ltr'}`;
@@ -322,6 +341,67 @@ export default function ApartmentDetailScreen() {
   );
   const [showAboutModal, setShowAboutModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviews, setReviews] = useState<ListingReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsLoadFailed, setReviewsLoadFailed] = useState(false);
+  const [reviewLoadAttempt, setReviewLoadAttempt] = useState(0);
+  const mapScrollLock = useMapScrollLock();
+
+  useEffect(() => {
+    if (!loadedApartment) return;
+    let active = true;
+
+    loadListingReviews(apartment.id)
+      .then((loadedReviews) => {
+        if (active) {
+          setReviews(loadedReviews);
+          setReviewsLoadFailed(false);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to load listing reviews.', error);
+        if (active) setReviewsLoadFailed(true);
+      })
+      .finally(() => {
+        if (active) setReviewsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [apartment.id, loadedApartment, reviewLoadAttempt]);
+
+  const handleSubmitReview = useCallback(
+    async (rating: ListingReviewRating, comment: string) => {
+      const newReview: ListingReview = {
+        id: String(Date.now()),
+        rating,
+        comment,
+        createdAt: new Date().toISOString(),
+      };
+      const nextReviews = [newReview, ...reviews];
+
+      await saveListingReviews(apartment.id, nextReviews);
+      setReviews(nextReviews);
+    },
+    [apartment.id, reviews],
+  );
+
+  const reviewAverage =
+    reviews.length > 0
+      ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
+      : 0;
+  const reviewBadgeText =
+    reviews.length > 0
+      ? t.details.reviewSummary(
+          new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }).format(reviewAverage),
+          reviews.length,
+        )
+      : t.details.newApartmentBadge;
 
   const nights = computeNights(checkIn, checkOut);
   const pricing = calculatePriceBreakdown(
@@ -357,19 +437,37 @@ export default function ApartmentDetailScreen() {
     router.push(`/apartment/${apartment.id}/checkout${qs ? `?${qs}` : ''}` as Href);
   };
 
-  const amenityLeft = [
-    { key: 'wifi', icon: <WifiIcon size={21} />, label: t.details.amenityLabels.wifi },
-    { key: 'washer', icon: <WasherIcon size={21} />, label: t.details.amenityLabels.washer },
-    { key: 'power', icon: <PowerLgIcon size={21} />, label: t.details.amenityLabels.backupPower },
-    { key: 'guard', icon: <ShieldIcon size={21} />, label: t.details.amenityLabels.securityGuard },
-  ];
+  const amenityLeft = apartment.amenities
+    ? apartment.amenities
+        .map((label, index) => ({ key: `listing-${index}`, label, index }))
+        .filter((item) => item.index % 2 === 0)
+        .map(({ key, label }) => ({
+          key,
+          label,
+          icon: <CheckCircleIcon size={21} />,
+        }))
+    : [
+      { key: 'wifi', icon: <WifiIcon size={21} />, label: t.details.amenityLabels.wifi },
+      { key: 'washer', icon: <WasherIcon size={21} />, label: t.details.amenityLabels.washer },
+      { key: 'power', icon: <PowerLgIcon size={21} />, label: t.details.amenityLabels.backupPower },
+      { key: 'guard', icon: <ShieldIcon size={21} />, label: t.details.amenityLabels.securityGuard },
+    ];
 
-  const amenityRight = [
-    { key: 'kitchen', icon: <KitchenIcon size={21} />, label: t.details.amenityLabels.kitchen },
-    { key: 'water', icon: <WaterIcon size={21} />, label: t.details.amenityLabels.hotWater },
-    { key: 'parking', icon: <ParkingIcon size={21} />, label: t.details.amenityLabels.backupParking },
-    { key: 'desk', icon: <DeskIcon size={21} />, label: t.details.amenityLabels.workspace },
-  ];
+  const amenityRight = apartment.amenities
+    ? apartment.amenities
+        .map((label, index) => ({ key: `listing-${index}`, label, index }))
+        .filter((item) => item.index % 2 === 1)
+        .map(({ key, label }) => ({
+          key,
+          label,
+          icon: <CheckCircleIcon size={21} />,
+        }))
+    : [
+      { key: 'kitchen', icon: <KitchenIcon size={21} />, label: t.details.amenityLabels.kitchen },
+      { key: 'water', icon: <WaterIcon size={21} />, label: t.details.amenityLabels.hotWater },
+      { key: 'parking', icon: <ParkingIcon size={21} />, label: t.details.amenityLabels.backupParking },
+      { key: 'desk', icon: <DeskIcon size={21} />, label: t.details.amenityLabels.workspace },
+    ];
 
   const rules = [
     { key: 'checkIn', icon: <ClockIcon size={22} />, label: t.details.rules.checkIn },
@@ -432,9 +530,21 @@ export default function ApartmentDetailScreen() {
     </Animated.View>
   );
 
+  if (!loadedApartment) {
+    return (
+      <ListingStatus
+        loading={remoteListingLoading}
+        error={remoteListingError}
+        copy={listingCopy}
+        onRetry={retryRemoteListing}
+      />
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <ScrollView
+        scrollEnabled={mapScrollLock.scrollEnabled}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
         {/* 01 · Hero Gallery */}
@@ -663,46 +773,51 @@ export default function ApartmentDetailScreen() {
               {t.details.amenitiesTitle}
             </Text>
 
-            <View style={[styles.amenitiesGrid, { flexDirection: rowDirection }]}>
-              <View style={styles.amenitiesCol}>
-                {amenityLeft.map((item) => (
-                  <View
-                    key={item.key}
-                    style={[styles.amenityRow, { flexDirection: rowDirection }]}>
-                    {item.icon}
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.amenityLabel, { textAlign, writingDirection }]}>
-                      {item.label}
-                    </Text>
+            {amenityLeft.length || amenityRight.length ? (
+              <>
+                <View style={[styles.amenitiesGrid, { flexDirection: rowDirection }]}>
+                  <View style={styles.amenitiesCol}>
+                    {amenityLeft.map((item) => (
+                      <View
+                        key={item.key}
+                        style={[styles.amenityRow, { flexDirection: rowDirection }]}>
+                        {item.icon}
+                        <Text style={[styles.amenityLabel, { textAlign, writingDirection }]}>
+                          {item.label}
+                        </Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
 
-              <View style={styles.amenitiesCol}>
-                {amenityRight.map((item) => (
-                  <View
-                    key={item.key}
-                    style={[styles.amenityRow, { flexDirection: rowDirection }]}>
-                    {item.icon}
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.amenityLabel, { textAlign, writingDirection }]}>
-                      {item.label}
-                    </Text>
+                  <View style={styles.amenitiesCol}>
+                    {amenityRight.map((item) => (
+                      <View
+                        key={item.key}
+                        style={[styles.amenityRow, { flexDirection: rowDirection }]}>
+                        {item.icon}
+                        <Text style={[styles.amenityLabel, { textAlign, writingDirection }]}>
+                          {item.label}
+                        </Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/apartment/${apartment.id}/amenities` as Href)}
-              style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
-              <Text style={[styles.outlineButtonText, { writingDirection }]}>
-                {t.details.showAllAmenities}
+                </View>
+                {!apartment.amenities ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/apartment/${apartment.id}/amenities` as Href)}
+                    style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
+                    <Text style={[styles.outlineButtonText, { writingDirection }]}>
+                      {t.details.showAllAmenities}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : (
+              <Text style={[styles.amenityLabel, { textAlign, writingDirection }]}>
+                {listingCopy.noAmenities}
               </Text>
-            </Pressable>
+            )}
           </View>
 
           <View style={styles.divider} />
@@ -732,7 +847,11 @@ export default function ApartmentDetailScreen() {
             <Text style={[styles.sectionHeading, { textAlign, writingDirection }]}>
               {t.details.locationTitle}
             </Text>
-            <NeighborhoodMap neighborhood={apartment.neighborhood} />
+            <NeighborhoodMap
+              neighborhood={apartment.neighborhood}
+              onMapGestureStart={mapScrollLock.onMapGestureStart}
+              onMapGestureEnd={mapScrollLock.onMapGestureEnd}
+            />
           </View>
 
           <View style={styles.divider} />
@@ -773,9 +892,9 @@ export default function ApartmentDetailScreen() {
                 {t.details.reviewsTitle}
               </Text>
               <View style={[styles.newBadgePill, { flexDirection: rowDirection }]}>
-                <StarIcon size={17} color={Palette.primary} />
+                <StarIcon size={17} color={Palette.primary} filled={reviews.length > 0} />
                 <Text style={[styles.newBadgeText, { writingDirection }]}>
-                  {t.details.newApartmentBadge}
+                  {reviewBadgeText}
                 </Text>
               </View>
             </View>
@@ -784,14 +903,82 @@ export default function ApartmentDetailScreen() {
               {t.details.reviewsNote}
             </Text>
 
-            <View style={styles.emptyReviewCard}>
-              <Text style={[styles.emptyReviewTitle, { writingDirection }]}>
-                {t.details.reviewsEmptyTitle}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: reviewsLoading || reviewsLoadFailed }}
+              disabled={reviewsLoading || reviewsLoadFailed}
+              onPress={() => setShowReviewModal(true)}
+              style={[
+                styles.leaveReviewButton,
+                { flexDirection: rowDirection },
+                (reviewsLoading || reviewsLoadFailed) && styles.leaveReviewButtonDisabled,
+              ]}>
+              <StarIcon size={17} color={Palette.primary} />
+              <Text style={[styles.leaveReviewButtonText, { writingDirection }]}>
+                {t.details.leaveReview}
               </Text>
-              <Text style={[styles.emptyReviewSubtitle, { writingDirection }]}>
-                {t.details.reviewsEmptySubtitle}
-              </Text>
-            </View>
+            </Pressable>
+
+            {reviewsLoading ? (
+              <View style={[styles.reviewsLoadingRow, { flexDirection: rowDirection }]}>
+                <ActivityIndicator size="small" color={Palette.primary} />
+                <Text style={[styles.reviewsLoadingText, { writingDirection }]}>
+                  {t.details.reviewsLoading}
+                </Text>
+              </View>
+            ) : reviewsLoadFailed ? (
+              <View style={styles.reviewsLoadError}>
+                <Text style={[styles.reviewsLoadErrorText, { textAlign, writingDirection }]}>
+                  {t.details.reviewLoadError}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setReviewsLoading(true);
+                    setReviewsLoadFailed(false);
+                    setReviewLoadAttempt((attempt) => attempt + 1);
+                  }}
+                  style={styles.retryReviewsButton}>
+                  <Text style={styles.retryReviewsText}>{t.details.retryReviews}</Text>
+                </Pressable>
+              </View>
+            ) : reviews.length > 0 ? (
+              <View style={styles.reviewList}>
+                {reviews.map((review) => (
+                  <View key={review.id} style={styles.reviewCard}>
+                    <View style={[styles.reviewCardHeader, { flexDirection: rowDirection }]}>
+                      <Text style={[styles.reviewAuthorText, { textAlign, writingDirection }]}>
+                        {t.details.reviewAuthor}
+                      </Text>
+                      <View style={styles.reviewCardStars}>
+                        {Array.from({ length: 5 }, (_, index) => (
+                          <StarIcon
+                            key={index}
+                            size={14}
+                            color={index < review.rating ? Palette.primary : Palette.textMuted}
+                            filled={index < review.rating}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                    {review.comment.length > 0 ? (
+                      <Text style={[styles.reviewComment, { textAlign, writingDirection }]}>
+                        {review.comment}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.emptyReviewCard}>
+                <Text style={[styles.emptyReviewTitle, { writingDirection }]}>
+                  {t.details.reviewsEmptyTitle}
+                </Text>
+                <Text style={[styles.emptyReviewSubtitle, { writingDirection }]}>
+                  {t.details.reviewsEmptySubtitle}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -847,6 +1034,12 @@ export default function ApartmentDetailScreen() {
         nightlyRate={apartment.pricePerNight}
         cleaningFee={apartment.cleaningFee}
         nights={nights}
+      />
+
+      <LeaveReviewModal
+        visible={showReviewModal}
+        onClose={() => setShowReviewModal(false)}
+        onSubmit={handleSubmitReview}
       />
     </View>
   );
@@ -1135,6 +1328,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   dateFieldMicro: {
     fontFamily: FontFamilies.medium,
@@ -1222,6 +1416,102 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: Palette.textSecondary,
   },
+  leaveReviewButton: {
+    width: '100%',
+    minHeight: 48,
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: Palette.primary,
+    backgroundColor: Palette.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    ...Shadows.soft,
+  },
+  leaveReviewButtonDisabled: {
+    opacity: 0.55,
+  },
+  leaveReviewButtonText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 14,
+    lineHeight: 21,
+    color: Palette.primary,
+  },
+  reviewsLoadingRow: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: Spacing.two,
+  },
+  reviewsLoadingText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: Palette.textSecondary,
+  },
+  reviewsLoadError: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 4,
+  },
+  reviewsLoadErrorText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: Palette.textSecondary,
+  },
+  retryReviewsButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+  },
+  retryReviewsText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: Palette.primary,
+    textDecorationLine: 'underline',
+  },
+  reviewList: {
+    width: '100%',
+    gap: Spacing.two,
+  },
+  reviewCard: {
+    width: '100%',
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderRadius: Radii.md,
+    padding: Spacing.three,
+    gap: Spacing.two,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
+  },
+  reviewCardHeader: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  reviewAuthorText: {
+    flexShrink: 1,
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: Palette.textPrimary,
+  },
+  reviewCardStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  reviewComment: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Palette.textPrimary,
+  },
   emptyReviewCard: {
     width: '100%',
     borderRadius: Radii.md,
@@ -1232,6 +1522,8 @@ const styles = StyleSheet.create({
     paddingVertical: 23,
     alignItems: 'center',
     gap: 5,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   emptyReviewTitle: {
     fontFamily: FontFamilies.medium,

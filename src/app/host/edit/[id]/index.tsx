@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { CloseCircleIcon } from '@/components/DetailIcons';
-import { GoogleMap } from '@/components/GoogleMap';
+import { AppMap } from '@/components/AppMap';
 import {
   HostAmenityIcon,
   HostCheckbox,
@@ -23,6 +23,7 @@ import {
 } from '@/context/HostContext';
 import { inferNeighborhoodFromAddress, NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
+import { useMapScrollLock } from '@/hooks/useMapScrollLock';
 
 type EditorSheetKind =
   | null
@@ -46,6 +47,7 @@ export default function EditListingHubScreen() {
   const [previewMode, setPreviewMode] = useState(false);
   const [activeSheet, setActiveSheet] = useState<EditorSheetKind>(null);
   const [availabilityPickerVisible, setAvailabilityPickerVisible] = useState(false);
+  const mapScrollLock = useMapScrollLock();
 
   const [nameInput, setNameInput] = useState(listing?.title ?? '');
   const [descInput, setDescInput] = useState(listing?.description ?? '');
@@ -147,6 +149,7 @@ export default function EditListingHubScreen() {
       </View>
 
       <ScrollView
+        scrollEnabled={mapScrollLock.scrollEnabled}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
@@ -471,13 +474,14 @@ export default function EditListingHubScreen() {
                 disabled={previewMode}
                 onPress={openLocationEditor}
                 style={styles.mapPreviewCard}>
-                <GoogleMap
+                <AppMap
                   latitude={mapLocation.latitude}
                   longitude={mapLocation.longitude}
                   title={`${listing.address.street || mapNeighborhood}, ${listing.address.city}`}
+                  description={mapLocation.landmark.en}
                   zoom={14}
-                  scrollEnabled={false}
-                  zoomEnabled={false}
+                  onGestureStart={mapScrollLock.onMapGestureStart}
+                  onGestureEnd={mapScrollLock.onMapGestureEnd}
                   style={StyleSheet.absoluteFill}
                 />
                 <View style={styles.mapOverlay}>
@@ -883,6 +887,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     backgroundColor: Palette.surface,
     padding: 16,
+    ...Shadows.card,
   },
   groupPanelDivider: {
     paddingBottom: 12,
@@ -949,9 +954,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
+    ...Shadows.card,
   },
   availabilityOptionSelected: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   availabilityOptionText: {
@@ -960,7 +966,7 @@ const styles = StyleSheet.create({
     color: Palette.primary,
   },
   availabilityOptionTextSelected: {
-    color: Palette.textInverse,
+    color: Palette.primary,
   },
   availableFromButton: {
     minHeight: 54,
@@ -971,9 +977,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#D4D4D8',
-    backgroundColor: Palette.surfaceSubtle,
+    backgroundColor: Palette.surface,
     paddingHorizontal: 14,
     paddingVertical: 10,
+    ...Shadows.card,
   },
   availableFromLabel: {
     fontFamily: FontFamilies.regular,
@@ -1110,6 +1117,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: 1,
     borderColor: Palette.border,
+    ...Shadows.card,
   },
   checkPinText: {
     fontFamily: FontFamilies.regular,
@@ -1190,6 +1198,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Palette.textPrimary,
     textAlignVertical: 'top',
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   sheetInput: {
     height: 50,
@@ -1200,6 +1210,8 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 15,
     color: Palette.textPrimary,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   inputLabel: {
     fontFamily: FontFamilies.regular,
@@ -1239,9 +1251,11 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     paddingHorizontal: 16,
     justifyContent: 'center',
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   optionCardActive: {
-    backgroundColor: 'rgba(0, 84, 48, 0.08)',
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   typeChips: {
@@ -1255,6 +1269,8 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     borderWidth: 1,
     borderColor: Palette.border,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   typeChipText: {
     fontFamily: FontFamilies.regular,

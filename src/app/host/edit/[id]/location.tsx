@@ -4,19 +4,21 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
-import { GoogleMap } from '@/components/GoogleMap';
+import { AppMap } from '@/components/AppMap';
 import { ShieldIcon } from '@/components/DetailIcons';
 import { HostHeader } from '@/components/host/HostChrome';
-import { FontFamilies, Palette, Radii } from '@/constants/theme';
+import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
 import { inferNeighborhoodFromAddress, NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticSuccess } from '@/utils/haptics';
+import { useMapScrollLock } from '@/hooks/useMapScrollLock';
 
 export default function EditListingLocationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { getListingById, updateListing } = useHost();
+  const mapScrollLock = useMapScrollLock();
   const listing = getListingById(id ?? '');
 
   const returnToListing = () => {
@@ -59,6 +61,7 @@ export default function EditListingLocationScreen() {
       </View>
 
       <ScrollView
+        scrollEnabled={mapScrollLock.scrollEnabled}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
@@ -72,13 +75,14 @@ export default function EditListingLocationScreen() {
         </View>
 
         <View style={styles.mapFrame}>
-          <GoogleMap
+          <AppMap
             latitude={mapLocation.latitude}
             longitude={mapLocation.longitude}
             title={`${listing.address.street || neighborhood}, ${listing.address.city}`}
-            description="Neighborhood pin"
+            description={mapLocation.landmark.en}
             zoom={14}
-            scrollEnabled={false}
+            onGestureStart={mapScrollLock.onMapGestureStart}
+            onGestureEnd={mapScrollLock.onMapGestureEnd}
             style={StyleSheet.absoluteFill}
           />
         </View>
@@ -177,10 +181,11 @@ const styles = StyleSheet.create({
     minHeight: 208,
     borderRadius: Radii.card,
     overflow: 'hidden',
-    backgroundColor: Palette.surfaceMuted,
+    backgroundColor: Palette.surface,
     position: 'relative',
     borderWidth: 1,
     borderColor: Palette.border,
+    ...Shadows.card,
   },
   section: {
     gap: 10,
@@ -201,6 +206,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.card,
     paddingHorizontal: 16,
     paddingVertical: 14,
+    ...Shadows.card,
   },
   addressField: {
     flex: 1,

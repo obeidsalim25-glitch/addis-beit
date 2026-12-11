@@ -1,7 +1,14 @@
 import { Image } from 'expo-image';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -12,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { CheckCircleIcon } from '@/components/DetailIcons';
+import { ListingStatus } from '@/components/ListingStatus';
 
 import {
   calculatePriceBreakdown,
@@ -25,12 +33,18 @@ import { useAuthGate } from '@/context/AuthGateContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { getApartmentById } from '@/data/apartments';
+import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
-import { openWhatsAppBooking } from '@/utils/whatsapp';
+import {
+  buildWhatsAppContactUrl,
+  openWhatsAppBooking,
+} from '@/utils/whatsapp';
+import { useApartmentListing } from '@/hooks/useApartmentListing';
 
 const BOOKING_REF = 'AS-4829';
-const WHATSAPP_HELP_URL =
-  'https://wa.me/251987654321?text=Hello%20Addis%20Beit%2C%20I%20need%20help%20with%20booking%20AS-4829.';
+const WHATSAPP_HELP_URL = buildWhatsAppContactUrl(
+  `Hello Addis Beit, I need help with booking ${BOOKING_REF}.`,
+);
 
 export default function BookingReservedScreen() {
   const params = useLocalSearchParams<{
@@ -42,6 +56,7 @@ export default function BookingReservedScreen() {
     infants?: string;
     guestName?: string;
     guestEmail?: string;
+    guestPhone?: string;
   }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -50,7 +65,14 @@ export default function BookingReservedScreen() {
   const { profile, hydrated } = useUser();
   const { showAuthGate } = useAuthGate();
 
-  const apartment = getApartmentById(params.id);
+  const {
+    apartment: loadedApartment,
+    loading: remoteListingLoading,
+    error: remoteListingError,
+    retry: retryRemoteListing,
+  } = useApartmentListing(params.id);
+  const listingCopy = SETTINGS_COPY[language].listings;
+  const apartment = loadedApartment ?? getApartmentById(undefined);
 
   const badgeScale = useSharedValue(0.72);
   const badgeAnimStyle = useAnimatedStyle(() => ({
@@ -77,6 +99,7 @@ export default function BookingReservedScreen() {
   const infants = Number(params.infants ?? 0) || 0;
   const guestName = params.guestName || '';
   const guestEmail = params.guestEmail || '';
+  const guestPhone = params.guestPhone || '';
 
   const checkInText = checkIn
     ? formatShortDate(checkIn, t.details.months.shortNames)
@@ -113,6 +136,17 @@ export default function BookingReservedScreen() {
 
   if (!hydrated || !profile.isSignedIn) {
     return <View style={styles.screen} />;
+  }
+
+  if (!loadedApartment) {
+    return (
+      <ListingStatus
+        loading={remoteListingLoading}
+        error={remoteListingError}
+        copy={listingCopy}
+        onRetry={retryRemoteListing}
+      />
+    );
   }
 
   return (
@@ -241,6 +275,16 @@ export default function BookingReservedScreen() {
               <Text style={[styles.leadEmail, { textAlign, writingDirection }]}>
                 {guestEmail}
               </Text>
+              {guestPhone ? (
+                <>
+                  <Text style={[styles.leadLabel, { textAlign, writingDirection }]}>
+                    {t.checkout.phoneNumber}
+                  </Text>
+                  <Text style={[styles.leadEmail, { textAlign, writingDirection }]}>
+                    {guestPhone}
+                  </Text>
+                </>
+              ) : null}
             </View>
 
             <View style={styles.cardDivider} />

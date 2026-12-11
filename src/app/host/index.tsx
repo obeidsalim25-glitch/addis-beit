@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -17,7 +17,8 @@ import {
 } from '@/components/DetailIcons';
 import { AddisBeitLogoMark } from '@/components/Icons';
 import { FullScreenDialog, SpringBottomSheet } from '@/components/SpringBottomSheet';
-import { FontFamilies, Palette, Radii, Shadows, Typography } from '@/constants/theme';
+import { FontFamilies, Palette, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import {
   computeListingReadiness,
   HostListing,
@@ -27,6 +28,7 @@ import {
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { useAuthGate } from '@/context/AuthGateContext';
+import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight } from '@/utils/haptics';
 
 type HostTabKey = 'today' | 'listing' | 'calendar' | 'menu';
@@ -106,6 +108,7 @@ export default function HostHubScreen() {
   const isAr = language === 'ar';
   const { listings, deleteListing, resetDraft, loadListingIntoDraft } = useHost();
   const { profile, updateProfile } = useUser();
+  const { loading: authLoading, signOut, updateProfile: syncProfile } = useAuth();
   const { showAuthGate } = useAuthGate();
   const isGuest = !profile.isSignedIn;
   const accountName = profile.preferredName.trim() || profile.legalName.trim();
@@ -119,6 +122,18 @@ export default function HostHubScreen() {
   const [tabBarWidth, setTabBarWidth] = useState(0);
   const [hostCalStart, setHostCalStart] = useState<BookingDate | null>(null);
   const [hostCalEnd, setHostCalEnd] = useState<BookingDate | null>(null);
+  const [signOutError, setSignOutError] = useState(false);
+  const [roleSaveError, setRoleSaveError] = useState(false);
+
+  useEffect(() => {
+    if (authLoading || !profile.isSignedIn || profile.role === 'host') return;
+    void syncProfile({ role: 'host' })
+      .then(() => setRoleSaveError(false))
+      .catch((error: unknown) => {
+        console.error('Could not save the host role to Supabase.', error);
+        setRoleSaveError(true);
+      });
+  }, [authLoading, profile.isSignedIn, profile.role, syncProfile]);
 
   const hostTabKeys = ['today', 'listing', 'menu'] as const;
   const activeHostTabIndex =
@@ -186,6 +201,18 @@ export default function HostHubScreen() {
     setSelectedListing(null);
   };
 
+  const handleSignOut = async () => {
+    setSignOutError(false);
+    try {
+      await signOut();
+      updateProfile({ hasCompletedOnboarding: true });
+      router.replace('/auth' as Href);
+    } catch (error) {
+      console.error('Could not sign out from the host menu.', error);
+      setSignOutError(true);
+    }
+  };
+
   return (
     <View style={styles.root}>
       {/* Pure White Top Header (`1054:3106`) */}
@@ -206,7 +233,7 @@ export default function HostHubScreen() {
               }}
               style={[styles.menuHeaderBrand, { flexDirection: rowDirection }]}>
               <AddisBeitLogoMark size={35} />
-              <Text numberOfLines={1} style={styles.menuBrandTitle}>
+              <Text style={styles.menuBrandTitle}>
                 Addis Beit
               </Text>
             </PressableScale>
@@ -279,7 +306,7 @@ export default function HostHubScreen() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          activeTab === 'menu' && !isGuest && styles.scrollContentWithGuestFooter,
+          activeTab === 'menu' && styles.scrollContentWithGuestFooter,
         ]}
         showsVerticalScrollIndicator={false}>
         {activeTab === 'listing' ? (
@@ -489,7 +516,12 @@ export default function HostHubScreen() {
         {activeTab === 'menu' ? (
           <View style={styles.sectionWrap}>
             <View style={[styles.menuOverview, { alignItems: alignStart }]}>
-              <Text style={[styles.eyebrowText, { textAlign, writingDirection }]}>
+              <Text
+                style={[
+                  styles.eyebrowText,
+                  isGuest && styles.guestModeEyebrow,
+                  { textAlign, writingDirection },
+                ]}>
                 {isAr && !isGuest ? 'حسابك' : isGuest ? 'GUEST MODE' : 'YOUR ACCOUNT'}
               </Text>
               <Text style={[styles.heroTitle, { textAlign, writingDirection }]}>
@@ -632,7 +664,9 @@ export default function HostHubScreen() {
                       {isAr && !isGuest ? 'المساعدة' : 'Get help'}
                     </Text>
                     <Text style={[styles.menuRowSub, { textAlign, writingDirection }]}>
-                      {isAr && !isGuest ? 'نحن هنا من أجلك على مدار الساعة' : 'We’re here for you, 24/7'}
+                      {isAr && !isGuest
+                        ? 'تواصل مع فريقنا للحصول على المساعدة.'
+                        : 'Contact our team for help.'}
                     </Text>
                   </View>
                   <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
@@ -644,14 +678,23 @@ export default function HostHubScreen() {
               <PressableScale
                 onPress={() => {
                   hapticLight();
-                  updateProfile({ isSignedIn: false });
-                  router.replace('/auth' as Href);
+                  void handleSignOut();
                 }}
                 style={styles.logoutPill}>
                 <Text style={[styles.logoutPillText, { writingDirection }]}>
                   {isAr ? 'تسجيل الخروج' : 'Log out'}
                 </Text>
               </PressableScale>
+            ) : null}
+            {signOutError ? (
+              <Text style={[styles.signOutError, { textAlign, writingDirection }]}>
+                {SETTINGS_COPY[language].auth.signOutError}
+              </Text>
+            ) : null}
+            {roleSaveError ? (
+              <Text style={[styles.signOutError, { textAlign, writingDirection }]}>
+                {SETTINGS_COPY[language].auth.profileSaveError}
+              </Text>
             ) : null}
 
             <View style={styles.menuFooter}>
@@ -662,18 +705,17 @@ export default function HostHubScreen() {
         ) : null}
       </ScrollView>
 
-      {activeTab === 'menu' && !isGuest ? (
+      {activeTab === 'menu' ? (
         <View pointerEvents="box-none" style={styles.switchGuestFooter}>
           <PressableScale
+            accessibilityRole="button"
             onPress={() => {
               hapticLight();
               router.replace('/(tabs)' as Href);
             }}
-            style={[styles.switchGuestCompactBtn, { flexDirection: rowDirection }]}>
+            style={styles.switchGuestCompactBtn}>
             <HomeSmallIcon size={18} color={Palette.primary} />
-            <Text style={[styles.switchGuestCompactText, { writingDirection }]}>
-              {isAr ? 'التبديل لوضع الضيف' : 'Switch to guest mode'}
-            </Text>
+            <Text style={styles.switchGuestCompactText}>Switch to renting</Text>
           </PressableScale>
         </View>
       ) : null}
@@ -712,7 +754,6 @@ export default function HostHubScreen() {
           style={styles.tabItem}>
           <HostNavIcon name="today" active={activeTab === 'today'} />
           <Text
-            numberOfLines={1}
             style={[styles.tabLabel, activeTab === 'today' && styles.tabLabelActive]}>
             {isAr ? 'اليوم' : 'Today'}
           </Text>
@@ -727,7 +768,6 @@ export default function HostHubScreen() {
           style={styles.tabItem}>
           <HostNavIcon name="listing" active={activeTab === 'listing'} />
           <Text
-            numberOfLines={1}
             style={[styles.tabLabel, activeTab === 'listing' && styles.tabLabelActive]}>
             {isAr ? 'العقارات' : 'Listing'}
           </Text>
@@ -742,7 +782,6 @@ export default function HostHubScreen() {
           style={styles.tabItem}>
           <HostNavIcon name="menu" active={activeTab === 'menu'} />
           <Text
-            numberOfLines={1}
             style={[styles.tabLabel, activeTab === 'menu' && styles.tabLabelActive]}>
             {isAr ? 'القائمة' : 'Menu'}
           </Text>
@@ -921,6 +960,7 @@ const styles = StyleSheet.create({
   menuBrandTitle: {
     ...Typography.brandTitle,
     color: Palette.textPrimary,
+    flexShrink: 1,
   },
   menuHeaderActions: {
     alignItems: 'center',
@@ -1174,6 +1214,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     gap: 10,
+    ...Shadows.card,
   },
   guestModeLabel: {
     fontFamily: FontFamilies.medium,
@@ -1253,7 +1294,7 @@ const styles = StyleSheet.create({
     ...Shadows.soft,
   },
   calendarDayBooked: {
-    backgroundColor: Palette.primarySoft,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   calendarMonth: {
@@ -1344,6 +1385,7 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     height: 78,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1352,6 +1394,9 @@ const styles = StyleSheet.create({
   tabLabel: {
     ...Typography.tabLabel,
     color: Palette.textMuted,
+    width: '100%',
+    minWidth: 0,
+    flexShrink: 1,
     textAlign: 'center',
   },
   tabLabelActive: {
@@ -1393,18 +1438,21 @@ const styles = StyleSheet.create({
   switchGuestCompactBtn: {
     alignSelf: 'center',
     height: 46,
-    paddingHorizontal: 16,
+    paddingHorizontal: 22,
     borderRadius: 14,
     backgroundColor: Palette.primarySoft,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 4,
+    cursor: 'pointer',
   },
   switchGuestCompactText: {
     fontFamily: FontFamilies.medium,
     fontSize: 14,
     lineHeight: 20,
     color: Palette.primary,
+    writingDirection: 'ltr',
   },
   primaryFullBtn: {
     width: '100%',
@@ -1488,6 +1536,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     borderRadius: 14,
     backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   resourceItem: {
     paddingHorizontal: 16,
@@ -1520,6 +1569,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Palette.textPrimary,
     backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   helperCaption: {
     fontFamily: FontFamilies.regular,
@@ -1536,6 +1586,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1.3,
     color: Palette.textSecondary,
     marginBottom: 4,
+  },
+  guestModeEyebrow: {
+    color: Palette.primary,
   },
   menuOverviewSub: {
     fontFamily: FontFamilies.regular,
@@ -1573,6 +1626,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginTop: 6,
+  },
+  signOutError: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
+    textAlign: 'center',
+    paddingHorizontal: Spacing.base,
   },
   menuFooterLinks: {
     fontFamily: FontFamilies.regular,

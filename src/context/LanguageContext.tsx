@@ -10,6 +10,7 @@ import React, {
 import { type TextStyle, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hapticSelection } from '@/utils/haptics';
+import { ADDIS_BEIT_SUPPORT_PHONE } from '@/constants/contact';
 
 const LANGUAGE_STORAGE_KEY = '@addis_beit/language';
 
@@ -46,15 +47,16 @@ interface Translations {
   whyBook: {
     eyebrow: string;
     heading: string;
+    description: string;
     items: {
-      selfCheckInTitle: string;
-      selfCheckInDesc: string;
-      powerTitle: string;
-      powerDesc: string;
-      cleanTitle: string;
-      cleanDesc: string;
-      supportTitle: string;
-      supportDesc: string;
+      verifiedHostsTitle: string;
+      verifiedHostsDesc: string;
+      directChatTitle: string;
+      directChatDesc: string;
+      clearPricingTitle: string;
+      clearPricingDesc: string;
+      bookingProtectionTitle: string;
+      bookingProtectionDesc: string;
     };
   };
   payment: {
@@ -145,6 +147,24 @@ interface Translations {
     reviewsNote: string;
     reviewsEmptyTitle: string;
     reviewsEmptySubtitle: string;
+    leaveReview: string;
+    reviewModalTitle: string;
+    reviewRatingPrompt: string;
+    reviewStarLabel: (rating: number) => string;
+    reviewRatingRequired: string;
+    reviewSelectedRating: (rating: number) => string;
+    reviewCommentLabel: string;
+    reviewCommentPlaceholder: string;
+    reviewSubmit: string;
+    reviewSubmitting: string;
+    reviewCancel: string;
+    reviewClose: string;
+    reviewSaveError: string;
+    reviewLoadError: string;
+    retryReviews: string;
+    reviewsLoading: string;
+    reviewAuthor: string;
+    reviewSummary: (rating: string, count: number) => string;
     chooseDatesPrompt: string;
     nightsSelected: (nights: number) => string;
     bookButton: string;
@@ -152,7 +172,7 @@ interface Translations {
     showAllPhotos: string;
     showLess: string;
     verifiedHost: string;
-    openInGoogleMaps: string;
+    openInMaps: string;
     approximateArea: string;
     quickSelect: {
       weekend: string;
@@ -376,15 +396,16 @@ const translations: Record<Language, Translations> = {
     whyBook: {
       eyebrow: 'The Addis Beit standard',
       heading: 'Why Book With Us',
+      description: 'A marketplace connecting renters directly with local hosts.',
       items: {
-        selfCheckInTitle: 'Self Check-in',
-        selfCheckInDesc: 'Smart lock, arrive any hour',
-        powerTitle: 'Backup Power',
-        powerDesc: 'Generator and reserve tanks',
-        cleanTitle: 'Spotless Stays',
-        cleanDesc: 'Fresh linens, every time',
-        supportTitle: '24/7 Support',
-        supportDesc: 'Real people, always on call',
+        verifiedHostsTitle: 'Verified Hosts',
+        verifiedHostsDesc: 'ID-checked owners & agents',
+        directChatTitle: 'Direct Host Chat',
+        directChatDesc: 'Message owners directly, no broker runaround',
+        clearPricingTitle: 'Clear Pricing',
+        clearPricingDesc: 'ETB or USD, zero hidden fees',
+        bookingProtectionTitle: 'Booking Protection',
+        bookingProtectionDesc: 'Confirmed dates before you pay',
       },
     },
     payment: {
@@ -403,7 +424,7 @@ const translations: Record<Language, Translations> = {
     },
     footer: {
       whatsappPrefix: 'WhatsApp:',
-      phone: '+251 987654321',
+      phone: ADDIS_BEIT_SUPPORT_PHONE,
       copyright: '© 2026 Addis Beit. All rights reserved.',
     },
     tabs: {
@@ -488,6 +509,25 @@ const translations: Record<Language, Translations> = {
       reviewsNote: 'Reviews can only be submitted by guests who have completed their stay.',
       reviewsEmptyTitle: 'Be among the first to stay',
       reviewsEmptySubtitle: 'A new space. Your next Addis experience.',
+      leaveReview: 'Leave a review',
+      reviewModalTitle: 'Share your stay',
+      reviewRatingPrompt: 'Choose a rating',
+      reviewStarLabel: (rating) => `${rating} out of 5 stars`,
+      reviewRatingRequired: 'Select a star rating to submit.',
+      reviewSelectedRating: (rating) => `${rating} out of 5`,
+      reviewCommentLabel: 'Your review (optional)',
+      reviewCommentPlaceholder: 'What should future guests know?',
+      reviewSubmit: 'Submit review',
+      reviewSubmitting: 'Submitting...',
+      reviewCancel: 'Cancel',
+      reviewClose: 'Close review form',
+      reviewSaveError: 'Could not save your review. Please try again.',
+      reviewLoadError: 'Reviews could not load.',
+      retryReviews: 'Try again',
+      reviewsLoading: 'Loading reviews...',
+      reviewAuthor: 'You',
+      reviewSummary: (rating, count) =>
+        `${rating} · ${count.toLocaleString('en-US')} ${count === 1 ? 'review' : 'reviews'}`,
       chooseDatesPrompt: 'Choose your dates',
       nightsSelected: (nights) => `${nights} ${nights === 1 ? 'night' : 'nights'}`,
       bookButton: 'Book',
@@ -495,7 +535,7 @@ const translations: Record<Language, Translations> = {
       showAllPhotos: 'Show all photos',
       showLess: 'Show less',
       verifiedHost: 'Verified Host',
-      openInGoogleMaps: 'Open in Google Maps',
+      openInMaps: 'Open in Maps',
       approximateArea: 'Approximate neighborhood area · Exact address shared after booking.',
       quickSelect: {
         weekend: 'Weekend',
@@ -725,15 +765,16 @@ const translations: Record<Language, Translations> = {
     whyBook: {
       eyebrow: 'معيار أديس بيت',
       heading: 'لماذا تحجز معنا',
+      description: 'سوق يربط المستأجرين مباشرةً بالمضيفين المحليين.',
       items: {
-        selfCheckInTitle: 'تسجيل دخول ذاتي',
-        selfCheckInDesc: 'قفل ذكي، وصول في أي وقت',
-        powerTitle: 'كهرباء احتياطية',
-        powerDesc: 'مولد كهربائي وخزانات احتياطية',
-        cleanTitle: 'إقامة نظيفة',
-        cleanDesc: 'مفارش نظيفة في كل مرة',
-        supportTitle: 'دعم 24/7',
-        supportDesc: 'فريق حقيقي متاح دائماً',
+        verifiedHostsTitle: 'مضيفون موثّقون',
+        verifiedHostsDesc: 'ملاك ووكلاء تم التحقق من هوياتهم',
+        directChatTitle: 'تواصل مباشر مع المضيف',
+        directChatDesc: 'راسل المالك مباشرة دون وسيط',
+        clearPricingTitle: 'أسعار واضحة',
+        clearPricingDesc: 'ETB أو USD، دون رسوم خفية',
+        bookingProtectionTitle: 'حماية الحجز',
+        bookingProtectionDesc: 'تأكيد التواريخ قبل الدفع',
       },
     },
     payment: {
@@ -752,7 +793,7 @@ const translations: Record<Language, Translations> = {
     },
     footer: {
       whatsappPrefix: 'واتساب:',
-      phone: '+251 987654321',
+      phone: ADDIS_BEIT_SUPPORT_PHONE,
       copyright: '© 2026 أديس بيت. جميع الحقوق محفوظة.',
     },
     tabs: {
@@ -850,6 +891,27 @@ const translations: Record<Language, Translations> = {
       reviewsNote: 'يمكن تقديم التقييمات فقط من قِبل الضيوف الذين أتموا إقامتهم.',
       reviewsEmptyTitle: 'كن من أوائل المقيمين',
       reviewsEmptySubtitle: 'مساحة جديدة. تجربتك القادمة في أديس.',
+      leaveReview: 'اترك تقييماً',
+      reviewModalTitle: 'شاركنا تجربتك',
+      reviewRatingPrompt: 'اختر تقييماً',
+      reviewStarLabel: (rating) => `${rating} من 5 نجوم`,
+      reviewRatingRequired: 'اختر عدد النجوم قبل الإرسال.',
+      reviewSelectedRating: (rating) => `${rating} من 5`,
+      reviewCommentLabel: 'تعليقك (اختياري)',
+      reviewCommentPlaceholder: 'ما الذي ينبغي للضيوف معرفته؟',
+      reviewSubmit: 'إرسال التقييم',
+      reviewSubmitting: 'جارٍ إرسال التقييم...',
+      reviewCancel: 'إلغاء',
+      reviewClose: 'إغلاق نموذج التقييم',
+      reviewSaveError: 'تعذر حفظ تقييمك. حاول مرة أخرى.',
+      reviewLoadError: 'تعذر تحميل التقييمات.',
+      retryReviews: 'حاول مرة أخرى',
+      reviewsLoading: 'جارٍ تحميل التقييمات...',
+      reviewAuthor: 'أنت',
+      reviewSummary: (rating, count) =>
+        `${rating} · ${count.toLocaleString('en-US')} ${
+          count === 1 ? 'تقييم' : 'تقييمات'
+        }`,
       chooseDatesPrompt: 'اختر تواريخك',
       nightsSelected: (nights) => `${nights} ليالٍ`,
       bookButton: 'احجز',
@@ -857,7 +919,7 @@ const translations: Record<Language, Translations> = {
       showAllPhotos: 'عرض كل الصور',
       showLess: 'عرض أقل',
       verifiedHost: 'مضيف موثق',
-      openInGoogleMaps: 'فتح في خرائط جوجل',
+      openInMaps: 'فتح في الخرائط',
       approximateArea: 'المنطقة التقريبية للحي · يُشارك العنوان الدقيق بعد الحجز.',
       quickSelect: {
         weekend: 'عطلة نهاية الأسبوع',

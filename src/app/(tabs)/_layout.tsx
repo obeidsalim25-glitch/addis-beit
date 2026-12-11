@@ -73,7 +73,6 @@ function AnimatedTabButton({
       style={styles.tabItem}>
       <Animated.View style={iconAnimStyle}>{renderIcon()}</Animated.View>
       <Text
-        numberOfLines={1}
         style={[
           styles.tabLabel,
           { color: isFocused ? Palette.primary : Palette.textMuted },
@@ -190,13 +189,18 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     height: 78,
+    paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
   tabLabel: {
     ...Typography.tabLabel,
+    width: '100%',
+    minWidth: 0,
+    flexShrink: 1,
     textAlign: 'center',
   },
 });

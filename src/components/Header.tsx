@@ -1,14 +1,15 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddisBeitLogoMark } from '@/components/Icons';
-import { Palette, Radii, Spacing, Typography } from '@/constants/theme';
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { FontFamilies, Palette, Spacing, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function Header() {
   const insets = useSafeAreaInsets();
-  const { isRTL, setLanguage, t, rowDirection, writingDirection } = useLanguage();
+  const { t, rowDirection, writingDirection } = useLanguage();
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top }]}>
@@ -21,38 +22,7 @@ export function Header() {
           </Text>
         </View>
 
-        <View style={styles.languageControl}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: !isRTL }}
-            accessibilityLabel="Switch language to English"
-            hitSlop={4}
-            onPress={() => setLanguage('en')}
-            style={({ pressed }) => [
-              styles.languageOption,
-              !isRTL && styles.languageOptionSelected,
-              pressed && styles.pressed,
-            ]}>
-            <Text style={[styles.languageOptionText, !isRTL && styles.languageOptionTextSelected]}>
-              EN
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: isRTL }}
-            accessibilityLabel="Switch language to Arabic"
-            hitSlop={4}
-            onPress={() => setLanguage('ar')}
-            style={({ pressed }) => [
-              styles.languageOption,
-              isRTL && styles.languageOptionSelected,
-              pressed && styles.pressed,
-            ]}>
-            <Text style={[styles.languageOptionText, isRTL && styles.languageOptionTextSelected]}>
-              عربي
-            </Text>
-          </Pressable>
-        </View>
+        <LanguageToggle />
       </View>
     </View>
   );
@@ -75,46 +45,19 @@ const styles = StyleSheet.create({
   brandRow: {
     alignItems: 'center',
     gap: Spacing.sm,
+    flexShrink: 1,
   },
   brandText: {
     ...Typography.brandTitle,
+    minWidth: 0,
+    flexShrink: 1,
   },
   brandFirst: {
+    fontFamily: FontFamilies.semiBold,
     color: Palette.textPrimary,
   },
   brandSecond: {
+    fontFamily: FontFamilies.semiBold,
     color: Palette.primary,
-  },
-  languageControl: {
-    width: 112,
-    height: 40,
-    borderRadius: Radii.toggle,
-    backgroundColor: Palette.toggleTrack,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    padding: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  languageOption: {
-    flex: 1,
-    height: '100%',
-    borderRadius: Radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  languageOptionSelected: {
-    backgroundColor: Palette.surface,
-  },
-  languageOptionText: {
-    ...Typography.toggleLabel,
-    textAlign: 'center',
-  },
-  languageOptionTextSelected: {
-    color: Palette.primary,
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

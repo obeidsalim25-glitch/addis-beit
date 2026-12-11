@@ -1,9 +1,9 @@
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import React, { useMemo, useState } from 'react';
 import {
   Keyboard,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,37 +11,38 @@ import {
 
 import { CalendarOutlineIcon, CloseCircleIcon } from '@/components/DetailIcons';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
-import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
+import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 interface DobPickerFieldProps {
-  value: string; // YYYY-MM-DD
+  value: string;
   onChange: (nextIso: string) => void;
   placeholder: string;
   hasError?: boolean;
 }
 
-const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
-
-function parseIsoParts(raw: string): { year: number; month: number; day: number } {
+function parseIsoDate(raw: string): Date | null {
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (match) {
-    return {
-      year: Number(match[1]),
-      month: Number(match[2]),
-      day: Number(match[3]),
-    };
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day, 12);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
   }
-  return { year: 1995, month: 1, day: 15 };
+  return date;
 }
 
-function daysInMonthCount(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-function formatIso(year: number, month: number, day: number): string {
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+function formatIsoDate(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 export function DobPickerField({
@@ -50,42 +51,35 @@ export function DobPickerField({
   placeholder,
   hasError = false,
 }: DobPickerFieldProps) {
-  const { rowDirection, textAlign, t, isRTL } = useLanguage();
-  const [sheetVisible, setSheetVisible] = useState(false);
+  const { rowDirection, t, isRTL } = useLanguage();
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const [webFocused, setWebFocused] = useState(false);
 
-  const initial = useMemo(() => parseIsoParts(value), [value]);
-  const [selYear, setSelYear] = useState(initial.year);
-  const [selMonth, setSelMonth] = useState(initial.month);
-  const [selDay, setSelDay] = useState(initial.day);
-
-  const currentYear = new Date().getFullYear();
-  const maxIso = useMemo(() => {
+  const minimumDate = useMemo(() => new Date(1930, 0, 1, 12), []);
+  const maximumDate = useMemo(() => {
     const now = new Date();
-    return formatIso(now.getFullYear() - 18, now.getMonth() + 1, now.getDate());
+    return new Date(now.getFullYear() - 18, now.getMonth(), now.getDate(), 12);
   }, []);
+  const selectedDate = parseIsoDate(value) ?? maximumDate;
 
-  const years = useMemo(() => {
-    const list: number[] = [];
-    for (let y = currentYear - 18; y >= 1930; y -= 1) {
-      list.push(y);
-    }
-    return list;
-  }, [currentYear]);
+  const openPicker = () => {
+    Keyboard.dismiss();
+    hapticSelection();
+    setPickerVisible(true);
+  };
 
-  const maxDays = daysInMonthCount(selYear, selMonth);
-  const days = useMemo(() => {
-    const list: number[] = [];
-    for (let d = 1; d <= maxDays; d += 1) {
-      list.push(d);
-    }
-    return list;
-  }, [maxDays]);
+  const handleAndroidDateChange = (_event: unknown, date: Date) => {
+    onChange(formatIsoDate(date));
+    setPickerVisible(false);
+    hapticLight();
+  };
 
   if (Platform.OS === 'web') {
     return (
       <View
         style={[
           styles.card,
+          webFocused && styles.focusedCard,
           hasError && styles.errorBox,
           { flexDirection: rowDirection },
         ]}>
@@ -93,11 +87,11 @@ export function DobPickerField({
           type="date"
           value={value}
           min="1930-01-01"
-          max={maxIso}
+          max={formatIsoDate(maximumDate)}
           aria-label={placeholder}
-          onChange={(e) => {
-            onChange(e.target.value);
-          }}
+          onFocus={() => setWebFocused(true)}
+          onBlur={() => setWebFocused(false)}
+          onChange={(event) => onChange(event.target.value)}
           style={{
             flex: 1,
             display: 'block',
@@ -120,30 +114,15 @@ export function DobPickerField({
     );
   }
 
-  const openPicker = () => {
-    Keyboard.dismiss();
-    hapticSelection();
-    const parsed = parseIsoParts(value);
-    setSelYear(parsed.year);
-    setSelMonth(parsed.month);
-    setSelDay(Math.min(parsed.day, daysInMonthCount(parsed.year, parsed.month)));
-    setSheetVisible(true);
-  };
-
-  const handleConfirm = () => {
-    hapticLight();
-    const safeDay = Math.min(selDay, daysInMonthCount(selYear, selMonth));
-    onChange(formatIso(selYear, selMonth, safeDay));
-    setSheetVisible(false);
-  };
-
   return (
     <>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={placeholder}
         onPress={openPicker}
         style={[
           styles.card,
+          pickerVisible && styles.focusedCard,
           hasError && styles.errorBox,
           { flexDirection: rowDirection },
         ]}>
@@ -161,96 +140,53 @@ export function DobPickerField({
         />
       </Pressable>
 
-      <SpringBottomSheet
-        visible={sheetVisible}
-        onClose={() => setSheetVisible(false)}>
-        <View style={styles.sheetWrap}>
-          <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
-            <Text style={styles.sheetTitle}>{placeholder}</Text>
-            <Pressable onPress={() => setSheetVisible(false)} accessibilityLabel="Close">
-              <CloseCircleIcon size={40} />
+      {Platform.OS === 'android' && pickerVisible ? (
+        <DateTimePicker
+          value={selectedDate}
+          mode="date"
+          minimumDate={minimumDate}
+          maximumDate={maximumDate}
+          presentation="dialog"
+          accentColor={Palette.primary}
+          positiveButton={{ label: t.guestModal.done }}
+          onValueChange={handleAndroidDateChange}
+          onDismiss={() => setPickerVisible(false)}
+        />
+      ) : null}
+
+      {Platform.OS === 'ios' ? (
+        <SpringBottomSheet
+          visible={pickerVisible}
+          onClose={() => setPickerVisible(false)}>
+          <View style={styles.sheetWrap}>
+            <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
+              <Text style={styles.sheetTitle}>{placeholder}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isRTL ? 'إغلاق' : 'Close'}
+                onPress={() => setPickerVisible(false)}>
+                <CloseCircleIcon size={40} />
+              </Pressable>
+            </View>
+            <DateTimePicker
+              value={selectedDate}
+              mode="date"
+              display="inline"
+              minimumDate={minimumDate}
+              maximumDate={maximumDate}
+              accentColor={Palette.primary}
+              themeVariant="light"
+              onValueChange={(_event, date) => onChange(formatIsoDate(date))}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPickerVisible(false)}
+              style={styles.confirmBtn}>
+              <Text style={styles.confirmBtnText}>{t.guestModal.done}</Text>
             </Pressable>
           </View>
-
-          <View style={styles.columnsRow}>
-            {/* Year Column */}
-            <View style={styles.colBox}>
-              <Text style={styles.colLabel}>YYYY</Text>
-              <ScrollView style={styles.colScroll} showsVerticalScrollIndicator={false}>
-                {years.map((y) => {
-                  const active = y === selYear;
-                  return (
-                    <Pressable
-                      key={y}
-                      onPress={() => {
-                        hapticSelection();
-                        setSelYear(y);
-                      }}
-                      style={[styles.pickCell, active && styles.pickCellActive]}>
-                      <Text style={[styles.pickText, active && styles.pickTextActive]}>
-                        {y}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            {/* Month Column */}
-            <View style={styles.colBox}>
-              <Text style={styles.colLabel}>MM</Text>
-              <ScrollView style={styles.colScroll} showsVerticalScrollIndicator={false}>
-                {MONTHS.map((mm, idx) => {
-                  const mNum = idx + 1;
-                  const active = mNum === selMonth;
-                  return (
-                    <Pressable
-                      key={mm}
-                      onPress={() => {
-                        hapticSelection();
-                        setSelMonth(mNum);
-                      }}
-                      style={[styles.pickCell, active && styles.pickCellActive]}>
-                      <Text style={[styles.pickText, active && styles.pickTextActive]}>
-                        {t.details.months.shortNames[idx] ?? mm}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            {/* Day Column */}
-            <View style={styles.colBox}>
-              <Text style={styles.colLabel}>DD</Text>
-              <ScrollView style={styles.colScroll} showsVerticalScrollIndicator={false}>
-                {days.map((d) => {
-                  const active = d === selDay;
-                  return (
-                    <Pressable
-                      key={d}
-                      onPress={() => {
-                        hapticSelection();
-                        setSelDay(d);
-                      }}
-                      style={[styles.pickCell, active && styles.pickCellActive]}>
-                      <Text style={[styles.pickText, active && styles.pickTextActive]}>
-                        {String(d).padStart(2, '0')}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-
-          <Pressable onPress={handleConfirm} style={styles.confirmBtn}>
-            <Text style={styles.confirmBtnText}>
-              {formatIso(selYear, selMonth, Math.min(selDay, maxDays))}
-            </Text>
-          </Pressable>
-        </View>
-      </SpringBottomSheet>
+        </SpringBottomSheet>
+      ) : null}
     </>
   );
 }
@@ -259,7 +195,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     height: 58,
-    borderRadius: 20,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: Palette.border,
     backgroundColor: Palette.surface,
@@ -267,7 +203,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    ...Shadows.card,
+  },
+  focusedCard: {
+    borderColor: '#A8BFAF',
   },
   errorBox: {
     borderColor: '#E64646',
@@ -287,7 +225,7 @@ const styles = StyleSheet.create({
     color: '#E64646',
   },
   sheetWrap: {
-    gap: 16,
+    gap: Spacing.md,
   },
   sheetHeader: {
     alignItems: 'center',
@@ -298,48 +236,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: Palette.textPrimary,
   },
-  columnsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    height: 210,
-  },
-  colBox: {
-    flex: 1,
-    gap: 6,
-  },
-  colLabel: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 11,
-    color: Palette.textSecondary,
-    textAlign: 'center',
-  },
-  colScroll: {
-    flex: 1,
-    backgroundColor: Palette.surfaceAlt,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Palette.border,
-  },
-  pickCell: {
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    borderRadius: 10,
-    marginHorizontal: 4,
-    marginVertical: 2,
-  },
-  pickCellActive: {
-    backgroundColor: Palette.primary,
-  },
-  pickText: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 14,
-    color: Palette.textPrimary,
-  },
-  pickTextActive: {
-    fontFamily: FontFamilies.semiBold,
-    color: Palette.textInverse,
-  },
   confirmBtn: {
     height: 48,
     borderRadius: Radii.sm,
@@ -347,7 +243,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 12,
   },
   confirmBtnText: {
     fontFamily: FontFamilies.semiBold,

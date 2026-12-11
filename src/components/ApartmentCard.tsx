@@ -208,11 +208,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
+    minWidth: 0,
   },
   title: {
     ...Typography.cardTitle,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
   },
   priceRow: {
     alignItems: 'baseline',
@@ -222,10 +224,14 @@ const styles = StyleSheet.create({
   priceValue: {
     ...Typography.cardPriceValue,
     color: Palette.textPrimary,
+    lineHeight: 20,
   },
   priceSuffix: {
     ...Typography.cardPriceSuffix,
     color: Palette.textSecondary,
+    flexShrink: 0,
+    lineHeight: 20,
+    paddingHorizontal: Spacing.half,
   },
   neighborhood: {
     ...Typography.cardNeighborhood,

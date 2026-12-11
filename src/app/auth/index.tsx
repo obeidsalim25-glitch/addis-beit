@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -9,7 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { AddisBeitLogoMark, ArrowRightIcon } from '@/components/Icons';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
-import { FontFamilies, Palette, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
@@ -79,11 +79,19 @@ function EmailMark() {
 export default function AuthWelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
   const { language, rowDirection, alignStart, textAlign, t, writingDirection } =
     useLanguage();
   const { updateProfile } = useUser();
   const copy = SETTINGS_COPY[language].auth;
   const isAr = language === 'ar';
+  const isVeryCompact = screenHeight < 640;
+  const isCompact = screenHeight < 760;
+  const heroHeight = isVeryCompact
+    ? 150
+    : isCompact
+      ? 220
+      : Math.max(280, Math.min(440, screenHeight - 489));
 
   const [showSplash, setShowSplash] = useState(true);
   const [socialProvider, setSocialProvider] = useState<SocialProvider | null>(null);
@@ -121,21 +129,23 @@ export default function AuthWelcomeScreen() {
       hasCompletedOnboarding: true,
       isSignedIn: false,
     });
-    router.replace('/(tabs)' as Href);
+    router.replace('/' as Href);
   };
 
   return (
     <View style={styles.screen}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
+      <View
+        style={[
           styles.onboardingContent,
+          isCompact && styles.onboardingContentCompact,
           {
-            paddingTop: insets.top + Spacing.sm,
-            paddingBottom: Math.max(insets.bottom, Spacing.four) + Spacing.base,
+            paddingTop: insets.top + (isCompact ? 6 : Spacing.sm),
+            paddingBottom: Math.max(insets.bottom, isCompact ? 16 : Spacing.four) + (isCompact ? 4 : Spacing.base),
           },
         ]}>
-        <Animated.View entering={FadeIn.duration(260)} style={styles.heroFrame}>
+        <Animated.View
+          entering={FadeIn.duration(260)}
+          style={[styles.heroFrame, { height: heroHeight }]}>
           <Image source={HERO_IMAGE} style={styles.heroImage} contentFit="cover" />
           <View style={styles.heroScrim} />
           <View style={[styles.brandRow, { flexDirection: rowDirection }]}>
@@ -148,21 +158,35 @@ export default function AuthWelcomeScreen() {
 
         <Animated.View
           entering={FadeInDown.delay(70).duration(300)}
-          style={[styles.headlineBlock, { alignItems: alignStart }]}>
+          style={[
+            styles.headlineBlock,
+            isCompact && styles.headlineBlockCompact,
+            { alignItems: alignStart },
+          ]}>
           <Text style={[styles.headlineThin, { textAlign, writingDirection }]}>
             {copy.findHomeLine1}
           </Text>
           <Text style={[styles.headlineBold, { textAlign, writingDirection }]}>
             {copy.findHomeLine2}
           </Text>
-          <Text style={[styles.headlineSub, { textAlign, writingDirection }]}>
-            {copy.findHomeSubtitle}
-          </Text>
+          {!isVeryCompact ? (
+            <Text
+              style={[
+                styles.headlineSub,
+                isCompact && styles.headlineSubCompact,
+                { textAlign, writingDirection },
+              ]}>
+              {copy.findHomeSubtitle}
+            </Text>
+          ) : null}
         </Animated.View>
 
         <Animated.View
           entering={FadeInDown.delay(130).duration(300)}
-          style={styles.authActions}>
+          style={[
+            styles.authActions,
+            isCompact && styles.authActionsCompact,
+          ]}>
           <PressableScale
             accessibilityRole="button"
             onPress={handleBrowseAsGuest}
@@ -174,11 +198,13 @@ export default function AuthWelcomeScreen() {
             <ArrowRightIcon size={18} color={Palette.textInverse} />
           </PressableScale>
 
-          <View style={[styles.providerHeading, { flexDirection: rowDirection }]}>
-            <View style={styles.providerRule} />
-            <Text style={styles.providerHeadingText}>OR CONTINUE WITH</Text>
-            <View style={styles.providerRule} />
-          </View>
+          {!isVeryCompact ? (
+            <View style={[styles.providerHeading, { flexDirection: rowDirection }]}>
+              <View style={styles.providerRule} />
+              <Text style={styles.providerHeadingText}>OR CONTINUE WITH</Text>
+              <View style={styles.providerRule} />
+            </View>
+          ) : null}
 
           <View style={[styles.providerRow, { flexDirection: rowDirection }]}>
             <PressableScale
@@ -225,7 +251,7 @@ export default function AuthWelcomeScreen() {
             </Text>
           </Pressable>
         </Animated.View>
-      </ScrollView>
+      </View>
 
       <SpringBottomSheet
         visible={socialProvider !== null}
@@ -286,9 +312,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: Spacing.base,
     gap: 24,
+    overflow: 'hidden',
+  },
+  onboardingContentCompact: {
+    gap: 16,
   },
   heroFrame: {
-    height: 440,
     width: '100%',
     overflow: 'hidden',
     borderRadius: 28,
@@ -334,6 +363,9 @@ const styles = StyleSheet.create({
   headlineBlock: {
     gap: 2,
   },
+  headlineBlockCompact: {
+    gap: 0,
+  },
   headlineThin: {
     fontFamily: FontFamilies.regular,
     fontSize: 28,
@@ -353,8 +385,14 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: Palette.textSecondary,
   },
+  headlineSubCompact: {
+    marginTop: 2,
+  },
   authActions: {
     gap: 16,
+  },
+  authActionsCompact: {
+    gap: 12,
   },
   browseButton: {
     minHeight: 58,
@@ -410,6 +448,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    ...Shadows.card,
   },
   providerButtonText: {
     fontFamily: FontFamilies.semiBold,

@@ -23,6 +23,38 @@ body,
 input:focus,
 textarea:focus,
 select:focus {
-  outline: none !important;
+  outline: 2px solid #0B4F32 !important;
+  outline-offset: 2px;
   box-shadow: none !important;
+}
+
+/* Keep custom font glyphs inside their line boxes on mobile browsers. */
+.css-text-146c3p1,
+.css-textHasAncestor-1jxf684 {
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+/* React Native Web compact line-height classes need extra descent space. */
+.r-lineHeight-5fcqz0 {
+  line-height: 20px;
+}
+
+.r-lineHeight-14yzgew {
+  line-height: 21px;
+}
+
+.r-lineHeight-hjklzo {
+  line-height: 22px;
+}
+
+.r-lineHeight-waer2z {
+  line-height: 28px;
+}
+
+.r-lineHeight-eaezby {
+  line-height: 29px;
 }

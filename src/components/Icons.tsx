@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { Palette } from '@/constants/theme';
 
@@ -8,15 +8,21 @@ interface IconProps {
   color?: string;
 }
 
-export function AddisBeitLogoMark({ size = 35 }: { size?: number }) {
+export function AddisBeitLogoMark({
+  size = 35,
+  color = Palette.primary,
+}: {
+  size?: number;
+  color?: string;
+}) {
   const width = (size * 36.11) / 35;
   return (
     <Svg width={width} height={size} viewBox="0 0 36.11 35" fill="none">
       <Path
         d="M0 0H35.1318V21.697L28.2162 14.6818L10.0042 32.7049H0V0Z"
-        fill={Palette.primary}
+        fill={color}
       />
-      <Rect x="26.8" y="25.3" width="8.4" height="9.05" fill={Palette.primary} />
+      <Rect x="26.8" y="25.3" width="8.4" height="9.05" fill={color} />
       <Path
         d="M31.71 29.15H36.11V30.59H36.08V30.59H31.72L31.75 34.99L30.31 35L30.28 30.59H25.9V30.59H25.88V29.15H30.27L30.24 24.76L31.68 24.75L31.71 29.15Z"
         fill={Palette.textInverse}
@@ -186,13 +192,89 @@ export function EyebrowDiamondIcon({ size = 8, color = Palette.primary }: IconPr
   );
 }
 
+export function VerifiedHostsIcon({ size = 20, color = Palette.primary }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+      <Circle cx={10} cy={10} r={8} stroke={color} strokeWidth={1} />
+      <Path
+        d="m6.5 10.1 2.2 2.2 4.8-5"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function DirectChatIcon({ size = 20, color = Palette.primary }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+      <Path
+        d="M3 5.2A2.2 2.2 0 0 1 5.2 3h9.6A2.2 2.2 0 0 1 17 5.2v6.2a2.2 2.2 0 0 1-2.2 2.2H8l-4.5 3v-3.6A2.2 2.2 0 0 1 3 11.2V5.2Z"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx={7} cy={8.5} r={0.65} fill={color} />
+      <Circle cx={10} cy={8.5} r={0.65} fill={color} />
+      <Circle cx={13} cy={8.5} r={0.65} fill={color} />
+    </Svg>
+  );
+}
+
+export function ClearPricingIcon({ size = 20, color = Palette.primary }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+      <Path
+        d="M4 2.5h12v15l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2-2 1.2v-15Z"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M7 7h6M7 10h6M7 13h3"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function BookingProtectionIcon({ size = 20, color = Palette.primary }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+      <Rect
+        x={2.5}
+        y={4}
+        width={15}
+        height={13}
+        rx={2}
+        stroke={color}
+        strokeWidth={1}
+      />
+      <Path
+        d="M6 2.5v3M14 2.5v3M2.8 8h14.4M6.5 12l2 2 4-4"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function FeatureCheckinIcon({ size = 20, color = Palette.primary }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path
         d="M2.155 14.5117C1.84242 14.8242 1.66676 15.248 1.66667 15.69V17.5C1.66667 17.721 1.75446 17.933 1.91074 18.0893C2.06702 18.2455 2.27899 18.3333 2.5 18.3333H5C5.22101 18.3333 5.43298 18.2455 5.58926 18.0893C5.74554 17.933 5.83333 17.721 5.83333 17.5V16.6667C5.83333 16.4457 5.92113 16.2337 6.07741 16.0774C6.23369 15.9211 6.44565 15.8333 6.66667 15.8333H7.5C7.72101 15.8333 7.93298 15.7455 8.08926 15.5893C8.24554 15.433 8.33333 15.221 8.33333 15V14.1667C8.33333 13.9457 8.42113 13.7337 8.57741 13.5774C8.73369 13.4211 8.94565 13.3333 9.16667 13.3333H9.31C9.75199 13.3332 10.1758 13.1576 10.4883 12.845L11.1667 12.1667C12.3249 12.5701 13.5857 12.5686 14.7429 12.1623C15.9001 11.756 16.8852 10.969 17.537 9.9301C18.1888 8.89118 18.4687 7.66181 18.3309 6.44311C18.1932 5.22442 17.6459 4.08854 16.7787 3.22131C15.9115 2.35407 14.7756 1.80682 13.5569 1.66907C12.3382 1.53133 11.1088 1.81125 10.0699 2.46303C9.03097 3.11482 8.24399 4.09989 7.83771 5.2571C7.43142 6.41431 7.42988 7.67514 7.83333 8.83333L2.155 14.5117Z"
         stroke={color}
-        strokeWidth={1.5}
+        strokeWidth={1.2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

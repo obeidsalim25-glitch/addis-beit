@@ -119,32 +119,37 @@ export default function PaymentMethodsScreen() {
         onClose={() => setShowAddModal(false)}
         avoidKeyboard
         sheetStyle={styles.sheet}>
-        <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
-          <Text style={[styles.sheetTitle, { textAlign, writingDirection }]}>
-            {copy.addPaymentMethod}
-          </Text>
-          <Pressable onPress={() => setShowAddModal(false)}>
-            <CloseCircleIcon size={40} />
+        <View style={styles.sheetContent}>
+          <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
+            <Text style={[styles.sheetTitle, { textAlign, writingDirection }]}>
+              {copy.addPaymentMethod}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'إغلاق' : 'Close'}
+              onPress={() => setShowAddModal(false)}>
+              <CloseCircleIcon size={40} />
+            </Pressable>
+          </View>
+
+          <TextInput
+            autoFocus
+            value={newMethodLabel}
+            onChangeText={setNewMethodLabel}
+            placeholder={copy.newMethodPlaceholder}
+            placeholderTextColor={Palette.textSecondary}
+            style={[styles.input, { textAlign, writingDirection }]}
+          />
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleSaveMethod}
+            style={({ pressed }) => [styles.saveMethodBtn, pressed && styles.pressed]}>
+            <Text style={[styles.addBtnText, { writingDirection }]}>
+              {copy.saveMethodBtn}
+            </Text>
           </Pressable>
         </View>
-
-        <TextInput
-          autoFocus
-          value={newMethodLabel}
-          onChangeText={setNewMethodLabel}
-          placeholder={copy.newMethodPlaceholder}
-          placeholderTextColor={Palette.textSecondary}
-          style={[styles.input, { textAlign, writingDirection }]}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleSaveMethod}
-          style={({ pressed }) => [styles.saveMethodBtn, pressed && styles.pressed]}>
-          <Text style={[styles.addBtnText, { writingDirection }]}>
-            {copy.saveMethodBtn}
-          </Text>
-        </Pressable>
       </SpringBottomSheet>
     </View>
   );
@@ -251,7 +256,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: Spacing.three,
-    gap: 16,
+  },
+  sheetContent: {
+    gap: 18,
+    paddingBottom: 24,
   },
   sheetHeader: {
     alignItems: 'center',
@@ -272,6 +280,8 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 14,
     color: Palette.textPrimary,
+    letterSpacing: 0,
+    ...Shadows.card,
   },
   saveMethodBtn: {
     height: 48,

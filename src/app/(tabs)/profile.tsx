@@ -15,6 +15,7 @@ import { ChevronForwardIcon, CloseCircleIcon, HomeSmallIcon } from '@/components
 import { Header } from '@/components/Header';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
@@ -25,10 +26,12 @@ export default function ProfileScreen() {
   const { language, isRTL, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
   const { profile, updateProfile } = useUser();
+  const { signOut, profileError } = useAuth();
   const isSignedIn = profile.isSignedIn;
 
   const copy = SETTINGS_COPY[language].settings;
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
 
   const currencyLabel =
     profile.currency === 'USD' ? copy.currencyUsd : copy.currencyEtb;
@@ -36,6 +39,18 @@ export default function ProfileScreen() {
   const navigate = (href: Href) => {
     hapticSelection();
     router.push(href);
+  };
+
+  const handleSignOut = async () => {
+    setSignOutError(false);
+    try {
+      await signOut();
+      updateProfile({ hasCompletedOnboarding: true });
+      router.push('/auth' as Href);
+    } catch (error) {
+      console.error('Could not sign out from the profile screen.', error);
+      setSignOutError(true);
+    }
   };
 
   return (
@@ -48,7 +63,12 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 94 }]}>
         {/* Overview Heading */}
         <View style={[styles.headingBlock, { alignItems: alignStart }]}>
-          <Text style={[styles.eyebrow, { textAlign, writingDirection }]}>
+          <Text
+            style={[
+              styles.eyebrow,
+              !isSignedIn && styles.guestModeEyebrow,
+              { textAlign, writingDirection },
+            ]}>
             {isSignedIn ? copy.eyebrow : 'GUEST MODE'}
           </Text>
           <Text style={[styles.title, { textAlign, writingDirection }]}>
@@ -58,6 +78,12 @@ export default function ProfileScreen() {
             {copy.subtitle}
           </Text>
         </View>
+
+        {isSignedIn && profileError ? (
+          <Text style={[styles.signOutError, { textAlign, writingDirection }]}>
+            {SETTINGS_COPY[language].auth.profileSyncError}
+          </Text>
+        ) : null}
 
         {!isSignedIn ? (
           <Animated.View
@@ -294,8 +320,7 @@ export default function ProfileScreen() {
               accessibilityRole="button"
               onPress={() => {
                 hapticLight();
-                updateProfile({ isSignedIn: false });
-                router.push('/auth' as Href);
+                void handleSignOut();
               }}
               style={({ pressed }) => [
                 styles.logoutButton,
@@ -306,6 +331,11 @@ export default function ProfileScreen() {
                 {copy.logOut}
               </Text>
             </Pressable>
+          ) : null}
+          {signOutError ? (
+            <Text style={[styles.signOutError, { textAlign, writingDirection }]}>
+              {SETTINGS_COPY[language].auth.signOutError}
+            </Text>
           ) : null}
 
           <Pressable
@@ -421,6 +451,9 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     letterSpacing: 1.3,
     color: Palette.textSecondary,
+  },
+  guestModeEyebrow: {
+    color: Palette.primary,
   },
   title: {
     fontFamily: FontFamilies.semiBold,
@@ -549,6 +582,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    cursor: 'pointer',
   },
   listHomeText: {
     fontFamily: FontFamilies.medium,
@@ -595,6 +629,13 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 15,
     color: Palette.textSecondary,
+    textAlign: 'center',
+  },
+  signOutError: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
     textAlign: 'center',
   },
   notifSheet: {

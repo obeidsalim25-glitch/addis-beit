@@ -15,6 +15,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useHost } from '@/context/HostContext';
 import { inferNeighborhoodFromAddress } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
+import { useMapScrollLock } from '@/hooks/useMapScrollLock';
 
 const SPACE_TYPES = [
   'House',
@@ -51,6 +52,7 @@ export default function HostCreateBasicsScreen() {
   const parsedStep = step ? parseInt(step, 10) : 0;
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 4 ? parsedStep : 0;
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Space, 1: Stay type, 2: Address, 3: Map, 4: Capacity
+  const mapScrollLock = useMapScrollLock();
 
   useEffect(() => {
     if (step !== undefined) {
@@ -107,6 +109,7 @@ export default function HostCreateBasicsScreen() {
       <HostHeader onBack={handleBack} onExit={handleExit} />
 
       <ScrollView
+        scrollEnabled={mapScrollLock.scrollEnabled}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -119,9 +122,25 @@ export default function HostCreateBasicsScreen() {
             <View style={[styles.grid, { flexDirection: rowDirection }]}>
               {SPACE_TYPES.map((type) => {
                 const selected = draft.spaceType === type;
+                const label = isAr
+                  ? ({
+                      House: 'منزل',
+                      Apartment: 'شقة',
+                      Mansion: 'قصر',
+                      'Guest house': 'بيت ضيافة',
+                      Townhouse: 'منزل متصل',
+                      Studio: 'استوديو',
+                      Villa: 'فيلا',
+                      Duplex: 'دوبلكس',
+                    } as Record<string, string>)[type]
+                  : type;
                 return (
                   <View key={type} style={styles.gridCol}>
                     <PressableScale
+                      accessibilityRole="radio"
+                      accessibilityLabel={label}
+                      accessibilityState={{ checked: selected }}
+                      aria-checked={selected}
                       onPress={() => {
                         hapticLight();
                         updateDraft({ spaceType: type });
@@ -129,9 +148,7 @@ export default function HostCreateBasicsScreen() {
                       style={[styles.spaceCard, selected && styles.cardSelected]}>
                       <HostPropertyGlyph name={type} />
                       <Text style={styles.spaceLabel} numberOfLines={2}>
-                        {isAr
-                          ? ({ House: 'منزل', Apartment: 'شقة', Mansion: 'قصر', 'Guest house': 'بيت ضيافة', Townhouse: 'منزل متصل', Studio: 'استوديو', Villa: 'فيلا', Duplex: 'دوبلكس' } as Record<string, string>)[type]
-                          : type}
+                        {label}
                       </Text>
                     </PressableScale>
                   </View>
@@ -206,19 +223,13 @@ export default function HostCreateBasicsScreen() {
             </Text>
 
             <View style={styles.addressFields}>
-              <View style={styles.addressField}>
+              <View style={[styles.addressField, styles.readOnlyField]}>
                 <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
                   {isAr ? 'الدولة / المنطقة' : 'Country / region'}
                 </Text>
-                <TextInput
-                  value={draft.address.country}
-                  onChangeText={(country) =>
-                    updateDraft({ address: { ...draft.address, country } })
-                  }
-                  placeholder={isAr ? 'إثيوبيا' : 'Ethiopia'}
-                  placeholderTextColor={Palette.textSecondary}
-                  style={styles.fieldInput}
-                />
+                <Text style={[styles.fieldInput, styles.readOnlyValue]}>
+                  {draft.address.country || (isAr ? 'إثيوبيا' : 'Ethiopia')}
+                </Text>
               </View>
               <View style={styles.addressField}>
                 <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
@@ -247,17 +258,18 @@ export default function HostCreateBasicsScreen() {
                 />
               </View>
               <View style={[styles.addressFieldRow, { flexDirection: rowDirection }]}>
-                <View style={[styles.addressField, styles.addressFieldHalf]}>
+                <View
+                  style={[
+                    styles.addressField,
+                    styles.addressFieldHalf,
+                    styles.readOnlyField,
+                  ]}>
                   <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
                     {isAr ? 'المدينة' : 'City'}
                   </Text>
-                  <TextInput
-                    value={draft.address.city}
-                    onChangeText={(city) => updateDraft({ address: { ...draft.address, city } })}
-                    placeholder={isAr ? 'أديس أبابا' : 'Addis Ababa'}
-                    placeholderTextColor={Palette.textSecondary}
-                    style={styles.fieldInput}
-                  />
+                  <Text style={[styles.fieldInput, styles.readOnlyValue]}>
+                    {draft.address.city || (isAr ? 'أديس أبابا' : 'Addis Ababa')}
+                  </Text>
                 </View>
                 <View style={[styles.addressField, styles.addressFieldHalf]}>
                   <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
@@ -296,7 +308,8 @@ export default function HostCreateBasicsScreen() {
               )}
               title={`${draft.address.street || 'Bole'}, ${draft.address.city || 'Addis Ababa'}`}
               height={250}
-              showOpenButton={false}
+              onMapGestureStart={mapScrollLock.onMapGestureStart}
+              onMapGestureEnd={mapScrollLock.onMapGestureEnd}
             />
 
             <PressableScale
@@ -445,8 +458,8 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   cardSelected: {
-    backgroundColor: 'rgba(0, 84, 48, 0.08)',
-    borderColor: Palette.border,
+    backgroundColor: Palette.primarySoft,
+    borderColor: Palette.primary,
   },
   spaceLabel: {
     fontFamily: FontFamilies.regular,
@@ -510,6 +523,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     backgroundColor: Palette.surface,
+    ...Shadows.card,
+  },
+  readOnlyField: {
+    backgroundColor: Palette.surfaceMuted,
+  },
+  readOnlyValue: {
+    color: Palette.textSecondary,
   },
   addressFieldHalf: {
     flex: 1,
@@ -541,7 +561,7 @@ const styles = StyleSheet.create({
     ...Shadows.soft,
   },
   pinConfirmBtnActive: {
-    backgroundColor: Palette.primarySoft,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   pinConfirmText: {

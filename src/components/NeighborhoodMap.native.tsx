@@ -1,13 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle as SvgCircle, Path } from 'react-native-svg';
 
-import { ExternalLink } from '@/components/external-link';
-import { GoogleMap } from '@/components/GoogleMap';
+import { AppMap } from '@/components/AppMap';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
 import { NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
+import { getNativeMapsUrl } from '@/utils/mapLinks';
 
 export interface NeighborhoodMapProps {
   neighborhood?: NeighborhoodKey;
@@ -17,6 +17,8 @@ export interface NeighborhoodMapProps {
   subtitle?: string;
   height?: number;
   showOpenButton?: boolean;
+  onMapGestureStart?: () => void;
+  onMapGestureEnd?: () => void;
 }
 
 export function NeighborhoodMap({
@@ -27,27 +29,42 @@ export function NeighborhoodMap({
   subtitle,
   height = 220,
   showOpenButton = true,
+  onMapGestureStart,
+  onMapGestureEnd,
 }: NeighborhoodMapProps) {
   const { language, rowDirection, alignStart, textAlign, writingDirection, t } = useLanguage();
   const info = NEIGHBORHOOD_LOCATIONS[neighborhood];
   const lat = latitude ?? info.latitude;
   const lng = longitude ?? info.longitude;
 
-  const googleMapsUrl: `https://${string}` =
-    `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const headingLabel = title ?? `${t.neighborhoods[neighborhood]} · Addis Ababa`;
   const distanceLabel = subtitle ?? info.airportDistance[language];
+  const mapsUrl = getNativeMapsUrl(
+    Platform.OS === 'ios' ? 'ios' : 'android',
+    lat,
+    lng,
+    headingLabel
+  );
+  const openMaps = () => {
+    void Linking.openURL(mapsUrl).catch((error: unknown) => {
+      console.error('Unable to open maps.', error);
+    });
+  };
 
   return (
     <View style={styles.container}>
       <View style={[styles.mapFrame, { height }]}>
-        <GoogleMap
+        <AppMap
           latitude={lat}
           longitude={lng}
           title={headingLabel}
           description={info.landmark[language]}
           zoom={14}
           showAreaCircle
+          showOpenButton={false}
+          onGestureStart={onMapGestureStart}
+          onGestureEnd={onMapGestureEnd}
+          direction={language === 'ar' ? 'rtl' : 'ltr'}
           style={StyleSheet.absoluteFill}
         />
 
@@ -75,10 +92,10 @@ export function NeighborhoodMap({
       </View>
 
       {showOpenButton ? (
-        <ExternalLink
+        <Pressable
           accessibilityRole="link"
-          href={googleMapsUrl}
           onPressIn={hapticLight}
+          onPress={openMaps}
           style={[styles.openMapsBtn, { flexDirection: rowDirection }]}>
           <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
             <Path
@@ -88,10 +105,8 @@ export function NeighborhoodMap({
             />
             <SvgCircle cx={12} cy={10} r={2.5} stroke={Palette.primary} strokeWidth={1.8} />
           </Svg>
-          <Text style={[styles.openMapsText, { writingDirection }]}>
-            {t.details.openInGoogleMaps}
-          </Text>
-        </ExternalLink>
+          <Text style={[styles.openMapsText, { writingDirection }]}>{t.details.openInMaps}</Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -108,7 +123,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Palette.border,
-    backgroundColor: Palette.surfaceMuted,
+    backgroundColor: Palette.surface,
     position: 'relative',
     ...Shadows.card,
   },
@@ -151,18 +166,25 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: 18,
     paddingVertical: 12,
+    display: 'flex',
+    gap: 4,
     borderRadius: Radii.sm,
     borderWidth: 1,
     borderColor: Palette.border,
     backgroundColor: Palette.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
     ...Shadows.soft,
+  },
+  openMapsContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   openMapsText: {
     fontFamily: FontFamilies.medium,
     fontSize: 14,
+    lineHeight: 20,
     color: Palette.primary,
   },
 });

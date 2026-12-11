@@ -353,6 +353,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   ruleOptionCopy: {
     flex: 1,
@@ -388,5 +389,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Palette.textPrimary,
     textAlignVertical: 'top',
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
 });

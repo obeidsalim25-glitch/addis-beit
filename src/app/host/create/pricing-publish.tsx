@@ -26,6 +26,7 @@ import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { TOUR_IMAGES } from '@/data/apartments';
+import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
 
 const WEEKLY_DISCOUNT_CHIPS = [5, 10, 15, 20];
@@ -120,6 +121,7 @@ export default function HostCreatePricingPublishScreen() {
   const { step } = useLocalSearchParams<{ step?: string }>();
   const { language, isRTL, rowDirection, textAlign, writingDirection } = useLanguage();
   const isAr = language === 'ar';
+  const listingCopy = SETTINGS_COPY[language].listings;
   const { draft, updateDraft, publishDraft } = useHost();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
@@ -140,6 +142,8 @@ export default function HostCreatePricingPublishScreen() {
   const [idModalVisible, setIdModalVisible] = useState(false);
   const [phoneModalVisible, setPhoneModalVisible] = useState(false);
   const [phoneCodeInput, setPhoneCodeInput] = useState(draft.verification.phoneCode || '482910');
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishError, setPublishError] = useState(false);
 
   const handleBack = () => {
     hapticLight();
@@ -203,10 +207,20 @@ export default function HostCreatePricingPublishScreen() {
     setPhoneModalVisible(false);
   };
 
-  const handlePublish = () => {
-    hapticSuccess();
-    publishDraft();
-    router.replace('/host' as Href);
+  const handlePublish = async () => {
+    if (isPublishing) return;
+    setPublishError(false);
+    setIsPublishing(true);
+    try {
+      await publishDraft();
+      hapticSuccess();
+      router.replace('/host' as Href);
+    } catch (error) {
+      console.error('Could not publish the host listing.', error);
+      setPublishError(true);
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   if (stepIndex === 0) {
@@ -791,7 +805,13 @@ export default function HostCreatePricingPublishScreen() {
         />
       ) : (
         <View style={[styles.fullActionFooter, stepIndex === 5 && styles.readyActionFooter]}>
+          {stepIndex === 5 && publishError ? (
+            <Text style={[styles.publishErrorText, { textAlign, writingDirection }]}>
+              {listingCopy.publishError}
+            </Text>
+          ) : null}
           <PressableScale
+            disabled={stepIndex === 5 && isPublishing}
             onPress={() => {
               if (stepIndex === 4) {
                 hapticLight();
@@ -806,17 +826,24 @@ export default function HostCreatePricingPublishScreen() {
                 setStepIndex(5);
                 return;
               }
-              handlePublish();
+              void handlePublish();
             }}
-            style={styles.fullActionBtn}>
+            style={[
+              styles.fullActionBtn,
+              stepIndex === 5 && isPublishing && styles.publishButtonDisabled,
+            ]}>
             <Text style={[styles.fullActionText, { writingDirection }]}>
               {stepIndex === 4
                 ? isAr
                   ? 'مراجعة الجاهزية'
                   : 'Review readiness'
                 : isAr
-                  ? 'نشر الإعلان'
-                  : 'Publish listing'}
+                  ? isPublishing
+                    ? 'جارٍ نشر الإعلان…'
+                    : 'نشر الإعلان'
+                  : isPublishing
+                    ? 'Publishing listing…'
+                    : 'Publish listing'}
             </Text>
           </PressableScale>
         </View>
@@ -1070,8 +1097,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   cardSelected: {
-    backgroundColor: 'rgba(0, 84, 48, 0.08)',
-    borderColor: Palette.border,
+    backgroundColor: Palette.surface,
+    borderColor: Palette.primary,
   },
   bookingTextCol: {
     flex: 1,
@@ -1303,10 +1330,11 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     borderWidth: 1,
     borderColor: Palette.border,
-    backgroundColor: Palette.surfaceAlt,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   pctChipActive: {
-    backgroundColor: Palette.primarySoft,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   pctChipText: {
@@ -1339,10 +1367,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     borderRadius: Radii.xs,
-    backgroundColor: Palette.surfaceAlt,
+    backgroundColor: Palette.surface,
     paddingHorizontal: 10,
     height: 40,
     minWidth: 74,
+    ...Shadows.card,
   },
   addonCurrency: {
     fontFamily: FontFamilies.medium,
@@ -1535,7 +1564,7 @@ const styles = StyleSheet.create({
   },
   fullActionFooter: {
     backgroundColor: Palette.surface,
-    height: 118,
+    minHeight: 118,
     paddingHorizontal: 24,
     paddingTop: 34,
     paddingBottom: 30,
@@ -1550,6 +1579,16 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  publishButtonDisabled: {
+    opacity: 0.6,
+  },
+  publishErrorText: {
+    marginBottom: 8,
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#B42318',
   },
   fullActionText: {
     fontFamily: FontFamilies.semiBold,
@@ -1573,6 +1612,7 @@ const styles = StyleSheet.create({
     color: Palette.primary,
     textAlign: 'center',
     backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   weekendChips: {
     flexDirection: 'row',
@@ -1604,6 +1644,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Palette.textPrimary,
     textAlignVertical: 'top',
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   idRowCard: {
     borderRadius: 12,
@@ -1612,6 +1654,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 2,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   idCountry: {
     fontFamily: FontFamilies.regular,
@@ -1627,6 +1671,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   idOptionLabel: {
     fontFamily: FontFamilies.medium,

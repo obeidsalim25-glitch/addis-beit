@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   filterPillActive: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   filterPillText: {
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   },
   filterPillTextActive: {
     fontFamily: FontFamilies.semiBold,
-    color: Palette.textInverse,
+    color: Palette.primary,
   },
   cardsList: {
     paddingHorizontal: Spacing.base,

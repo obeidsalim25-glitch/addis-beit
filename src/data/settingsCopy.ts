@@ -1,4 +1,7 @@
 import { type Language } from '@/context/LanguageContext';
+import {
+  ADDIS_BEIT_SUPPORT_PHONE,
+} from '@/constants/contact';
 
 export interface SettingsCopy {
   settings: {
@@ -44,6 +47,9 @@ export interface SettingsCopy {
     legalName: string;
     preferredName: string;
     phoneNumber: string;
+    whatsapp: string;
+    phoneHint: string;
+    emailManagedByOtp: string;
     email: string;
     residentialAddress: string;
     notProvided: string;
@@ -55,21 +61,18 @@ export interface SettingsCopy {
   security: {
     title: string;
     loginSection: string;
-    passwordTitle: string;
-    passwordLastChanged: (days: number) => string;
-    change: string;
+    loginMethodTitle: string;
+    loginMethodDescription: string;
     accountSection: string;
-    deactivateTitle: string;
-    deactivateDesc: string;
-    deactivateAction: string;
-    newPasswordLabel: string;
-    confirmPasswordLabel: string;
-    passwordPlaceholder: string;
-    changePasswordBtn: string;
-    passwordMismatch: string;
-    passwordTooShort: string;
-    deactivateConfirmTitle: string;
-    deactivateConfirmBody: string;
+    accountDeletionTitle: string;
+    accountDeletionDesc: string;
+    accountDeletionAction: string;
+    accountDeletionConfirmTitle: string;
+    accountDeletionConfirmBody: string;
+    accountDeletionConfirmAction: string;
+    accountDeletionCancel: string;
+    accountDeletionLoading: string;
+    accountDeletionError: string;
   };
   payments: {
     title: string;
@@ -92,7 +95,8 @@ export interface SettingsCopy {
     yourPaymentsSubtitle: string;
     helpPrompt: string;
     helpCentre: string;
-    activeReservationLabel: string;
+    emptyPaymentTitle: string;
+    emptyPaymentBody: string;
     payoutNote: string;
   };
   languageScreen: {
@@ -135,13 +139,20 @@ export interface SettingsCopy {
     title: string;
     subtitle: string;
     chatWhatsApp: string;
-    fastestResponse: string;
+    supportDescription: string;
     phoneNumber: string;
     messageWhatsApp: string;
     callUs: string;
-    emailUs: string;
-    emailAddress: string;
+    linkError: string;
     referenceTip: string;
+  };
+  listings: {
+    loadError: string;
+    publishError: string;
+    loading: string;
+    notFound: string;
+    retry: string;
+    noAmenities: string;
   };
   auth: {
     welcomeTagline: string;
@@ -158,12 +169,11 @@ export interface SettingsCopy {
     loginCta: string;
     createAccountCta: string;
     continueGuestCta: string;
+    backLabel: string;
     loginTitle: string;
     emailLabel: string;
     emailPlaceholder: string;
     emailError: string;
-    passwordLabel: string;
-    forgotPassword: string;
     legalDisclaimer: string;
     createTitle: string;
     createSubtitle: string;
@@ -172,10 +182,36 @@ export interface SettingsCopy {
     lastNamePlaceholder: string;
     nameError: string;
     idMatchHint: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    passwordRequirementError: string;
+    showPassword: string;
+    hidePassword: string;
+    creatingAccount: string;
+    createAccountError: string;
     dobLabel: string;
     dobPlaceholder: string;
     dobError: string;
-    passwordError: string;
+    sendCodeCta: string;
+    sendingCode: string;
+    verifyCodeCta: string;
+    verifyingCode: string;
+    resendingCode: string;
+    otpTitle: string;
+    otpDescription: string;
+    otpCodeLabel: string;
+    otpInvalid: string;
+    otpRequestError: string;
+    otpVerifyError: string;
+    otpProfileError: string;
+    retryProfileSync: string;
+    otpResend: string;
+    otpResendIn: (seconds: number) => string;
+    createAccountPrompt: string;
+    signInPrompt: string;
+    profileSyncError: string;
+    profileSaveError: string;
+    signOutError: string;
     agreeTitle: string;
     promisePrefix: string;
     promiseHighlight: string;
@@ -198,7 +234,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       personalDetailsTitle: 'Personal details',
       personalDetailsDesc: 'Name and contact information',
       securityTitle: 'Login & security',
-      securityDesc: 'Password and account access',
+      securityDesc: 'Email sign-in and account access',
       paymentsTitle: 'Payments',
       paymentsDesc: 'Payment methods and billing',
       preferencesHeading: 'Preferences',
@@ -213,7 +249,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       privacyTitle: 'Privacy policy',
       privacyDesc: 'Read our privacy policy',
       getHelpTitle: 'Get help',
-      getHelpDesc: 'We’re here for you, 24/7',
+      getHelpDesc: 'Contact our team for help.',
       previewOnboardingTitle: 'Welcome & onboarding',
       previewOnboardingDesc: 'Preview sign-up, language and alerts setup',
       listYourHome: 'List your home',
@@ -231,6 +267,9 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       legalName: 'Legal name',
       preferredName: 'Preferred first name',
       phoneNumber: 'Phone number',
+      whatsapp: 'WhatsApp number',
+      phoneHint: 'Optional. Include country code, for example +251.',
+      emailManagedByOtp: 'This email is used to sign in and cannot be changed here.',
       email: 'Email',
       residentialAddress: 'Residential address',
       notProvided: 'Not provided',
@@ -241,23 +280,20 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
     },
     security: {
       title: 'Login and Security',
-      loginSection: 'Login',
-      passwordTitle: 'Password',
-      passwordLastChanged: (days) => `Last changed ${days} days ago`,
-      change: 'Change',
+      loginSection: 'Sign-in method',
+      loginMethodTitle: 'Email one-time code',
+      loginMethodDescription: 'A 6-digit code is sent to your email when you sign in.',
       accountSection: 'Account',
-      deactivateTitle: 'Deactivate account',
-      deactivateDesc: 'This action cannot be undone',
-      deactivateAction: 'Deactivate',
-      newPasswordLabel: 'New password',
-      confirmPasswordLabel: 'Confirm password',
-      passwordPlaceholder: 'Password',
-      changePasswordBtn: 'Change password',
-      passwordMismatch: 'Passwords do not match.',
-      passwordTooShort: 'Password must be at least 6 characters.',
-      deactivateConfirmTitle: 'Deactivate your account?',
-      deactivateConfirmBody:
-        'You will be signed out of Addis Beit on this device. You can sign back in anytime.',
+      accountDeletionTitle: 'Delete account',
+      accountDeletionDesc: 'Permanently delete your account and its associated data.',
+      accountDeletionAction: 'Delete account',
+      accountDeletionConfirmTitle: 'Delete your account?',
+      accountDeletionConfirmBody:
+        'This permanently deletes your account, profile, listings, bookings, and reviews. This action cannot be undone.',
+      accountDeletionConfirmAction: 'Delete account',
+      accountDeletionCancel: 'Cancel',
+      accountDeletionLoading: 'Deleting account…',
+      accountDeletionError: 'Could not delete your account. Try again.',
     },
     payments: {
       title: 'Payments & payouts',
@@ -283,7 +319,8 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
         'Once you have a reservation, this is where you can come to track your payments and refunds.',
       helpPrompt: 'To find another payment, try our ',
       helpCentre: 'Help Centre.',
-      activeReservationLabel: 'Ref AS-4829 · Modern 2-Bedroom Suite (Bole)',
+      emptyPaymentTitle: 'No payments yet',
+      emptyPaymentBody: 'Your payment and refund history will appear here after your first reservation.',
       payoutNote: 'Owner payouts are settled directly via local bank transfer or Telebirr.',
     },
     languageScreen: {
@@ -334,7 +371,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
               body: ' Confirming apartment availability, calculating 30% deposits and total USD pricing, and sending door keypad codes before arrival.',
             },
             {
-              lead: '24/7 Local Support:',
+              lead: 'Local Support:',
               body: ' Responding promptly over WhatsApp, phone, or email for check-in guidance, housekeeping requests, or itinerary adjustments.',
             },
             {
@@ -409,7 +446,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       submittedTitle: 'Feedback submitted',
       submittedHeading: 'Thank you for your feedback',
       submittedBody:
-        "We've received your note and shared it with the Addis Beit team. If your feedback is about an active stay or booking and you need immediate help, reach out to us anytime on WhatsApp.",
+        "We've received your note and shared it with the Addis Beit team. If your feedback is about an active stay or booking and you need help, reach out to us on WhatsApp.",
       backToHelp: 'Back to help',
       types: [
         { id: 'renting', label: 'Renting' },
@@ -429,7 +466,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
           'Cleaning & linens',
           'Backup power & water',
           'Self check-in keypad',
-          '24/7 support response',
+          'Local support',
           'Other',
         ],
         hosting: [
@@ -444,16 +481,23 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
     contact: {
       title: 'Contact us',
       subtitle:
-        'Need help with a booking, payment, or apartment in Addis Ababa? Reach our team anytime.',
+        'Contact our team about a booking, payment, or apartment in Addis Ababa.',
       chatWhatsApp: 'Chat on WhatsApp',
-      fastestResponse: 'Fastest response · 24/7 booking, payment & check-in help',
-      phoneNumber: '+251 911 234 567',
+      supportDescription: 'Contact us about bookings, payments, and check-in.',
+      phoneNumber: ADDIS_BEIT_SUPPORT_PHONE,
       messageWhatsApp: 'Message on WhatsApp',
       callUs: 'Call us',
-      emailUs: 'Email us',
-      emailAddress: 'support@addisbeit.com',
+      linkError: 'Could not open that contact link. Try again or use the details above.',
       referenceTip:
         'Have a booking reference (e.g., AS-4829)? Include it in your message so we can assist you faster.',
+    },
+    listings: {
+      loadError: 'Some stays could not load. You can still browse available homes.',
+      publishError: 'Could not publish the listing. Check required details and try again.',
+      loading: 'Loading listing…',
+      notFound: 'This listing is not available.',
+      retry: 'Try again',
+      noAmenities: 'No amenities listed yet.',
     },
     auth: {
       welcomeTagline: 'Serviced apartments in Addis Ababa, managed directly for peace of mind.',
@@ -470,12 +514,11 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       loginCta: 'Log in',
       createAccountCta: 'Create your account',
       continueGuestCta: 'Continue as guest',
+      backLabel: 'Back',
       loginTitle: 'Log in',
       emailLabel: 'Email',
       emailPlaceholder: 'name@example.com',
       emailError: 'Enter a valid email address.',
-      passwordLabel: 'Password',
-      forgotPassword: 'Forgot password?',
       legalDisclaimer:
         'By continuing, you agree to Addis Beit Terms of service, Payments Terms of service, and acknowledge our Privacy Policy.',
       createTitle: 'Let’s create your account',
@@ -485,10 +528,38 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       lastNamePlaceholder: 'Last name',
       nameError: 'First name and last name is required.',
       idMatchHint: 'Make sure it matches the name on your government ID',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'Password',
+      passwordRequirementError:
+        'Enter a combination of at least six numbers, letters and punctuation marks (like ! and &).',
+      showPassword: 'Show',
+      hidePassword: 'Hide',
+      creatingAccount: 'Creating account…',
+      createAccountError: 'Could not create your account. Check your details and try again.',
       dobLabel: 'Date of birth',
       dobPlaceholder: 'Select a date (YYYY-MM-DD)',
       dobError: 'Select your date of birth.',
-      passwordError: 'Meet all password requirements before continuing.',
+      sendCodeCta: 'Send sign-in code',
+      sendingCode: 'Sending code…',
+      verifyCodeCta: 'Verify code',
+      verifyingCode: 'Verifying code…',
+      resendingCode: 'Sending another code…',
+      otpTitle: 'Check your email',
+      otpDescription: 'Enter the 6-digit code sent to',
+      otpCodeLabel: '6-digit code',
+      otpInvalid: 'Enter the 6-digit code from your email.',
+      otpRequestError: 'Could not send a code. Check your email and try again.',
+      otpVerifyError: 'That code could not be verified. Check it and try again.',
+      otpProfileError:
+        'Your email is verified, but your profile could not be saved. Apply supabase/schema.sql, then retry.',
+      retryProfileSync: 'Retry profile save',
+      otpResend: 'Resend code',
+      otpResendIn: (seconds) => `Resend in ${seconds}s`,
+      createAccountPrompt: 'New to Addis Beit?',
+      signInPrompt: 'Already have an account?',
+      profileSyncError: 'Your profile could not be loaded from Supabase.',
+      profileSaveError: 'Your profile could not be saved to Supabase.',
+      signOutError: 'Could not sign out. Check your connection and try again.',
       agreeTitle: 'Welcome to Addis Beit',
       promisePrefix: 'Before you book or host with Addis Beit, we ask you to agree to our ',
       promiseHighlight: 'Hospitality & Community Promise:',
@@ -510,7 +581,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       personalDetailsTitle: 'البيانات الشخصية',
       personalDetailsDesc: 'الاسم ومعلومات التواصل',
       securityTitle: 'تسجيل الدخول والأمان',
-      securityDesc: 'كلمة المرور وصلاحيات الحساب',
+      securityDesc: 'تسجيل الدخول بالبريد وصلاحيات الحساب',
       paymentsTitle: 'المدفوعات',
       paymentsDesc: 'طرق الدفع والفوترة',
       preferencesHeading: 'التفضيلات',
@@ -525,7 +596,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       privacyTitle: 'الخصوصية',
       privacyDesc: 'إدارة بياناتك وأذوناتك',
       getHelpTitle: 'الحصول على المساعدة',
-      getHelpDesc: 'نحن هنا لخدمتك 24/7',
+      getHelpDesc: 'تواصل مع فريقنا للحصول على المساعدة.',
       previewOnboardingTitle: 'معاينة الترحيب والإعداد',
       previewOnboardingDesc: 'استعراض شاشات الترحيب واللغة والإشعارات',
       listYourHome: 'أضف شقتك معنا',
@@ -542,6 +613,9 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       legalName: 'الاسم القانوني',
       preferredName: 'الاسم الأول المفضل',
       phoneNumber: 'رقم الهاتف',
+      whatsapp: 'رقم واتساب',
+      phoneHint: 'اختياري. أضف رمز الدولة، مثل +251.',
+      emailManagedByOtp: 'يُستخدم هذا البريد لتسجيل الدخول ولا يمكن تغييره من هنا.',
       email: 'البريد الإلكتروني',
       residentialAddress: 'عنوان السكن',
       notProvided: 'غير متوفر',
@@ -552,23 +626,20 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
     },
     security: {
       title: 'تسجيل الدخول والأمان',
-      loginSection: 'تسجيل الدخول',
-      passwordTitle: 'كلمة المرور',
-      passwordLastChanged: (days) => `تم التغيير قبل ${days} أيام`,
-      change: 'تغيير',
+      loginSection: 'طريقة تسجيل الدخول',
+      loginMethodTitle: 'رمز لمرة واحدة عبر البريد',
+      loginMethodDescription: 'يُرسل رمز مكوّن من 6 أرقام إلى بريدك عند تسجيل الدخول.',
       accountSection: 'الحساب',
-      deactivateTitle: 'تعطيل الحساب',
-      deactivateDesc: 'لا يمكن التراجع عن هذا الإجراء',
-      deactivateAction: 'تعطيل',
-      newPasswordLabel: 'كلمة المرور الجديدة',
-      confirmPasswordLabel: 'تأكيد كلمة المرور',
-      passwordPlaceholder: 'كلمة المرور',
-      changePasswordBtn: 'تغيير كلمة المرور',
-      passwordMismatch: 'كلمتا المرور غير متطابقتين.',
-      passwordTooShort: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
-      deactivateConfirmTitle: 'هل تريد تعطيل حسابك؟',
-      deactivateConfirmBody:
-        'سيتم تسجيل خروجك من أديس بيت على هذا الجهاز. يمكنك تسجيل الدخول مجدداً في أي وقت.',
+      accountDeletionTitle: 'حذف الحساب',
+      accountDeletionDesc: 'احذف حسابك والبيانات المرتبطة به نهائياً.',
+      accountDeletionAction: 'حذف الحساب',
+      accountDeletionConfirmTitle: 'هل تريد حذف حسابك؟',
+      accountDeletionConfirmBody:
+        'سيؤدي هذا إلى حذف حسابك وملفك الشخصي وإعلاناتك وحجوزاتك وتقييماتك نهائياً. لا يمكن التراجع عن هذا الإجراء.',
+      accountDeletionConfirmAction: 'حذف الحساب',
+      accountDeletionCancel: 'إلغاء',
+      accountDeletionLoading: 'جارٍ حذف الحساب…',
+      accountDeletionError: 'تعذر حذف حسابك. حاول مرة أخرى.',
     },
     payments: {
       title: 'المدفوعات والتحويلات',
@@ -592,7 +663,8 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       yourPaymentsSubtitle: 'بمجرد تأكيد حجزك، يمكنك متابعة مدفوعاتك ومبالغ الاسترداد هنا.',
       helpPrompt: 'للبحث عن دفعة أخرى، جرّب ',
       helpCentre: 'مركز المساعدة.',
-      activeReservationLabel: 'المرجع AS-4829 · جناح عصري بغرفتي نوم (بولي)',
+      emptyPaymentTitle: 'لا توجد مدفوعات بعد',
+      emptyPaymentBody: 'سيظهر سجل المدفوعات والمبالغ المستردة هنا بعد حجزك الأول.',
       payoutNote: 'تُحوَّل عوائد الملاك مباشرة عبر التحويل البنكي المحلي أو تيليبير.',
     },
     languageScreen: {
@@ -639,7 +711,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
               body: ' تأكيد توفر الشقة، حساب عربون 30% والإجمالي بالدولار، وإرسال رمز الدخول الذاتي قبل الوصول.',
             },
             {
-              lead: 'دعم محلي 24/7:',
+              lead: 'الدعم المحلي:',
               body: ' الرد الفوري عبر واتساب أو الهاتف أو البريد لمساعدتك في الوصول أو التعديلات.',
             },
           ],
@@ -726,7 +798,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
           'التنظيف والمفارش',
           'الكهرباء والمياه الاحتياطية',
           'الدخول الذاتي',
-          'استجابة الدعم 24/7',
+          'الدعم المحلي',
           'أخرى',
         ],
         hosting: ['إضافة عقار', 'الأسعار والعوائد', 'إدارة العقار', 'أخرى'],
@@ -735,15 +807,22 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
     },
     contact: {
       title: 'تواصل معنا',
-      subtitle: 'هل تحتاج مساعدة في حجز أو دفع أو شقة في أديس أبابا؟ تواصل مع فريقنا في أي وقت.',
+      subtitle: 'تواصل مع فريقنا بشأن الحجوزات والمدفوعات والشقق في أديس أبابا.',
       chatWhatsApp: 'الدردشة عبر واتساب',
-      fastestResponse: 'أسرع استجابة · دعم الحجوزات والدفع والوصول 24/7',
-      phoneNumber: '+251 911 234 567',
+      supportDescription: 'تواصل معنا بشأن الحجوزات والمدفوعات وتسجيل الوصول.',
+      phoneNumber: ADDIS_BEIT_SUPPORT_PHONE,
       messageWhatsApp: 'راسلنا على واتساب',
       callUs: 'اتصل بنا',
-      emailUs: 'راسلنا بالبريد',
-      emailAddress: 'support@addisbeit.com',
+      linkError: 'تعذر فتح رابط التواصل. حاول مرة أخرى أو استخدم بيانات التواصل أعلاه.',
       referenceTip: 'هل لديك رقم مرجع للحجز (مثل AS-4829)؟ أدرجه في رسالتك لمساعدتك بشكل أسرع.',
+    },
+    listings: {
+      loadError: 'تعذر تحميل بعض الإقامات. يمكنك متابعة تصفح المنازل المتاحة.',
+      publishError: 'تعذر نشر الإعلان. تحقق من التفاصيل المطلوبة وحاول مرة أخرى.',
+      loading: 'جارٍ تحميل الإعلان…',
+      notFound: 'هذا الإعلان غير متاح.',
+      retry: 'حاول مرة أخرى',
+      noAmenities: 'لم تُدرج أي وسائل راحة بعد.',
     },
     auth: {
       welcomeTagline: 'شقق مخدومة في أديس أبابا تُدار مباشرة لراحة بالك.',
@@ -760,12 +839,11 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       loginCta: 'تسجيل الدخول',
       createAccountCta: 'إنشاء حساب',
       continueGuestCta: 'المتابعة كضيف',
+      backLabel: 'رجوع',
       loginTitle: 'تسجيل الدخول',
       emailLabel: 'البريد الإلكتروني',
       emailPlaceholder: 'name@example.com',
       emailError: 'أدخل بريداً إلكترونياً صالحاً.',
-      passwordLabel: 'كلمة المرور',
-      forgotPassword: 'هل نسيت كلمة المرور؟',
       legalDisclaimer:
         'بالمتابعة، فإنك توافق على شروط خدمة أديس بيت وشروط الدفع وتقر بسياسة الخصوصية.',
       createTitle: 'لننشئ حسابك',
@@ -775,10 +853,38 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       lastNamePlaceholder: 'اسم العائلة',
       nameError: 'الاسم الأول واسم العائلة مطلوبان.',
       idMatchHint: 'تأكد من مطابقته للاسم في الهوية الرسمية',
+      passwordLabel: 'كلمة المرور',
+      passwordPlaceholder: 'كلمة المرور',
+      passwordRequirementError:
+        'أدخل كلمة مرور من 6 أحرف أو أكثر، تتضمن أحرفاً وأرقاماً وعلامات ترقيم مثل ! و &.',
+      showPassword: 'إظهار',
+      hidePassword: 'إخفاء',
+      creatingAccount: 'جارٍ إنشاء الحساب…',
+      createAccountError: 'تعذر إنشاء الحساب. تحقق من البريد وكلمة المرور وحاول مرة أخرى.',
       dobLabel: 'تاريخ الميلاد',
       dobPlaceholder: 'اختر تاريخاً (YYYY-MM-DD)',
       dobError: 'اختر تاريخ ميلادك.',
-      passwordError: 'يرجى استيفاء جميع متطلبات كلمة المرور للمتابعة.',
+      sendCodeCta: 'إرسال رمز تسجيل الدخول',
+      sendingCode: 'جارٍ إرسال الرمز…',
+      verifyCodeCta: 'التحقق من الرمز',
+      verifyingCode: 'جارٍ التحقق من الرمز…',
+      resendingCode: 'جارٍ إرسال رمز آخر…',
+      otpTitle: 'تحقق من بريدك الإلكتروني',
+      otpDescription: 'أدخل الرمز المكوّن من 6 أرقام المرسل إلى',
+      otpCodeLabel: 'الرمز المكوّن من 6 أرقام',
+      otpInvalid: 'أدخل الرمز المكوّن من 6 أرقام من بريدك.',
+      otpRequestError: 'تعذر إرسال الرمز. تحقق من البريد وحاول مرة أخرى.',
+      otpVerifyError: 'تعذر التحقق من الرمز. راجعه وحاول مرة أخرى.',
+      otpProfileError:
+        'تم التحقق من بريدك، لكن تعذر حفظ ملفك الشخصي. شغّل supabase/schema.sql ثم أعد المحاولة.',
+      retryProfileSync: 'إعادة محاولة حفظ الملف الشخصي',
+      otpResend: 'إعادة إرسال الرمز',
+      otpResendIn: (seconds) => `إعادة الإرسال خلال \u2066${seconds}\u2069 ثانية`,
+      createAccountPrompt: 'جديد في أديس بيت؟',
+      signInPrompt: 'لديك حساب بالفعل؟',
+      profileSyncError: 'تعذر تحميل ملفك الشخصي من Supabase.',
+      profileSaveError: 'تعذر حفظ ملفك الشخصي في Supabase.',
+      signOutError: 'تعذر تسجيل الخروج. تحقق من اتصالك وحاول مرة أخرى.',
       agreeTitle: 'مرحباً بك في أديس بيت',
       promisePrefix: 'قبل الحجز أو الاستضافة مع أديس بيت، نطلب منك الموافقة على ',
       promiseHighlight: 'وعد الضيافة والمجتمع:',

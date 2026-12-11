@@ -1,0 +1,84 @@
+Attached Element Context from Integrated Browser
+
+Element: div.css-text-146c3p1.r-color-1h248e8.r-fontFamily-izie90.r-fontSize-1enofrn.r-letterSpacing-1s9wm59.r-lineHeight-5fcqz0.r-paddingInline-18c5d7m.r-textTransform-tsynxw
+
+URL: http://localhost:8082/
+
+HTML Path: html > body > div#root > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-backgroundColor-s4j66t.r-flex-13awgt0.r-minHeight-1f2l425.r-width-13qz1uu > div.css-view-g5y9jx.r-flex-13awgt0.r-position-bnwqim.r-width-13qz1uu > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0.r-bottom-1p0dtai.r-left-1d2f490.r-position-u8s1d.r-right-zchlnj.r-top-ipm5af > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0.r-overflow-1udh08x > div.css-view-g5y9jx.r-bottom-1p0dtai.r-left-1d2f490.r-position-u8s1d.r-right-zchlnj.r-top-ipm5af > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-backgroundColor-s4j66t.r-flex-13awgt0 > div.css-view-g5y9jx.r-WebkitOverflowScrolling-150rngu.r-flexDirection-eqz5dr.r-flexGrow-16y2uox.r-flexShrink-1wbh5a2.r-overflowX-11yh6sk.r-overflowY-1rnoaur.r-transform-agouwx > div.css-view-g5y9jx.r-WebkitOverflowScrolling-150rngu.r-flexDirection-eqz5dr.r-flexGrow-16y2uox.r-flexShrink-1wbh5a2.r-overflowX-11yh6sk.r-overflowY-1rnoaur.r-transform-agouwx.r-scrollbarWidth-2eszeu > div.css-view-g5y9jx.r-gap-1fdih9r.r-paddingTop-95jzfe > div.css-view-g5y9jx.r-gap-1fdih9r.r-paddingInline-u9wvl5 > div.css-view-g5y9jx.r-gap-uaa2di > div.css-view-g5y9jx.r-alignItems-1awozwy.r-gap-1cmwbt1 > div.css-text-146c3p1.r-color-1h248e8.r-fontFamily-izie90.r-fontSize-1enofrn.r-letterSpacing-1s9wm59.r-lineHeight-5fcqz0.r-paddingInline-18c5d7m.r-textTransform-tsynxw
+
+Outer HTML:
+```html
+<div dir="auto" class="css-text-146c3p1 r-color-1h248e8 r-fontFamily-izie90 r-fontSize-1enofrn r-letterSpacing-1s9wm59 r-lineHeight-5fcqz0 r-paddingInline-18c5d7m r-textTransform-tsynxw" style="text-align: left; direction: ltr;">ADDIS ABABA, ETHIOPIA</div>
+```
+
+Dimensions:
+- top: 81px
+- left: 42px
+- width: 188px
+- height: 20px
+
+CSS:
+```css
+element { text-align: left; direction: ltr; }
+.css-text-146c3p1 { background-color: rgba(0, 0, 0, 0); border: 0px solid black; box-sizing: border-box; color: rgb(0, 0, 0); display: inline; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; list-style: none; margin: 0px; padding: 0px; position: relative; text-align: start; text-decoration: none; white-space: pre-wrap; overflow-wrap: break-word; }
+.r-paddingInline-18c5d7m { padding-left: 6px; padding-right: 6px; }
+.r-textTransform-tsynxw { text-transform: uppercase; }
+.r-fontSize-1enofrn { font-size: 12px; }
+.r-color-1h248e8 { color: rgb(0, 84, 48); }
+.r-fontFamily-izie90 { font-family: ReadexPro_500Medium; }
+.r-lineHeight-5fcqz0 { line-height: 17px; }
+.r-letterSpacing-1s9wm59 { letter-spacing: 1.07px; }
+.css-text-146c3p1, .css-textHasAncestor-1jxf684 { text-rendering: geometricprecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1; }
+.r-lineHeight-5fcqz0 { line-height: 20px; }
+
+/* Inherited */
+.css-view-g5y9jx { list-style: none }
+
+/* Resolved values */
+margin: 0px;
+padding: 0px 6px;
+border: 0px solid rgb(0, 0, 0);
+text-decoration: rgb(0, 84, 48);
+white-space: pre-wrap;
+-webkit-font-smoothing: antialiased;
+background-color: rgba(0, 0, 0, 0);
+box-sizing: border-box;
+color: rgb(0, 84, 48);
+direction: ltr;
+display: block;
+font-family: ReadexPro_500Medium;
+font-feature-settings: "kern", "liga";
+font-kerning: normal;
+font-language-override: normal;
+font-optical-sizing: auto;
+font-size: 12px;
+font-size-adjust: none;
+font-stretch: 100%;
+font-style: normal;
+font-variant-alternates: normal;
+font-variant-caps: normal;
+font-variant-east-asian: normal;
+font-variant-emoji: normal;
+font-variant-ligatures: normal;
+font-variant-numeric: normal;
+font-variant-position: normal;
+font-variation-settings: normal;
+font-weight: 400;
+height: 20px;
+letter-spacing: 1.07px;
+line-height: 20px;
+list-style-image: none;
+list-style-position: outside;
+list-style-type: none;
+overflow-wrap: break-word;
+position: relative;
+text-align: left;
+text-rendering: geometricprecision;
+text-transform: uppercase;
+unicode-bidi: isolate /*UA*/;
+width: 187.836px;
+```

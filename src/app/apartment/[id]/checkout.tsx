@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
+import { ListingStatus } from '@/components/ListingStatus';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 
 import {
@@ -38,13 +39,19 @@ import { useAuthGate } from '@/context/AuthGateContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { getApartmentById } from '@/data/apartments';
+import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
-import { openWhatsAppBooking } from '@/utils/whatsapp';
+import {
+  buildWhatsAppContactUrl,
+  openWhatsAppBooking,
+} from '@/utils/whatsapp';
+import { useApartmentListing } from '@/hooks/useApartmentListing';
 
 type ArrivalSlot = 'morning' | 'afternoon' | 'evening' | 'lateNight';
 
-const WHATSAPP_HELP_URL =
-  'https://wa.me/251987654321?text=Hello%20Addis%20Beit%2C%20I%20need%20help%20with%20my%20checkout.';
+const WHATSAPP_HELP_URL = buildWhatsAppContactUrl(
+  'Hello Addis Beit, I need help with my checkout.',
+);
 
 const BOOKING_REF = 'AS-4829';
 
@@ -61,10 +68,17 @@ export default function CheckoutScreen() {
   const insets = useSafeAreaInsets();
   const { language, isRTL, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
-  const { profile } = useUser();
+  const { profile, updateProfile } = useUser();
   const { showAuthGate } = useAuthGate();
 
-  const apartment = getApartmentById(params.id);
+  const {
+    apartment: loadedApartment,
+    loading: remoteListingLoading,
+    error: remoteListingError,
+    retry: retryRemoteListing,
+  } = useApartmentListing(params.id);
+  const listingCopy = SETTINGS_COPY[language].listings;
+  const apartment = loadedApartment ?? getApartmentById(undefined);
 
   const [checkIn, setCheckIn] = useState<BookingDate | null>(() =>
     parseBookingDate(params.checkIn),
@@ -78,13 +92,20 @@ export default function CheckoutScreen() {
     infants: Math.max(0, Number(params.infants ?? 0) || 0),
   }));
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [arrivalSlot, setArrivalSlot] = useState<ArrivalSlot | null>(null);
   const [showEditTripModal, setShowEditTripModal] = useState(false);
 
+  const guestName = fullName ?? (profile.legalName.trim() || profile.preferredName.trim());
+  const guestEmail = email ?? profile.email.trim();
   const nights = computeNights(checkIn, checkOut);
+  const canContinue =
+    nights > 0 &&
+    guestName.trim().length > 0 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()) &&
+    phone.trim().length > 0;
   const breakdown = calculatePriceBreakdown(
     apartment.pricePerNight,
     apartment.cleaningFee,
@@ -125,19 +146,22 @@ export default function CheckoutScreen() {
   };
 
   const handleNext = () => {
-    hapticLight();
+    if (!canContinue) return;
     if (!profile.isSignedIn) {
       showAuthGate('booking');
       return;
     }
+    hapticLight();
+    updateProfile({ phone: phone.trim() });
     const query = new URLSearchParams({
       checkIn: serializeBookingDate(checkIn),
       checkOut: serializeBookingDate(checkOut),
       adults: String(guests.adults),
       children: String(guests.children),
       infants: String(guests.infants),
-      guestName: fullName.trim(),
-      guestEmail: email.trim(),
+      guestName: guestName.trim(),
+      guestEmail: guestEmail.trim(),
+      guestPhone: phone.trim(),
     });
     router.push(`/apartment/${apartment.id}/reserved?${query.toString()}` as Href);
   };
@@ -148,6 +172,17 @@ export default function CheckoutScreen() {
     { key: 'evening', label: t.checkout.arrivalSlots.evening },
     { key: 'lateNight', label: t.checkout.arrivalSlots.lateNight },
   ];
+
+  if (!loadedApartment) {
+    return (
+      <ListingStatus
+        loading={remoteListingLoading}
+        error={remoteListingError}
+        copy={listingCopy}
+        onRetry={retryRemoteListing}
+      />
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -279,7 +314,7 @@ export default function CheckoutScreen() {
                 {t.checkout.fullName}
               </Text>
               <TextInput
-                value={fullName}
+                value={guestName}
                 onChangeText={setFullName}
                 style={[styles.inputField, { textAlign, writingDirection }]}
                 placeholderTextColor={Palette.textMuted}
@@ -291,7 +326,7 @@ export default function CheckoutScreen() {
                 {t.checkout.emailAddress}
               </Text>
               <TextInput
-                value={email}
+                value={guestEmail}
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -405,8 +440,10 @@ export default function CheckoutScreen() {
         ]}>
         <PressableScale
           accessibilityRole="button"
+          accessibilityState={{ disabled: !canContinue }}
+          disabled={!canContinue}
           onPress={handleNext}
-          style={styles.nextBtn}>
+          style={[styles.nextBtn, !canContinue && styles.nextBtnDisabled]}>
           <Text style={[styles.nextBtnText, { writingDirection }]}>
             {t.checkout.nextButton}
           </Text>
@@ -749,9 +786,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 10,
+    ...Shadows.card,
   },
   arrivalChipSelected: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   arrivalChipText: {
@@ -762,7 +800,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   arrivalChipTextSelected: {
-    color: Palette.textInverse,
+    color: Palette.primary,
     fontFamily: FontFamilies.medium,
   },
   stickyFooter: {
@@ -824,6 +862,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  nextBtnDisabled: {
+    opacity: 0.5,
+  },
   nextBtnText: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 14,
@@ -849,6 +890,7 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     gap: Spacing.three,
+    paddingTop: Spacing.three,
     paddingBottom: Spacing.three,
   },
   saveModalBtn: {

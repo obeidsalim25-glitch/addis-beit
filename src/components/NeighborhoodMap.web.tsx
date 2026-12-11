@@ -1,13 +1,14 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle as SvgCircle, Path } from 'react-native-svg';
 
 import { ExternalLink } from '@/components/external-link';
-import { GoogleMap } from '@/components/GoogleMap';
+import { AppMap } from '@/components/AppMap';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
 import { NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
+import { getWebMapsUrl } from '@/utils/mapLinks';
 
 export interface NeighborhoodMapProps {
   neighborhood?: NeighborhoodKey;
@@ -17,6 +18,8 @@ export interface NeighborhoodMapProps {
   subtitle?: string;
   height?: number;
   showOpenButton?: boolean;
+  onMapGestureStart?: () => void;
+  onMapGestureEnd?: () => void;
 }
 
 export function NeighborhoodMap({
@@ -33,35 +36,24 @@ export function NeighborhoodMap({
   const lat = latitude ?? info.latitude;
   const lng = longitude ?? info.longitude;
 
-  const googleMapsUrl: `https://${string}` =
-    `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  const mapsUrl = getWebMapsUrl(lat, lng, 14);
   const headingLabel = title ?? `${t.neighborhoods[neighborhood]} · Addis Ababa`;
   const distanceLabel = subtitle ?? info.airportDistance[language];
 
   return (
     <View style={styles.container}>
       <View style={[styles.mapFrame, { height }]}>
-        <GoogleMap
+        <AppMap
           latitude={lat}
           longitude={lng}
           title={headingLabel}
           description={info.landmark[language]}
           zoom={14}
           showAreaCircle
+          showOpenButton={false}
+          direction={language === 'ar' ? 'rtl' : 'ltr'}
           style={StyleSheet.absoluteFill}
         />
-        <View style={[styles.floatingPill, { flexDirection: rowDirection }]}>
-          <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M12 21C15.5 17.4 19 14.1764 19 10.2C19 6.22355 15.866 3 12 3C8.13401 3 5 6.22355 5 10.2C5 14.1764 8.5 17.4 12 21Z"
-              fill={Palette.primary}
-            />
-            <SvgCircle cx={12} cy={10} r={3} fill="#FFFFFF" />
-          </Svg>
-          <Text style={[styles.floatingPillText, { writingDirection }]} numberOfLines={1}>
-            {headingLabel}
-          </Text>
-        </View>
       </View>
 
       <View style={[styles.metaRow, { alignItems: alignStart }]}>
@@ -76,20 +68,23 @@ export function NeighborhoodMap({
       {showOpenButton ? (
         <ExternalLink
           accessibilityRole="link"
-          href={googleMapsUrl}
+          href={mapsUrl}
           onPressIn={hapticLight}
-          style={[styles.openMapsBtn, { flexDirection: rowDirection }]}>
-          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M12 21C15.5 17.4 19 14.1764 19 10.2C19 6.22355 15.866 3 12 3C8.13401 3 5 6.22355 5 10.2C5 14.1764 8.5 17.4 12 21Z"
-              stroke={Palette.primary}
-              strokeWidth={1.8}
-            />
-            <SvgCircle cx={12} cy={10} r={2.5} stroke={Palette.primary} strokeWidth={1.8} />
-          </Svg>
-          <Text style={[styles.openMapsText, { writingDirection }]}>
-            {t.details.openInGoogleMaps}
-          </Text>
+          asChild>
+          <Pressable
+            style={StyleSheet.flatten([styles.openMapsBtn, { flexDirection: rowDirection }])}>
+            <View style={[styles.openMapsContent, { flexDirection: rowDirection }]}>
+              <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d="M12 21C15.5 17.4 19 14.1764 19 10.2C19 6.22355 15.866 3 12 3C8.13401 3 5 6.22355 5 10.2C5 14.1764 8.5 17.4 12 21Z"
+                  stroke={Palette.primary}
+                  strokeWidth={1.8}
+                />
+                <SvgCircle cx={12} cy={10} r={2.5} stroke={Palette.primary} strokeWidth={1.8} />
+              </Svg>
+              <Text style={[styles.openMapsText, { writingDirection }]}>{t.details.openInMaps}</Text>
+            </View>
+          </Pressable>
         </ExternalLink>
       ) : null}
     </View>
@@ -107,28 +102,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Palette.border,
-    backgroundColor: Palette.surfaceMuted,
+    backgroundColor: Palette.surface,
     position: 'relative',
     ...Shadows.card,
-  },
-  floatingPill: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: Radii.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    alignItems: 'center',
-    gap: 6,
-    maxWidth: '85%',
-    ...Shadows.soft,
-  },
-  floatingPillText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 12,
-    color: Palette.textPrimary,
-    flexShrink: 1,
   },
   metaRow: {
     gap: 4,
@@ -150,18 +126,24 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: 18,
     paddingVertical: 12,
+    display: 'flex',
     borderRadius: Radii.sm,
     borderWidth: 1,
     borderColor: Palette.border,
     backgroundColor: Palette.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
     ...Shadows.soft,
+  },
+  openMapsContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   openMapsText: {
     fontFamily: FontFamilies.medium,
     fontSize: 14,
+    lineHeight: 20,
     color: Palette.primary,
   },
 });

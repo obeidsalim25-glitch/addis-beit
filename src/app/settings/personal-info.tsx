@@ -12,7 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CloseCircleIcon } from '@/components/DetailIcons';
 import { SettingsHeader } from '@/components/SettingsHeader';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
-import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { type UserProfileState, useUser } from '@/context/UserContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
@@ -22,6 +23,7 @@ type EditableFieldKey =
   | 'legalName'
   | 'preferredName'
   | 'phone'
+  | 'whatsapp'
   | 'email'
   | 'address';
 
@@ -30,50 +32,87 @@ export default function PersonalInfoScreen() {
   const { language, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
   const { profile, updateProfile } = useUser();
+  const { updateProfile: syncProfile } = useAuth();
   const copy = SETTINGS_COPY[language].personalInfo;
 
   const [editingField, setEditingField] = useState<EditableFieldKey | null>(null);
   const [draftValue, setDraftValue] = useState('');
+  const [saveError, setSaveError] = useState(false);
 
   const rows: {
     key: EditableFieldKey;
     label: string;
     value: string;
     keyboardType?: 'default' | 'email-address' | 'phone-pad';
+    editable: boolean;
   }[] = [
-    { key: 'legalName', label: copy.legalName, value: profile.legalName },
-    { key: 'preferredName', label: copy.preferredName, value: profile.preferredName },
+    { key: 'legalName', label: copy.legalName, value: profile.legalName, editable: true },
+    {
+      key: 'preferredName',
+      label: copy.preferredName,
+      value: profile.preferredName,
+      editable: true,
+    },
     {
       key: 'phone',
       label: copy.phoneNumber,
       value: profile.phone,
       keyboardType: 'phone-pad',
+      editable: true,
+    },
+    {
+      key: 'whatsapp',
+      label: copy.whatsapp,
+      value: profile.whatsapp,
+      keyboardType: 'phone-pad',
+      editable: true,
     },
     {
       key: 'email',
       label: copy.email,
       value: profile.email,
       keyboardType: 'email-address',
+      editable: false,
     },
-    { key: 'address', label: copy.residentialAddress, value: profile.address },
+    {
+      key: 'address',
+      label: copy.residentialAddress,
+      value: profile.address,
+      editable: true,
+    },
   ];
 
   const activeRow = rows.find((r) => r.key === editingField) ?? null;
 
   const startEditing = (key: EditableFieldKey, currentValue: string) => {
     hapticSelection();
+    setSaveError(false);
     setEditingField(key);
     setDraftValue(currentValue);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!editingField) return;
     hapticLight();
+    setSaveError(false);
+    const value = draftValue.trim();
     const patch: Partial<UserProfileState> = {
-      [editingField]: draftValue.trim(),
+      [editingField]: value,
     };
-    updateProfile(patch);
-    setEditingField(null);
+    try {
+      if (editingField === 'legalName') {
+        await syncProfile({ full_name: value || null });
+      } else if (editingField === 'phone') {
+        await syncProfile({ phone: value || null });
+      } else if (editingField === 'whatsapp') {
+        await syncProfile({ whatsapp: value || null });
+      }
+      updateProfile(patch);
+      setEditingField(null);
+    } catch (error) {
+      console.error('Could not save the profile field to Supabase.', error);
+      setSaveError(true);
+    }
   };
 
   return (
@@ -108,14 +147,16 @@ export default function PersonalInfoScreen() {
                     </Text>
                   </View>
 
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => startEditing(row.key, row.value)}
-                    hitSlop={8}>
-                    <Text style={[styles.actionLink, { writingDirection }]}>
-                      {hasValue ? copy.edit : copy.add}
-                    </Text>
-                  </Pressable>
+                  {row.editable ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => startEditing(row.key, row.value)}
+                      hitSlop={8}>
+                      <Text style={[styles.actionLink, { writingDirection }]}>
+                        {hasValue ? copy.edit : copy.add}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
 
                 {idx < rows.length - 1 && <View style={styles.rowDivider} />}
@@ -123,6 +164,12 @@ export default function PersonalInfoScreen() {
             );
           })}
         </View>
+        <Text style={[styles.note, { textAlign, writingDirection }]}>
+          {copy.phoneHint}
+        </Text>
+        <Text style={[styles.note, { textAlign, writingDirection }]}>
+          {copy.emailManagedByOtp}
+        </Text>
       </ScrollView>
 
       {/* Edit Field Modal */}
@@ -131,30 +178,52 @@ export default function PersonalInfoScreen() {
         onClose={() => setEditingField(null)}
         avoidKeyboard
         sheetStyle={styles.sheet}>
-        <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
-          <Text style={[styles.sheetTitle, { textAlign, writingDirection }]}>
-            {activeRow?.label}
-          </Text>
-          <Pressable onPress={() => setEditingField(null)}>
-            <CloseCircleIcon size={40} />
+        <View style={styles.sheetContent}>
+          <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
+            <Text style={[styles.sheetTitle, { textAlign, writingDirection }]}>
+              {activeRow?.label}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'إغلاق' : 'Close'}
+              onPress={() => setEditingField(null)}>
+              <CloseCircleIcon size={40} />
+            </Pressable>
+          </View>
+
+          <TextInput
+            autoFocus
+            value={draftValue}
+            onChangeText={setDraftValue}
+            keyboardType={activeRow?.keyboardType ?? 'default'}
+            autoCapitalize={
+              activeRow?.key === 'email' ||
+              activeRow?.key === 'phone' ||
+              activeRow?.key === 'whatsapp'
+                ? 'none'
+                : 'words'
+            }
+            placeholder={
+              activeRow?.key === 'phone' || activeRow?.key === 'whatsapp'
+                ? '+251 9...'
+                : undefined
+            }
+            style={[styles.input, { textAlign, writingDirection }]}
+          />
+
+          {saveError ? (
+            <Text style={[styles.errorText, { textAlign, writingDirection }]}>
+              {SETTINGS_COPY[language].auth.profileSaveError}
+            </Text>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void handleSave()}
+            style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}>
+            <Text style={[styles.saveBtnText, { writingDirection}]}>{copy.save}</Text>
           </Pressable>
         </View>
-
-        <TextInput
-          autoFocus
-          value={draftValue}
-          onChangeText={setDraftValue}
-          keyboardType={activeRow?.keyboardType ?? 'default'}
-          autoCapitalize={activeRow?.key === 'email' ? 'none' : 'words'}
-          style={[styles.input, { textAlign, writingDirection }]}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleSave}
-          style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}>
-          <Text style={[styles.saveBtnText, { writingDirection }]}>{copy.save}</Text>
-        </Pressable>
       </SpringBottomSheet>
     </View>
   );
@@ -210,6 +279,18 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
     textDecorationLine: 'underline',
   },
+  note: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textSecondary,
+  },
+  errorText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
+  },
   rowDivider: {
     height: 1,
     backgroundColor: Palette.border,
@@ -218,7 +299,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: Spacing.three,
-    gap: 16,
+  },
+  sheetContent: {
+    gap: 18,
+    paddingBottom: 24,
   },
   sheetHeader: {
     alignItems: 'center',
@@ -240,6 +324,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 15,
     color: Palette.textPrimary,
+    ...Shadows.card,
   },
   saveBtn: {
     height: 48,

@@ -8,7 +8,7 @@ export default function OnboardingNotificationsScreen() {
 
   useEffect(() => {
     updateProfile({ hasCompletedOnboarding: true });
-    router.replace('/(tabs)' as Href);
+    router.replace('/' as Href);
   }, [router, updateProfile]);
 
   return null;

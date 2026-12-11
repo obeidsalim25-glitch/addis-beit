@@ -354,6 +354,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 15,
     color: Palette.textPrimary,
+    ...Shadows.card,
   },
   primaryFullBtn: {
     height: 52,

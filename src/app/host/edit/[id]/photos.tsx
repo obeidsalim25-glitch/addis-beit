@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { HostHeader } from '@/components/host/HostChrome';
-import { FontFamilies, Palette, Radii } from '@/constants/theme';
+import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import {
   HOST_PHOTO_CATALOG,
   type HostListingPhoto,
@@ -149,6 +149,10 @@ export default function EditListingPhotosScreen() {
     if (photo.kind === 'catalog') {
       updateListing(listing.id, {
         photoKeys: [photo.key, ...listing.photoKeys.filter((key) => key !== photo.key)],
+        photoOrder: [
+          photo.id,
+          ...(listing.photoOrder ?? []).filter((id) => id !== photo.id),
+        ],
         coverPhotoUri: undefined,
       });
       return;
@@ -480,6 +484,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     borderRadius: 14,
     backgroundColor: Palette.surface,
+    ...Shadows.card,
   },
   photoImageWrap: {
     height: 132,

@@ -15,14 +15,16 @@ import {
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AddisBeitLogoMark } from '@/components/Icons';
+import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { type AuthGateReason } from '@/components/AuthGateModal';
 import { FontFamilies, Palette, Radii } from '@/constants/theme';
 import { AuthGateProvider, useAuthGate } from '@/context/AuthGateContext';
+import { AuthProvider } from '@/context/AuthContext';
 import { HostProvider } from '@/context/HostContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { SavedProvider } from '@/context/SavedContext';
@@ -47,12 +49,19 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+function RootNavigator({
+  fontsReady,
+  fontError,
+}: {
+  fontsReady: boolean;
+  fontError: Error | null;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useGlobalSearchParams<{ onboarding?: string }>();
   const { profile, hydrated } = useUser();
   const { showAuthGate } = useAuthGate();
+  const [splashVisible, setSplashVisible] = useState(true);
 
   const isAuthRoute = pathname.startsWith('/auth');
   const protectedReason: AuthGateReason | null =
@@ -64,13 +73,21 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   const forceReplay = params.onboarding === '1' && !isAuthRoute;
   const needsOnboarding =
-    hydrated && !coldLaunchRouted && !isAuthRoute;
+    hydrated && !profile.isSignedIn && !coldLaunchRouted && !isAuthRoute;
+  const blockProtectedGuestRoute =
+    hydrated && !profile.isSignedIn && protectedReason !== null;
+
+  const appReady =
+    fontsReady && hydrated && !forceReplay && !needsOnboarding && !blockProtectedGuestRoute;
+  const finishSplash = useCallback(() => setSplashVisible(false), []);
 
   useEffect(() => {
-    if (fontsReady && hydrated) {
-      SplashScreen.hideAsync().catch(() => {});
+    if (fontError && hydrated) {
+      SplashScreen.hideAsync().catch((error: unknown) => {
+        console.error('Unable to hide the native splash screen after a font error.', error);
+      });
     }
-  }, [fontsReady, hydrated]);
+  }, [fontError, hydrated]);
 
   useEffect(() => {
     if (!fontsReady || !hydrated) return;
@@ -107,11 +124,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     router,
   ]);
 
-  const blockProtectedGuestRoute =
-    hydrated && !profile.isSignedIn && protectedReason !== null;
-  const showHoldOverlay =
-    !fontsReady || !hydrated || forceReplay || needsOnboarding || blockProtectedGuestRoute;
-
   return (
     <View style={styles.navWrap}>
       <StatusBar style="dark" />
@@ -123,9 +135,14 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="apartment/[id]" />
       </Stack>
-      {showHoldOverlay ? (
+      {(fontsReady || Platform.OS === 'web') && !fontError && splashVisible ? (
+        <AnimatedSplash ready={appReady} onComplete={finishSplash} />
+      ) : null}
+      {fontError ? (
         <View style={styles.holdOverlay} pointerEvents="auto">
-          <AddisBeitLogoMark size={84} />
+          <Text style={styles.fontLoadError}>
+            Readex Pro could not load. Close and reopen Addis Beit.
+          </Text>
         </View>
       ) : null}
     </View>
@@ -139,27 +156,21 @@ export default function RootLayout() {
     ReadexPro_600SemiBold,
     ReadexPro_700Bold,
   });
-  const [fontTimedOut, setFontTimedOut] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setFontTimedOut(true), 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const fontsReady = fontsLoaded || Boolean(fontError) || fontTimedOut;
 
   return (
     <GestureHandlerRootView style={styles.rootContainer}>
       <LanguageProvider>
-        <UserProvider>
-          <SavedProvider>
-            <HostProvider>
-              <AuthGateProvider>
-                <RootNavigator fontsReady={fontsReady} />
-              </AuthGateProvider>
-            </HostProvider>
-          </SavedProvider>
-        </UserProvider>
+        <AuthProvider>
+          <UserProvider>
+            <SavedProvider>
+              <HostProvider>
+                <AuthGateProvider>
+                  <RootNavigator fontsReady={fontsLoaded} fontError={fontError} />
+                </AuthGateProvider>
+              </HostProvider>
+            </SavedProvider>
+          </UserProvider>
+        </AuthProvider>
       </LanguageProvider>
     </GestureHandlerRootView>
   );
@@ -187,6 +198,14 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  fontLoadError: {
+    maxWidth: 280,
+    paddingHorizontal: 8,
+    color: Palette.textPrimary,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'center',
   },
   errorRoot: {
     flex: 1,

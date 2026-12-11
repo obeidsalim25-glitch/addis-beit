@@ -24,7 +24,7 @@ import {
 } from '@/components/booking/GuestCountersCard';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { NeighborhoodKey, useLanguage } from '@/context/LanguageContext';
-import { APARTMENTS } from '@/data/apartments';
+import { APARTMENTS, type Apartment } from '@/data/apartments';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 export type FilterNeighborhood = 'all' | NeighborhoodKey;
@@ -45,11 +45,14 @@ export const DEFAULT_EXPLORE_FILTERS: ExploreFilters = {
   guests: { adults: 1, children: 0, infants: 0 },
 };
 
-export function filterApartmentsList(filters: ExploreFilters) {
+export function filterApartmentsList(
+  filters: ExploreFilters,
+  apartments: Apartment[] = APARTMENTS,
+) {
   const q = filters.query.trim().toLowerCase();
   const seatedGuests = filters.guests.adults + filters.guests.children;
 
-  return APARTMENTS.filter((apt) => {
+  return apartments.filter((apt) => {
     if (filters.neighborhood !== 'all' && apt.neighborhood !== filters.neighborhood) {
       return false;
     }
@@ -64,6 +67,7 @@ export function filterApartmentsList(filters: ExploreFilters) {
         apt.fullTitle.ar,
         apt.checkoutLocation.en,
         apt.checkoutLocation.ar,
+        apt.address ?? '',
         apt.neighborhood,
         apt.neighborhood === 'oldAirport' ? 'old airport المطار القديم' : '',
       ]
@@ -78,6 +82,7 @@ export function filterApartmentsList(filters: ExploreFilters) {
 interface SearchFilterModalProps {
   visible: boolean;
   filters: ExploreFilters;
+  apartments?: Apartment[];
   onClose: () => void;
   onApply: (next: ExploreFilters) => void;
 }
@@ -93,6 +98,7 @@ const NEIGHBORHOOD_OPTIONS: FilterNeighborhood[] = [
 export function SearchFilterModal({
   visible,
   filters,
+  apartments = APARTMENTS,
   onClose,
   onApply,
 }: SearchFilterModalProps) {
@@ -108,7 +114,10 @@ export function SearchFilterModal({
     }
   }, [visible, filters]);
 
-  const matchingCount = useMemo(() => filterApartmentsList(draft).length, [draft]);
+  const matchingCount = useMemo(
+    () => filterApartmentsList(draft, apartments).length,
+    [apartments, draft],
+  );
 
   const getNeighborhoodLabel = (key: FilterNeighborhood): string => {
     if (key === 'all') return t.searchModal.allNeighborhoods;
@@ -383,9 +392,10 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     paddingHorizontal: 16,
     paddingVertical: 9,
+    ...Shadows.card,
   },
   chipSelected: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   chipLabel: {
@@ -395,7 +405,7 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   chipLabelSelected: {
-    color: Palette.textInverse,
+    color: Palette.primary,
   },
   fullWidth: {
     width: '100%',

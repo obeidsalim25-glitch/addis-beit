@@ -142,7 +142,6 @@ export default function TripsScreen() {
                 }}
                 style={styles.tabItem}>
                 <Text
-                  numberOfLines={1}
                   style={[
                     styles.tabLabel,
                     isActive && styles.tabLabelActive,
@@ -487,7 +486,7 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
-    height: 46,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 10,
@@ -498,6 +497,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Palette.textSecondary,
     textAlign: 'center',
+    width: '100%',
+    minWidth: 0,
+    flexShrink: 1,
   },
   tabLabelActive: {
     color: Palette.primary,

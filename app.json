@@ -36,9 +36,16 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FDFDFD",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "hidden": false,
+          "style": "dark"
         }
       ],
       [
@@ -63,8 +70,6 @@
     "updates": {
       "url": "https://u.expo.dev/6d318ae2-7864-4596-8b7b-f90735eedb4e"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    }
+    "runtimeVersion": "1.0.0"
   }
 }

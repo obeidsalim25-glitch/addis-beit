@@ -1,6 +1,7 @@
 import { Linking } from 'react-native';
+import { ADDIS_BEIT_WHATSAPP_PHONE } from '@/constants/contact';
 
-export const ADDIS_BEIT_WHATSAPP_PHONE = '251911000000';
+export { ADDIS_BEIT_WHATSAPP_PHONE } from '@/constants/contact';
 
 export interface WhatsAppBookingPayload {
   apartmentName: string;
@@ -12,6 +13,10 @@ export interface WhatsAppBookingPayload {
   depositUsd: number;
   bookingReference: string;
   language: 'en' | 'ar';
+}
+
+export function buildWhatsAppContactUrl(message: string): string {
+  return `https://wa.me/${ADDIS_BEIT_WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
 }
 
 /**
@@ -55,8 +60,7 @@ export function buildWhatsAppBookingUrl(payload: WhatsAppBookingPayload): string
           `Booking Reference: ${bookingReference}`,
         ];
 
-  const encodedText = encodeURIComponent(lines.join('\n'));
-  return `https://wa.me/${ADDIS_BEIT_WHATSAPP_PHONE}?text=${encodedText}`;
+  return buildWhatsAppContactUrl(lines.join('\n'));
 }
 
 /**

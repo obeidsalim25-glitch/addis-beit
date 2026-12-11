@@ -310,11 +310,16 @@ export function IdCardIcon({ size = 22, color = Palette.primary }: IconProps) {
   );
 }
 
-export function StarIcon({ size = 18, color = Palette.primary }: IconProps) {
+export function StarIcon({
+  size = 18,
+  color = Palette.primary,
+  filled = false,
+}: IconProps & { filled?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 18.1385 18.1385" fill="none">
       <Path
         d="M9.0688 2.26752L11.185 6.5754L15.8707 7.2556L12.4698 10.581L13.3011 15.2668L9.0688 12.9994L4.83649 15.2668L5.66783 10.581L2.26687 7.2556L6.95264 6.5754L9.0688 2.26752Z"
+        fill={filled ? color : 'none'}
         stroke={color}
         strokeWidth={1.51154}
         strokeLinecap="round"

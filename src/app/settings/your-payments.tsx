@@ -15,7 +15,6 @@ export default function YourPaymentsScreen() {
   const { language, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
   const copy = SETTINGS_COPY[language].payments;
-  const tripsCopy = useLanguage().t.tripsScreen;
 
   return (
     <View style={styles.screen}>
@@ -36,17 +35,13 @@ export default function YourPaymentsScreen() {
           </Text>
         </View>
 
-        {/* Active sample transaction */}
-        <View style={[styles.paymentCard, { alignItems: alignStart }]}>
-          <Text style={[styles.paymentCardTitle, { textAlign, writingDirection }]}>
-            {copy.activeReservationLabel}
+        <View style={[styles.emptyCard, { alignItems: alignStart }]}>
+          <Text style={[styles.emptyTitle, { textAlign, writingDirection }]}>
+            {copy.emptyPaymentTitle}
           </Text>
-          <View style={[styles.paymentRow, { flexDirection: rowDirection }]}>
-            <Text style={[styles.statusBadge, { writingDirection }]}>
-              {tripsCopy.depositDue(99)}
-            </Text>
-            <Text style={styles.amountText}>$330 USD</Text>
-          </View>
+          <Text style={[styles.emptyBody, { textAlign, writingDirection }]}>
+            {copy.emptyPaymentBody}
+          </Text>
         </View>
 
         <View style={styles.footerWrap}>
@@ -98,39 +93,25 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: Palette.textSecondary,
   },
-  paymentCard: {
+  emptyCard: {
     backgroundColor: Palette.surface,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Palette.border,
     padding: 16,
-    gap: 10,
+    gap: 8,
     ...Shadows.card,
   },
-  paymentCardTitle: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 14,
-    lineHeight: 20,
-    color: Palette.textPrimary,
-  },
-  paymentRow: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statusBadge: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 12,
-    color: Palette.primary,
-    backgroundColor: Palette.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  amountText: {
+  emptyTitle: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 15,
     color: Palette.textPrimary,
+  },
+  emptyBody: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    color: Palette.textSecondary,
   },
   footerWrap: {
     marginTop: 'auto',

@@ -24,6 +24,7 @@ export interface Apartment {
     ar: string;
   };
   neighborhood: NeighborhoodKey;
+  address?: string;
   checkoutLocation: {
     en: string;
     ar: string;
@@ -34,6 +35,7 @@ export interface Apartment {
   beds: number;
   baths: number;
   guests: number;
+  amenities?: string[];
   selfCheckIn: boolean;
   image: ImageProps['source'];
   heroGallery: ImageProps['source'][];
@@ -506,17 +508,22 @@ export const APARTMENTS: Apartment[] = [
   },
 ];
 
+export function findApartmentById(id: string | undefined): Apartment | undefined {
+  return APARTMENTS.find((item) => item.id === id);
+}
+
 export function getApartmentById(id: string | undefined): Apartment {
-  return APARTMENTS.find((item) => item.id === id) ?? APARTMENTS[0];
+  return findApartmentById(id) ?? APARTMENTS[0];
 }
 
 export function getApartmentsByCategory(
   category: 'relevant' | 'bole' | 'kazanchis',
+  apartments: Apartment[] = APARTMENTS,
 ): Apartment[] {
   if (category === 'bole') {
     return [
-      ...APARTMENTS.filter((item) => item.neighborhood === 'bole'),
-      ...APARTMENTS.filter(
+      ...apartments.filter((item) => item.neighborhood === 'bole'),
+      ...apartments.filter(
         (item) => item.neighborhood !== 'bole' && item.categories.includes('bole'),
       ),
     ];
@@ -524,12 +531,12 @@ export function getApartmentsByCategory(
 
   if (category === 'kazanchis') {
     return [
-      ...APARTMENTS.filter((item) => item.neighborhood === 'kazanchis'),
-      ...APARTMENTS.filter(
+      ...apartments.filter((item) => item.neighborhood === 'kazanchis'),
+      ...apartments.filter(
         (item) => item.neighborhood !== 'kazanchis' && item.categories.includes('kazanchis'),
       ),
     ];
   }
 
-  return APARTMENTS.filter((item) => item.categories.includes('relevant'));
+  return apartments.filter((item) => item.categories.includes('relevant'));
 }

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackArrowIcon } from '@/components/DetailIcons';
-import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { hapticSelection } from '@/utils/haptics';
 
@@ -532,6 +532,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: 2,
+    ...Shadows.card,
   },
   inputLabel: {
     fontFamily: FontFamilies.regular,
@@ -567,9 +568,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     minHeight: 36,
     justifyContent: 'center',
+    ...Shadows.card,
   },
   monthChipActive: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   monthChipText: {
@@ -579,10 +581,10 @@ const styles = StyleSheet.create({
     color: Palette.textSecondary,
   },
   monthChipTextActive: {
-    color: Palette.textInverse,
+    color: Palette.primary,
   },
   presetChip: {
-    backgroundColor: Palette.primarySoft,
+    backgroundColor: Palette.surface,
     borderWidth: 1,
     borderColor: Palette.border,
     borderRadius: Radii.pill,
@@ -590,9 +592,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     minHeight: 36,
     justifyContent: 'center',
+    ...Shadows.card,
   },
   presetChipActive: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   presetChipText: {
@@ -602,7 +605,7 @@ const styles = StyleSheet.create({
     color: Palette.primary,
   },
   presetChipTextActive: {
-    color: Palette.textInverse,
+    color: Palette.primary,
   },
   longStayHintRow: {
     backgroundColor: Palette.primarySoft,
@@ -622,6 +625,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     padding: 16,
     gap: 12,
+    ...Shadows.card,
   },
   monthBar: {
     alignItems: 'center',
@@ -752,6 +756,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     gap: 8,
+    ...Shadows.card,
   },
   pricingLine: {
     alignItems: 'center',

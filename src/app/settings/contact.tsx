@@ -1,23 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronForwardIcon } from '@/components/DetailIcons';
 import { PayWhatsAppIcon } from '@/components/Icons';
 import { SettingsHeader } from '@/components/SettingsHeader';
+import {
+  ADDIS_BEIT_SUPPORT_PHONE_URI,
+  ADDIS_BEIT_WHATSAPP_URL,
+} from '@/constants/contact';
 import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight } from '@/utils/haptics';
-
-const SUPPORT_WA_URL =
-  'https://wa.me/251911234567?text=Hello%20Addis%20Beit%2C%20I%20need%20help%20with%20my%20booking.';
 
 export default function ContactUsScreen() {
   const insets = useSafeAreaInsets();
   const { language, isRTL, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
   const copy = SETTINGS_COPY[language].contact;
+  const [linkError, setLinkError] = useState(false);
+
+  const openContactLink = async (url: string) => {
+    setLinkError(false);
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      console.error('Could not open a support contact link.', error);
+      setLinkError(true);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -49,7 +61,7 @@ export default function ContactUsScreen() {
           </View>
 
           <Text style={[styles.waDesc, { textAlign, writingDirection }]}>
-            {copy.fastestResponse}
+            {copy.supportDescription}
           </Text>
           <Text style={[styles.waPhone, { textAlign }]}>{copy.phoneNumber}</Text>
 
@@ -57,7 +69,7 @@ export default function ContactUsScreen() {
             accessibilityRole="link"
             onPress={() => {
               hapticLight();
-              Linking.openURL(SUPPORT_WA_URL).catch(() => {});
+              void openContactLink(ADDIS_BEIT_WHATSAPP_URL);
             }}
             style={({ pressed }) => [styles.waButton, pressed && styles.pressed]}>
             <Text style={[styles.waButtonText, { writingDirection }]}>
@@ -66,12 +78,13 @@ export default function ContactUsScreen() {
           </Pressable>
         </View>
 
-        {/* Call / Email Card */}
+        {/* Call Card */}
         <View style={styles.contactCard}>
           <Pressable
+            accessibilityRole="link"
             onPress={() => {
               hapticLight();
-              Linking.openURL('tel:+251911234567').catch(() => {});
+              void openContactLink(ADDIS_BEIT_SUPPORT_PHONE_URI);
             }}
             style={({ pressed }) => [
               styles.contactRow,
@@ -88,30 +101,13 @@ export default function ContactUsScreen() {
               <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
             </View>
           </Pressable>
-
-          <View style={styles.divider} />
-
-          <Pressable
-            onPress={() => {
-              hapticLight();
-              Linking.openURL('mailto:support@addisbeit.com').catch(() => {});
-            }}
-            style={({ pressed }) => [
-              styles.contactRow,
-              { flexDirection: rowDirection },
-              pressed && styles.pressed,
-            ]}>
-            <View style={[styles.contactCopy, { alignItems: alignStart }]}>
-              <Text style={[styles.contactTitle, { textAlign, writingDirection }]}>
-                {copy.emailUs}
-              </Text>
-              <Text style={[styles.contactValue, { textAlign }]}>{copy.emailAddress}</Text>
-            </View>
-            <View style={styles.chevronCircle}>
-              <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
-            </View>
-          </Pressable>
         </View>
+
+        {linkError ? (
+          <Text style={[styles.linkError, { textAlign, writingDirection }]}>
+            {copy.linkError}
+          </Text>
+        ) : null}
 
         {/* Booking Reference Tip */}
         <View style={[styles.tipCard, { alignItems: alignStart }]}>
@@ -246,10 +242,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  divider: {
-    height: 1,
-    backgroundColor: Palette.border,
-  },
   tipCard: {
     backgroundColor: Palette.surface,
     borderWidth: 1,
@@ -263,6 +255,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: Palette.textSecondary,
+  },
+  linkError: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
   },
   pressed: {
     opacity: 0.85,

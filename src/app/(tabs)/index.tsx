@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
@@ -21,18 +21,18 @@ import { ApartmentCard } from '@/components/ApartmentCard';
 import { Header } from '@/components/Header';
 import {
   ArrowRightIcon,
+  BookingProtectionIcon,
+  ClearPricingIcon,
   CtaArrowIcon,
+  DirectChatIcon,
   EyebrowDiamondIcon,
-  FeatureCheckinIcon,
-  FeatureCleanIcon,
-  FeaturePowerIcon,
-  FeatureSupportIcon,
   LocationIcon,
   PayBankIcon,
   PayDepositIcon,
   PayTelebirrIcon,
   PayWhatsAppIcon,
   SearchIcon,
+  VerifiedHostsIcon,
 } from '@/components/Icons';
 import {
   formatShortDate,
@@ -54,19 +54,24 @@ import {
   Spacing,
   Typography,
 } from '@/constants/theme';
+import { buildWhatsAppContactUrl } from '@/utils/whatsapp';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import {
+  APARTMENTS,
   type Apartment,
   getApartmentsByCategory,
 } from '@/data/apartments';
+import { fetchActiveListings, mapListingToApartment } from '@/data/listings';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSelection, hapticSuccess } from '@/utils/haptics';
 
-const WHATSAPP_GUEST_URL =
-  'https://wa.me/251987654321?text=Hello%20Addis%20Beit%2C%20I%20would%20like%20to%20inquire%20about%20a%20stay.';
-const WHATSAPP_OWNER_URL =
-  'https://wa.me/251987654321?text=Hello%20Addis%20Beit%2C%20I%20would%20like%20to%20list%20my%20apartment.';
+const WHATSAPP_GUEST_URL = buildWhatsAppContactUrl(
+  'Hello Addis Beit, I would like to inquire about a stay.',
+);
+const WHATSAPP_OWNER_URL = buildWhatsAppContactUrl(
+  'Hello Addis Beit, I would like to list my apartment.',
+);
 
 const QUICK_NEIGHBORHOODS: FilterNeighborhood[] = [
   'all',
@@ -183,11 +188,15 @@ export default function ExploreScreen() {
     useLanguage();
   const { profile, updateProfile } = useUser();
   const notificationCopy = SETTINGS_COPY[language].settings;
+  const listingsCopy = SETTINGS_COPY[language].listings;
   const isAr = language === 'ar';
 
   const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_EXPLORE_FILTERS);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [remoteListings, setRemoteListings] = useState<Apartment[]>([]);
+  const [listingLoadError, setListingLoadError] = useState(false);
+  const listingRequestVersion = useRef(0);
   const showNotificationPrompt = notificationPromptParam === '1';
 
   const finishOnboarding = (enableAlerts: boolean) => {
@@ -199,11 +208,55 @@ export default function ExploreScreen() {
     router.replace('/(tabs)' as Href);
   };
 
+  const reloadActiveListings = useCallback(async (showRefreshIndicator = false) => {
+    const requestVersion = ++listingRequestVersion.current;
+    if (showRefreshIndicator) setRefreshing(true);
+
+    try {
+      const rows = await fetchActiveListings();
+      if (requestVersion === listingRequestVersion.current) {
+        setRemoteListings(rows.map(mapListingToApartment));
+        setListingLoadError(false);
+      }
+    } catch (error) {
+      console.error('Unable to load active listings for Explore.', error);
+      if (requestVersion === listingRequestVersion.current) {
+        setListingLoadError(true);
+      }
+    } finally {
+      if (requestVersion === listingRequestVersion.current) {
+        setRefreshing(false);
+      }
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reloadActiveListings();
+      return () => {
+        listingRequestVersion.current += 1;
+      };
+    }, [reloadActiveListings]),
+  );
+
   const cardWidth = Math.min(327, Math.max(276, screenWidth - Spacing.base * 2 - 35));
 
-  const relevantApartments = useMemo(() => getApartmentsByCategory('relevant'), []);
-  const boleApartments = useMemo(() => getApartmentsByCategory('bole'), []);
-  const kazanchisApartments = useMemo(() => getApartmentsByCategory('kazanchis'), []);
+  const allApartments = useMemo(() => {
+    const seedIds = new Set(APARTMENTS.map((apartment) => apartment.id));
+    return [...remoteListings.filter((apartment) => !seedIds.has(apartment.id)), ...APARTMENTS];
+  }, [remoteListings]);
+  const relevantApartments = useMemo(
+    () => getApartmentsByCategory('relevant', allApartments),
+    [allApartments],
+  );
+  const boleApartments = useMemo(
+    () => getApartmentsByCategory('bole', allApartments),
+    [allApartments],
+  );
+  const kazanchisApartments = useMemo(
+    () => getApartmentsByCategory('kazanchis', allApartments),
+    [allApartments],
+  );
 
   const hasActiveFilters = useMemo(() => {
     const seatedGuests = filters.guests.adults + filters.guests.children + filters.guests.infants;
@@ -216,7 +269,10 @@ export default function ExploreScreen() {
     );
   }, [filters]);
 
-  const filteredApartments = useMemo(() => filterApartmentsList(filters), [filters]);
+  const filteredApartments = useMemo(
+    () => filterApartmentsList(filters, allApartments),
+    [allApartments, filters],
+  );
 
   const searchSummaryLabel = useMemo(() => {
     if (!hasActiveFilters) return t.searchPlaceholder;
@@ -275,40 +331,35 @@ export default function ExploreScreen() {
 
   const handleRefresh = useCallback(() => {
     hapticLight();
-    setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 650);
-  }, []);
+    void reloadActiveListings(true);
+  }, [reloadActiveListings]);
 
   const features = [
     {
-      key: 'checkin',
-      icon: <FeatureCheckinIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.selfCheckInTitle,
-      description: t.whyBook.items.selfCheckInDesc,
+      key: 'verifiedHosts',
+      icon: <VerifiedHostsIcon size={20} color={Palette.primary} />,
+      title: t.whyBook.items.verifiedHostsTitle,
+      description: t.whyBook.items.verifiedHostsDesc,
     },
     {
-      key: 'power',
-      icon: <FeaturePowerIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.powerTitle,
-      description: t.whyBook.items.powerDesc,
+      key: 'directChat',
+      icon: <DirectChatIcon size={20} color={Palette.primary} />,
+      title: t.whyBook.items.directChatTitle,
+      description: t.whyBook.items.directChatDesc,
     },
     {
-      key: 'clean',
-      icon: <FeatureCleanIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.cleanTitle,
-      description: t.whyBook.items.cleanDesc,
+      key: 'clearPricing',
+      icon: <ClearPricingIcon size={20} color={Palette.primary} />,
+      title: t.whyBook.items.clearPricingTitle,
+      description: t.whyBook.items.clearPricingDesc,
     },
     {
-      key: 'support',
-      icon: <FeatureSupportIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.supportTitle,
-      description: t.whyBook.items.supportDesc,
+      key: 'bookingProtection',
+      icon: <BookingProtectionIcon size={20} color={Palette.primary} />,
+      title: t.whyBook.items.bookingProtectionTitle,
+      description: t.whyBook.items.bookingProtectionDesc,
     },
   ];
-  const featureCardWidth = screenWidth >= 1100 ? '23.5%' : '48%';
-
   const payments = [
     {
       key: 'telebirr',
@@ -355,12 +406,36 @@ export default function ExploreScreen() {
           styles.scrollContent,
           { paddingBottom: 24 },
         ]}>
+        {listingLoadError ? (
+          <View style={[styles.listingLoadError, { alignItems: alignStart }]}>
+            <Text style={[styles.listingLoadErrorText, { textAlign, writingDirection }]}>
+              {listingsCopy.loadError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void reloadActiveListings()}
+              style={styles.listingRetryButton}>
+              <Text style={styles.listingRetryText}>{listingsCopy.retry}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {/* Hero & Search */}
         <View style={styles.heroSection}>
           <View style={[styles.heroTextGroup, { alignItems: alignStart }]}>
-            <View style={[styles.eyebrowRow, { flexDirection: rowDirection }]}>
+            <View
+              style={[
+                styles.eyebrowRow,
+                styles.heroEyebrowRow,
+                { flexDirection: rowDirection, gap: Spacing.one },
+              ]}>
               <LocationIcon size={14} color={Palette.primary} />
-              <Text style={[styles.heroEyebrow, { textAlign, writingDirection }]}>
+              <Text
+                style={[
+                  styles.heroEyebrow,
+                  isRTL && styles.heroEyebrowRTL,
+                  { textAlign, writingDirection },
+                ]}>
                 {t.heroEyebrow}
               </Text>
             </View>
@@ -533,25 +608,25 @@ export default function ExploreScreen() {
             <Text style={[styles.sectionHeadingLarge, { textAlign, writingDirection }]}>
               {t.whyBook.heading}
             </Text>
+            <Text style={[styles.trustIntro, { textAlign, writingDirection }]}>
+              {t.whyBook.description}
+            </Text>
           </View>
 
-          <View style={[styles.featureGrid, { flexDirection: rowDirection }]}>
+          <View style={styles.featureGrid}>
             {features.map((item) => (
               <View
                 key={item.key}
-                style={[
-                  styles.featureCard,
-                  { width: featureCardWidth, alignItems: alignStart },
-                ]}>
-                <View style={[styles.featureCardHeading, { flexDirection: rowDirection }]}>
-                  <View style={styles.featureIconCircle}>{item.icon}</View>
+                style={[styles.featureCard, { flexDirection: rowDirection }]}>
+                <View style={styles.featureIconCircle}>{item.icon}</View>
+                <View style={styles.featureCopy}>
                   <Text style={[styles.featureTitle, { textAlign, writingDirection }]}>
                     {item.title}
                   </Text>
+                  <Text style={[styles.featureDescription, { textAlign, writingDirection }]}>
+                    {item.description}
+                  </Text>
                 </View>
-                <Text style={[styles.featureDescription, { textAlign, writingDirection }]}>
-                  {item.description}
-                </Text>
               </View>
             ))}
           </View>
@@ -666,6 +741,7 @@ export default function ExploreScreen() {
       <SearchFilterModal
         visible={filterModalVisible}
         filters={filters}
+        apartments={allApartments}
         onClose={() => setFilterModalVisible(false)}
         onApply={setFilters}
       />
@@ -738,6 +814,31 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingTop: Spacing.three,
     gap: Spacing.four,
+  },
+  listingLoadError: {
+    marginHorizontal: Spacing.base,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderRadius: Radii.md,
+    backgroundColor: Palette.surface,
+  },
+  listingLoadErrorText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: Palette.textSecondary,
+  },
+  listingRetryButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.one,
+  },
+  listingRetryText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    color: Palette.primary,
   },
   onboardingNotifSheet: {
     backgroundColor: Palette.surfaceAlt,
@@ -819,6 +920,8 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   heroTextGroup: {
+    width: '100%',
+    minWidth: 0,
     gap: Spacing.sm,
   },
   heroHeadlineWrap: {
@@ -828,18 +931,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  heroEyebrowRow: {
+    width: '100%',
+  },
   heroEyebrow: {
     ...Typography.heroEyebrow,
     color: Palette.primary,
     textTransform: 'uppercase',
+    lineHeight: 22,
+    paddingHorizontal: Spacing.one,
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  heroEyebrowRTL: {
+    letterSpacing: 0,
   },
   heroTitle: {
     ...Typography.heroTitle,
     color: Palette.textPrimary,
+    lineHeight: 40,
+    paddingHorizontal: Spacing.two,
   },
   heroSubtitle: {
     ...Typography.heroSubtitle,
     color: Palette.textSecondary,
+    paddingHorizontal: Spacing.one,
+    width: '100%',
+    minWidth: 0,
+    flexShrink: 1,
   },
   searchBar: {
     backgroundColor: Palette.surface,
@@ -860,6 +979,7 @@ const styles = StyleSheet.create({
   searchLabel: {
     ...Typography.searchLabel,
     color: Palette.textPrimary,
+    flex: 1,
   },
   searchLabelActive: {
     flex: 1,
@@ -890,17 +1010,19 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   quickChipSelected: {
-    backgroundColor: Palette.primary,
+    backgroundColor: Palette.surface,
     borderColor: Palette.primary,
   },
   quickChipText: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 17,
+    lineHeight: 20,
+    paddingHorizontal: Spacing.one,
+    includeFontPadding: false,
     color: Palette.textPrimary,
   },
   quickChipTextSelected: {
-    color: Palette.textInverse,
+    color: Palette.primary,
   },
   emptySearchBox: {
     marginHorizontal: Spacing.base,
@@ -1010,42 +1132,49 @@ const styles = StyleSheet.create({
     ...Typography.eyebrow,
     color: Palette.primary,
     textTransform: 'uppercase',
+    flexShrink: 1,
   },
   sectionHeadingLarge: {
     ...Typography.sectionTitle,
     color: Palette.textPrimary,
+    alignSelf: 'stretch',
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  trustIntro: {
+    ...Typography.bodySmall,
+    color: Palette.textSecondary,
+    maxWidth: 560,
   },
   featureGrid: {
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: Palette.border,
   },
   featureCard: {
-    minHeight: 132,
-    backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    borderRadius: Radii.lg,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
-  featureCardHeading: {
     alignItems: 'center',
+    paddingVertical: Spacing.md,
     gap: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.border,
   },
   featureIconCircle: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: Radii.pill,
     backgroundColor: Palette.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  featureCopy: {
+    flex: 1,
+    gap: Spacing.one,
   },
   featureTitle: {
-    flex: 1,
     ...Typography.featureTitle,
     color: Palette.textPrimary,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 15,
+    lineHeight: 21,
   },
   featureDescription: {
     ...Typography.featureDescription,
@@ -1104,6 +1233,8 @@ const styles = StyleSheet.create({
   ownersCard: {
     backgroundColor: Palette.surface,
     borderRadius: Radii.lg,
+    borderWidth: 1,
+    borderColor: Palette.border,
     overflow: 'hidden',
     position: 'relative',
     ...Shadows.soft,

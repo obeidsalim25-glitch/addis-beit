@@ -1,8 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Asset } from 'expo-asset';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { type ImageProps } from 'expo-image';
 
-import { APARTMENT_IMAGES, TOUR_IMAGES } from '@/data/apartments';
+import {
+  APARTMENT_IMAGES,
+  inferNeighborhoodFromAddress,
+  NEIGHBORHOOD_LOCATIONS,
+  TOUR_IMAGES,
+} from '@/data/apartments';
+import { supabase } from '@/lib/supabase';
 
 const HOST_STORAGE_KEY = '@addis_beit/host_state_v1';
 
@@ -124,6 +131,7 @@ export interface HostListing {
   addisSpecs: HostAddisSpecs;
   photoKeys: HostPhotoKey[];
   photoUris?: string[];
+  photoOrder?: string[];
   coverPhotoUri?: string;
   photoTags: Partial<Record<HostPhotoKey, HostPhotoRoomTag>>;
   bookingSetting: 'review_first_5' | 'instant';
@@ -148,7 +156,7 @@ export type HostListingPhoto =
   | { id: string; kind: 'upload'; uri: string; source: ImageProps['source'] };
 
 export function resolveHostListingPhotos(
-  listing: Pick<HostListing, 'photoKeys' | 'photoUris' | 'coverPhotoUri'>
+  listing: Pick<HostListing, 'photoKeys' | 'photoUris' | 'photoOrder' | 'coverPhotoUri'>
 ): HostListingPhoto[] {
   const catalogPhotos: HostListingPhoto[] = listing.photoKeys.map((key) => ({
     id: `catalog:${key}`,
@@ -162,7 +170,16 @@ export function resolveHostListingPhotos(
     uri,
     source: { uri },
   }));
-  const photos = [...catalogPhotos, ...uploadedPhotos];
+  const unorderedPhotos = [...catalogPhotos, ...uploadedPhotos];
+  const photos = listing.photoOrder?.length
+    ? [
+        ...listing.photoOrder.flatMap((id) => {
+          const photo = unorderedPhotos.find((item) => item.id === id);
+          return photo ? [photo] : [];
+        }),
+        ...unorderedPhotos.filter((photo) => !listing.photoOrder?.includes(photo.id)),
+      ]
+    : unorderedPhotos;
 
   if (!listing.coverPhotoUri) return photos;
 
@@ -172,6 +189,167 @@ export function resolveHostListingPhotos(
   if (coverIndex <= 0) return photos;
 
   return [photos[coverIndex], ...photos.slice(0, coverIndex), ...photos.slice(coverIndex + 1)];
+}
+
+async function getHostPhotoUri(photo: HostListingPhoto): Promise<string> {
+  if (photo.kind === 'upload') return photo.uri;
+
+  const source = photo.source;
+  if (typeof source === 'number') {
+    const asset = await Asset.fromModule(source).downloadAsync();
+    if (!asset.localUri) throw new Error('Selected listing photo could not be loaded.');
+    return asset.localUri;
+  }
+  if (typeof source === 'string') return source;
+  if (
+    source &&
+    typeof source === 'object' &&
+    !Array.isArray(source) &&
+    'uri' in source &&
+    typeof source.uri === 'string'
+  ) {
+    return source.uri;
+  }
+
+  throw new Error('Selected listing photo has an unsupported source.');
+}
+
+function getImageFileExtension(uri: string): string {
+  const extension = uri.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase();
+  return extension && /^(jpe?g|png|webp|heic|avif)$/.test(extension) ? extension : 'jpg';
+}
+
+function getImageContentType(extension: string): string {
+  if (extension === 'png') return 'image/png';
+  if (extension === 'webp') return 'image/webp';
+  if (extension === 'heic') return 'image/heic';
+  if (extension === 'avif') return 'image/avif';
+  return 'image/jpeg';
+}
+
+async function publishListingToSupabase(
+  draft: HostListing,
+  photos: HostListingPhoto[],
+): Promise<{ id: string; images: string[]; title: string; description: string }> {
+  if (photos.length === 0) throw new Error('Choose at least one listing photo.');
+  if (draft.nightlyRate <= 0) throw new Error('Set a nightly rate before publishing.');
+  if (draft.guests <= 0) throw new Error('Set the maximum guest count before publishing.');
+
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error('Sign in before publishing a listing.');
+
+  const neighborhood = inferNeighborhoodFromAddress(
+    `${draft.address.street} ${draft.address.city}`,
+  );
+  const coordinates = NEIGHBORHOOD_LOCATIONS[neighborhood];
+  const streetAddress = [
+    draft.address.street,
+    draft.address.apt,
+    draft.address.city,
+    draft.address.postalCode,
+  ]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(', ');
+  const address = [streetAddress || 'Addis Ababa', draft.address.country.trim()]
+    .filter(Boolean)
+    .join(', ');
+  const title =
+    draft.title.trim() ||
+    `Furnished ${draft.spaceType.toLowerCase()} in ${draft.address.city || 'Addis Ababa'}`;
+  const description =
+    draft.description.trim() ||
+    'A calm, well-equipped stay in Addis Ababa ready to welcome guests.';
+  const weekendRate = draft.weekendRateEnabled
+    ? Math.round(draft.nightlyRate * (1 + draft.weekendPercent / 100))
+    : draft.nightlyRate;
+  const amenities = new Set(draft.amenities);
+  if (draft.addisSpecs.backupPower) amenities.add('Backup power');
+  if (draft.addisSpecs.waterTank) amenities.add('Water tank');
+  if (
+    draft.addisSpecs.wifiMbps > 0 &&
+    ![...amenities].some((amenity) => /wi-?fi/i.test(amenity))
+  ) {
+    amenities.add(`Wi-Fi (${draft.addisSpecs.wifiMbps} Mbps)`);
+  }
+  if (draft.addisSpecs.workDesk) amenities.add('Dedicated workspace');
+  if (draft.addisSpecs.blackoutCurtains) amenities.add('Blackout curtains');
+  if (draft.addisSpecs.elevatorFloor.trim()) {
+    amenities.add(`Elevator access (floor ${draft.addisSpecs.elevatorFloor.trim()})`);
+  }
+  const uploadedPaths: string[] = [];
+
+  try {
+    const imageUrls: string[] = [];
+    for (const [index, photo] of photos.entries()) {
+      const uri = await getHostPhotoUri(photo);
+      const response = await fetch(uri);
+      if (!response.ok && response.status !== 0) {
+        throw new Error(`Could not read listing photo ${index + 1}.`);
+      }
+      const file = await response.arrayBuffer();
+      if (file.byteLength === 0) {
+        throw new Error(`Listing photo ${index + 1} is empty.`);
+      }
+
+      const extension = getImageFileExtension(uri);
+      const path = `${userData.user.id}/${Date.now()}-${index}-${Math.random()
+        .toString(36)
+        .slice(2, 10)}.${extension}`;
+      const { data, error } = await supabase.storage
+        .from('listing-photos')
+        .upload(path, file, {
+          cacheControl: '3600',
+          contentType: getImageContentType(extension),
+          upsert: false,
+        });
+      if (error) throw error;
+
+      uploadedPaths.push(data.path);
+      imageUrls.push(
+        supabase.storage.from('listing-photos').getPublicUrl(data.path).data.publicUrl,
+      );
+    }
+
+    const { data, error } = await supabase
+      .from('listings')
+      .insert({
+        owner_id: userData.user.id,
+        status: 'active',
+        title,
+        description,
+        neighborhood,
+        address: address || 'Addis Ababa, Ethiopia',
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        property_type: draft.spaceType,
+        bedrooms: draft.bedrooms,
+        beds: draft.beds,
+        bathrooms: draft.bathrooms,
+        max_guests: draft.guests,
+        amenities: [...amenities],
+        nightly_rate: draft.nightlyRate,
+        weekend_rate: weekendRate,
+        currency: 'USD',
+        images: imageUrls,
+      })
+      .select('id')
+      .single();
+
+    if (error) throw error;
+    return { id: data.id, images: imageUrls, title, description };
+  } catch (error) {
+    if (uploadedPaths.length > 0) {
+      const { error: cleanupError } = await supabase.storage
+        .from('listing-photos')
+        .remove(uploadedPaths);
+      if (cleanupError) {
+        console.error('Could not remove listing photos after publish failed.', cleanupError);
+      }
+    }
+    throw error;
+  }
 }
 
 export const DEFAULT_DRAFT_LISTING: HostListing = {
@@ -325,6 +503,9 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
     photoUris: Array.isArray(raw.photoUris)
       ? raw.photoUris.filter((uri): uri is string => typeof uri === 'string')
       : [],
+    photoOrder: Array.isArray(raw.photoOrder)
+      ? raw.photoOrder.filter((id): id is string => typeof id === 'string')
+      : [],
     coverPhotoUri: typeof raw.coverPhotoUri === 'string' ? raw.coverPhotoUri : undefined,
     availabilityStatus,
     availableFrom,
@@ -413,7 +594,7 @@ interface HostContextValue {
   updateDraft: (patch: Partial<HostListing>) => void;
   resetDraft: () => void;
   loadListingIntoDraft: (listing: HostListing) => void;
-  publishDraft: () => HostListing;
+  publishDraft: () => Promise<HostListing>;
   updateListing: (id: string, patch: Partial<HostListing>) => void;
   deleteListing: (id: string) => void;
   getListingById: (id: string) => HostListing | undefined;
@@ -471,17 +652,20 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     setDraft(normalizeHostListing(listing));
   }, []);
 
-  const publishDraft = useCallback(() => {
+  const publishDraft = useCallback(async () => {
+    const photos = resolveHostListingPhotos(draft);
+    const published = await publishListingToSupabase(draft, photos);
     const newListing: HostListing = {
       ...draft,
-      id: `host-${Date.now()}`,
+      id: published.id,
       status: 'published',
       createdAtLabel: 'Today',
-      title: draft.title.trim() || `Furnished ${draft.spaceType.toLowerCase()} in ${draft.address.city || 'Addis Ababa'}`,
-      description:
-        draft.description.trim() ||
-        'A calm, well-equipped stay in Addis Ababa ready to welcome guests.',
-      photoKeys: draft.photoKeys.length >= 5 ? draft.photoKeys : ['bole', 'bedroom1', 'kitchen1', 'bath1', 'balcony1'],
+      title: published.title,
+      description: published.description,
+      photoKeys: [],
+      photoUris: published.images,
+      photoOrder: published.images.map((uri) => `upload:${uri}`),
+      coverPhotoUri: published.images[0],
     };
     setListings((prev) => [newListing, ...prev]);
     setDraft(DEFAULT_DRAFT_LISTING);

@@ -1,61 +1,44 @@
 import { type Href, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseCircleIcon } from '@/components/DetailIcons';
 import { SettingsHeader } from '@/components/SettingsHeader';
-import { FullScreenDialog, SpringBottomSheet } from '@/components/SpringBottomSheet';
+import { FullScreenDialog } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
-import { hapticLight, hapticSelection } from '@/utils/haptics';
+import { hapticSelection } from '@/utils/haptics';
 
 export default function SecurityScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { language, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
-  const { profile, updateProfile } = useUser();
+  const { profile, clearProfile } = useUser();
+  const { deleteAccount } = useAuth();
   const copy = SETTINGS_COPY[language].security;
-  const personalCopy = SETTINGS_COPY[language].personalInfo;
+  const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-
-  const handleChangePassword = () => {
-    setPasswordError(null);
-    if (newPassword.length < 6) {
-      setPasswordError(copy.passwordTooShort);
-      return;
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      await deleteAccount();
+      clearProfile();
+      setConfirmDeleteVisible(false);
+      router.replace('/auth' as Href);
+    } catch (error) {
+      console.error('Could not delete the account.', error);
+      setDeleteError(true);
+    } finally {
+      setDeleting(false);
     }
-    if (newPassword !== confirmPassword) {
-      setPasswordError(copy.passwordMismatch);
-      return;
-    }
-    hapticLight();
-    updateProfile({ passwordLastChangedDays: 0 });
-    setNewPassword('');
-    setConfirmPassword('');
-    setShowPasswordModal(false);
-  };
-
-  const handleConfirmDeactivate = () => {
-    hapticLight();
-    updateProfile({ isSignedIn: false });
-    setShowDeactivateModal(false);
-    router.replace('/auth' as Href);
   };
 
   return (
@@ -77,29 +60,19 @@ export default function SecurityScreen() {
           </Text>
 
           <View style={styles.card}>
-            <Pressable
-              onPress={() => {
-                hapticSelection();
-                setPasswordError(null);
-                setShowPasswordModal(true);
-              }}
-              style={({ pressed }) => [
-                styles.rowItem,
-                { flexDirection: rowDirection },
-                pressed && styles.pressed,
-              ]}>
+            <View style={[styles.rowItem, { flexDirection: rowDirection }]}>
               <View style={[styles.rowCopy, { alignItems: alignStart }]}>
                 <Text style={[styles.rowTitle, { textAlign, writingDirection }]}>
-                  {copy.passwordTitle}
+                  {copy.loginMethodTitle}
                 </Text>
                 <Text style={[styles.rowDesc, { textAlign, writingDirection }]}>
-                  {copy.passwordLastChanged(profile.passwordLastChangedDays)}
+                  {copy.loginMethodDescription}
+                </Text>
+                <Text style={[styles.rowDesc, styles.emailValue]}>
+                  {profile.email}
                 </Text>
               </View>
-              <Text style={[styles.underlineAction, { writingDirection }]}>
-                {copy.change}
-              </Text>
-            </Pressable>
+            </View>
           </View>
         </View>
 
@@ -115,7 +88,8 @@ export default function SecurityScreen() {
             <Pressable
               onPress={() => {
                 hapticSelection();
-                setShowDeactivateModal(true);
+                setDeleteError(false);
+                setConfirmDeleteVisible(true);
               }}
               style={({ pressed }) => [
                 styles.rowItem,
@@ -124,98 +98,73 @@ export default function SecurityScreen() {
               ]}>
               <View style={[styles.rowCopy, { alignItems: alignStart }]}>
                 <Text style={[styles.rowTitle, { textAlign, writingDirection }]}>
-                  {copy.deactivateTitle}
+                  {copy.accountDeletionTitle}
                 </Text>
                 <Text style={[styles.rowDesc, { textAlign, writingDirection }]}>
-                  {copy.deactivateDesc}
+                  {copy.accountDeletionDesc}
                 </Text>
               </View>
-              <Text style={[styles.underlineAction, { writingDirection }]}>
-                {copy.deactivateAction}
+              <Text style={[styles.deleteAction, { writingDirection }]}>
+                {copy.accountDeletionAction}
               </Text>
             </Pressable>
           </View>
         </View>
       </ScrollView>
 
-      {/* Change Password Modal (`1164:12640`) */}
-      <SpringBottomSheet
-        visible={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-        avoidKeyboard
-        sheetStyle={styles.sheet}>
-        <View style={[styles.sheetTop, { flexDirection: rowDirection }]}>
-          <View style={{ width: 40 }} />
-          <Pressable onPress={() => setShowPasswordModal(false)}>
-            <CloseCircleIcon size={40} />
-          </Pressable>
-        </View>
-
-        <View style={styles.fieldsStack}>
-          <View style={[styles.fieldGroup, { alignItems: alignStart }]}>
-            <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-              {copy.newPasswordLabel}
-            </Text>
-            <TextInput
-              secureTextEntry
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder={copy.passwordPlaceholder}
-              placeholderTextColor={Palette.textSecondary}
-              style={[styles.passwordInput, { textAlign }]}
-            />
-          </View>
-
-          <View style={[styles.fieldGroup, { alignItems: alignStart }]}>
-            <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-              {copy.confirmPasswordLabel}
-            </Text>
-            <TextInput
-              secureTextEntry
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder={copy.passwordPlaceholder}
-              placeholderTextColor={Palette.textSecondary}
-              style={[styles.passwordInput, { textAlign }]}
-            />
-          </View>
-
-          {passwordError && (
-            <Text style={[styles.errorText, { textAlign, writingDirection }]}>
-              {passwordError}
-            </Text>
-          )}
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleChangePassword}
-          style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
-          <Text style={[styles.primaryBtnText, { writingDirection }]}>
-            {copy.changePasswordBtn}
-          </Text>
-        </Pressable>
-      </SpringBottomSheet>
-
-      {/* Deactivate Confirmation Modal */}
       <FullScreenDialog
-        visible={showDeactivateModal}
-        onClose={() => setShowDeactivateModal(false)}>
-        <View style={[styles.confirmInner, { alignItems: alignStart }]}>
-          <Text style={[styles.confirmTitle, { textAlign, writingDirection }]}>
-            {copy.deactivateConfirmTitle}
-          </Text>
-          <Text style={[styles.confirmBody, { textAlign, writingDirection }]}>
-            {copy.deactivateConfirmBody}
-          </Text>
-          <View style={[styles.confirmBtnsRow, { flexDirection: rowDirection }]}>
+        visible={confirmDeleteVisible}
+        onClose={() => {
+          if (!deleting) setConfirmDeleteVisible(false);
+        }}>
+        <View style={styles.deleteDialog}>
+          <View style={[styles.deleteDialogHeader, { flexDirection: rowDirection }]}>
+            <Text style={[styles.deleteDialogTitle, { writingDirection }]}>
+              {copy.accountDeletionConfirmTitle}
+            </Text>
             <Pressable
-              onPress={() => setShowDeactivateModal(false)}
-              style={styles.cancelBtn}>
-              <Text style={styles.cancelBtnText}>{personalCopy.cancel}</Text>
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'إغلاق' : 'Close'}
+              disabled={deleting}
+              onPress={() => setConfirmDeleteVisible(false)}>
+              <CloseCircleIcon size={36} />
             </Pressable>
-            <Pressable onPress={handleConfirmDeactivate} style={styles.dangerBtn}>
-              <Text style={styles.dangerBtnText}>{copy.deactivateAction}</Text>
+          </View>
+          <Text style={[styles.deleteDialogBody, { textAlign, writingDirection }]}>
+            {copy.accountDeletionConfirmBody}
+          </Text>
+          {deleteError ? (
+            <Text style={[styles.deleteError, { textAlign, writingDirection }]}>
+              {copy.accountDeletionError}
+            </Text>
+          ) : null}
+          <View style={[styles.deleteActions, { flexDirection: rowDirection }]}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={deleting}
+              onPress={() => setConfirmDeleteVisible(false)}
+              style={({ pressed }) => [
+                styles.cancelButton,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={[styles.cancelButtonText, { writingDirection }]}>
+                {copy.accountDeletionCancel}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={deleting}
+              onPress={() => void handleDeleteAccount()}
+              style={({ pressed }) => [
+                styles.deleteButton,
+                pressed && styles.pressed,
+                deleting && styles.disabled,
+              ]}>
+              <Text style={[styles.deleteButtonText, { writingDirection }]}>
+                {deleting
+                  ? copy.accountDeletionLoading
+                  : copy.accountDeletionConfirmAction}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -282,117 +231,85 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: Palette.textSecondary,
   },
-  underlineAction: {
+  emailValue: {
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  deleteAction: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
     lineHeight: 21,
-    color: Palette.textSecondary,
+    color: '#B42318',
     textDecorationLine: 'underline',
   },
   divider: {
     height: 1,
     backgroundColor: Palette.border,
   },
-  sheet: {
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
-    paddingTop: Spacing.base,
-    gap: 24,
+  pressed: {
+    opacity: 0.85,
   },
-  sheetTop: {
+  deleteDialog: {
+    width: '100%',
+    gap: 18,
+  },
+  deleteDialogHeader: {
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
-  fieldsStack: {
-    gap: 14,
-  },
-  fieldGroup: {
-    gap: 7,
-  },
-  fieldLabel: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 16,
-    lineHeight: 22,
-    color: Palette.textPrimary,
-  },
-  passwordInput: {
-    width: '100%',
-    height: 58,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    backgroundColor: Palette.surface,
-    paddingHorizontal: 15,
-    fontFamily: FontFamilies.regular,
-    fontSize: 14,
-    color: Palette.textPrimary,
-    ...Shadows.card,
-  },
-  errorText: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 12,
-    color: '#DC2626',
-  },
-  primaryBtn: {
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: Palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: Palette.textInverse,
-  },
-  confirmInner: {
-    width: '100%',
-    gap: 14,
-  },
-  confirmTitle: {
+  deleteDialogTitle: {
+    flex: 1,
     fontFamily: FontFamilies.semiBold,
     fontSize: 18,
+    lineHeight: 26,
     color: Palette.textPrimary,
   },
-  confirmBody: {
+  deleteDialogBody: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Palette.textSecondary,
+  },
+  deleteError: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
     lineHeight: 20,
-    color: Palette.textSecondary,
+    color: '#B42318',
   },
-  confirmBtnsRow: {
-    width: '100%',
-    gap: 10,
-    marginTop: 4,
+  deleteActions: {
+    gap: 12,
   },
-  cancelBtn: {
+  cancelButton: {
     flex: 1,
-    height: 44,
+    minHeight: 48,
     borderRadius: 12,
     backgroundColor: Palette.surfaceSubtle,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 10,
   },
-  cancelBtnText: {
+  cancelButtonText: {
     fontFamily: FontFamilies.medium,
-    fontSize: 13,
+    fontSize: 14,
     color: Palette.textPrimary,
   },
-  dangerBtn: {
+  deleteButton: {
     flex: 1,
-    height: 44,
+    minHeight: 48,
     borderRadius: 12,
-    backgroundColor: '#DC2626',
+    backgroundColor: '#B42318',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 10,
   },
-  dangerBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 13,
+  deleteButtonText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
     color: Palette.textInverse,
+    textAlign: 'center',
   },
-  pressed: {
-    opacity: 0.85,
+  disabled: {
+    opacity: 0.6,
   },
 });
