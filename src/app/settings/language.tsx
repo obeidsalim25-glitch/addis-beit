@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   langCardSelected: {
-    backgroundColor: 'rgba(0, 84, 48, 0.08)',
+    backgroundColor: 'rgba(11, 79, 50, 0.08)',
     borderColor: Palette.primary,
   },
   langLeft: {

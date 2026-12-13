@@ -115,7 +115,7 @@ export default function ApartmentDetailScreen() {
     useLanguage();
   const { profile } = useUser();
   const { showAuthGate } = useAuthGate();
-  const { isSaved, toggleSaved } = useSaved();
+  const { isSaved, isSaving, toggleSaved } = useSaved();
 
   const {
     apartment: loadedApartment,
@@ -126,6 +126,9 @@ export default function ApartmentDetailScreen() {
   const listingCopy = SETTINGS_COPY[language].listings;
   const apartment = loadedApartment ?? getApartmentById(undefined);
   const saved = isSaved(apartment.id);
+  const canSave = Boolean(apartment.ownerId);
+  const saving = isSaving(apartment.id);
+  const [savedActionError, setSavedActionError] = useState(false);
 
   const heroGalleryKey = `${apartment.id}-${apartment.heroGallery.length}-${isRTL ? 'rtl' : 'ltr'}`;
   const [heroGalleryState, setHeroGalleryState] = useState(() => ({
@@ -576,8 +579,26 @@ export default function ApartmentDetailScreen() {
             </Pressable>
 
             <AnimatedHeartButton
-              accessibilityLabel="Favorite"
-              onToggle={() => toggleSaved(apartment.id)}
+              accessibilityLabel={
+                canSave
+                  ? saved
+                    ? language === 'ar'
+                      ? 'إزالة من المحفوظات'
+                      : 'Remove from saved'
+                    : language === 'ar'
+                      ? 'حفظ الشقة'
+                      : 'Save apartment'
+                  : t.savedScreen.unavailable
+              }
+              disabled={!canSave || saving}
+              onToggle={() => {
+                if (!canSave || saving) return;
+                setSavedActionError(false);
+                void toggleSaved(apartment.id).catch((error: unknown) => {
+                  console.error('Unable to update saved listing.', error);
+                  setSavedActionError(true);
+                });
+              }}
               style={styles.circleNavBtn}>
               <HeartOutlineIcon size={22} filled={saved} color={Palette.textPrimary} />
             </AnimatedHeartButton>
@@ -619,6 +640,11 @@ export default function ApartmentDetailScreen() {
 
         {/* White Details Sheet */}
         <View style={styles.sheetBody}>
+          {savedActionError ? (
+            <Text style={[styles.savedActionError, { textAlign, writingDirection }]}>
+              {t.savedScreen.saveError}
+            </Text>
+          ) : null}
           {/* 02 · Property Title & Specs */}
           <View style={[styles.titleSpecsSection, { alignItems: alignStart }]}>
             <Text style={[styles.neighborhoodLabel, { textAlign, writingDirection }]}>
@@ -1052,6 +1078,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
+  },
+  savedActionError: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#A12A2A',
+    paddingBottom: Spacing.md,
   },
   heroContainer: {
     position: 'relative',

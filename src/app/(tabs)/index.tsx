@@ -961,7 +961,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.xs,
-    ...Shadows.card,
   },
   searchBarFiltered: {
     borderColor: Palette.primary,
@@ -984,13 +983,10 @@ const styles = StyleSheet.create({
   },
   quickChipsList: {
     overflow: 'visible',
-    marginTop: -8,
-    marginBottom: -14,
   },
   quickChipsContent: {
     paddingHorizontal: Spacing.base,
-    paddingTop: 8,
-    paddingBottom: 14,
+    paddingVertical: Spacing.one,
     gap: Spacing.two,
   },
   quickChip: {
@@ -1000,10 +996,9 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    minHeight: 40,
+    minHeight: 44,
     alignSelf: 'flex-start',
     flexShrink: 0,
-    ...Shadows.card,
   },
   quickChipSelected: {
     backgroundColor: Palette.surface,
@@ -1077,8 +1072,6 @@ const styles = StyleSheet.create({
   },
   carouselList: {
     overflow: 'visible',
-    marginTop: -8,
-    marginBottom: -14,
   },
   sectionHeaderRow: {
     paddingHorizontal: Spacing.base,

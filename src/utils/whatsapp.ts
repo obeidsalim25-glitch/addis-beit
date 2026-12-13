@@ -11,7 +11,7 @@ export interface WhatsAppBookingPayload {
   guestsCount: number;
   totalUsd: number;
   depositUsd: number;
-  bookingReference: string;
+  bookingReference?: string;
   language: 'en' | 'ar';
 }
 
@@ -46,7 +46,6 @@ export function buildWhatsAppBookingUrl(payload: WhatsAppBookingPayload): string
           `عدد الضيوف: ${guestsCount}`,
           `الإجمالي: $${totalUsd}`,
           `العربون (30%): $${depositUsd}`,
-          `رقم المرجع: ${bookingReference}`,
         ]
       : [
           'Hello Addis Beit, I would like to confirm my booking:',
@@ -57,8 +56,15 @@ export function buildWhatsAppBookingUrl(payload: WhatsAppBookingPayload): string
           `Guests: ${guestsCount}`,
           `Total: $${totalUsd}`,
           `30% Deposit: $${depositUsd}`,
-          `Booking Reference: ${bookingReference}`,
         ];
+
+  if (bookingReference) {
+    lines.push(
+      language === 'ar'
+        ? `رقم المرجع: ${bookingReference}`
+        : `Booking Reference: ${bookingReference}`,
+    );
+  }
 
   return buildWhatsAppContactUrl(lines.join('\n'));
 }

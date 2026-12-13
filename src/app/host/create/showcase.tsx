@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Platform,
   ScrollView,
@@ -24,24 +24,17 @@ import Animated, {
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
-import { CloseCircleIcon } from '@/components/DetailIcons';
 import {
   HostAmenityIcon,
   HostCheckbox,
   HostHeader,
   HostStepFooter,
 } from '@/components/host/HostChrome';
-import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import {
   AMENITY_SECTIONS,
-  HOST_PHOTO_CATALOG,
-  HOST_PHOTO_ROOM_TAGS,
   type HostListingPhoto,
-  type HostPhotoKey,
-  type HostPhotoRoomTag,
   resolveHostListingPhotos,
-  resolveHostPhotoSource,
   useHost,
 } from '@/context/HostContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -49,39 +42,28 @@ import { hapticLight } from '@/utils/haptics';
 
 const SPACE_HERO = require('../../../../assets/images/apartments/kazanchis.png');
 
-const ROOM_TAG_AR: Record<HostPhotoRoomTag, string> = {
-  'Living room': 'غرفة المعيشة',
-  Bedroom: 'غرفة النوم',
-  Kitchen: 'المطبخ',
-  Bathroom: 'الحمام',
-  Balcony: 'الشرفة',
-  Building: 'المبنى',
-};
-
 function DraggablePhotoCard({
   photo,
   index,
   total,
-  roomTagLabel,
+  photoLabel,
   coverLabel,
   isRTL,
   rowDirection,
   onPromoteCover,
   onRemove,
-  onCycleTag,
   onMove,
   removeLabel,
 }: {
-  photo: HostListingPhoto;
+  photo: Extract<HostListingPhoto, { kind: 'upload' }>;
   index: number;
   total: number;
-  roomTagLabel: string;
+  photoLabel: string;
   coverLabel: string;
   isRTL: boolean;
   rowDirection: ViewStyle['flexDirection'];
-  onPromoteCover: (photo: HostListingPhoto) => void;
+  onPromoteCover: (photo: Extract<HostListingPhoto, { kind: 'upload' }>) => void;
   onRemove: (id: string) => void;
-  onCycleTag: (key: HostPhotoKey) => void;
   onMove: (idx: number, delta: number) => void;
   removeLabel: string;
 }) {
@@ -181,21 +163,9 @@ function DraggablePhotoCard({
         </View>
 
         <View style={[styles.photoMetaBar, { flexDirection: rowDirection }]}>
-          {photo.kind === 'catalog' ? (
-            <PressableScale
-              onPress={() => onCycleTag(photo.key)}
-              style={styles.roomTagPill}>
-              <Text style={styles.roomTagText}>
-                {roomTagLabel}
-              </Text>
-            </PressableScale>
-          ) : (
-            <View style={styles.roomTagPill}>
-              <Text style={styles.roomTagText}>
-                Your photo
-              </Text>
-            </View>
-          )}
+          <View style={styles.roomTagPill}>
+            <Text style={styles.roomTagText}>{photoLabel}</Text>
+          </View>
 
           <View style={styles.dragGripBadge}>
             <Text style={styles.dragGripText}>⋮⋮</Text>
@@ -288,20 +258,10 @@ export default function HostCreateShowcaseScreen() {
   const parsedStep = step ? parseInt(step, 10) : 0;
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 5 ? parsedStep : 0;
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Intro, 1: Comforts, 2: Photos, 3: Name, 4: Personality, 5: Story
-  const [photoSheetVisible, setPhotoSheetVisible] = useState(false);
   const [busyAction, setBusyAction] = useState<'gallery' | 'camera' | null>(null);
   const [pickerError, setPickerError] = useState('');
   const selectedPhotos = resolveHostListingPhotos(draft);
   const remainingPhotoCount = Math.max(0, 12 - selectedPhotos.length);
-
-  useEffect(() => {
-    if (step !== undefined) {
-      const next = parseInt(step, 10);
-      if (!isNaN(next) && next >= 0 && next <= 5) {
-        setStepIndex(next);
-      }
-    }
-  }, [step]);
 
   const handleBack = () => {
     hapticLight();
@@ -345,32 +305,11 @@ export default function HostCreateShowcaseScreen() {
     });
   };
 
-  const togglePhoto = (key: HostPhotoKey) => {
-    hapticLight();
-    const photos = resolveHostListingPhotos(draft);
-    const exists = photos.some((photo) => photo.id === `catalog:${key}`);
-    if (!exists && photos.length >= 12) return;
-    const nextPhotos = exists
-      ? photos.filter((photo) => photo.id !== `catalog:${key}`)
-      : [
-          ...photos,
-          {
-            id: `catalog:${key}`,
-            kind: 'catalog' as const,
-            key,
-            source: resolveHostPhotoSource(key),
-          },
-        ];
-    updatePhotoOrder(nextPhotos);
-    setPickerError('');
-  };
-
   const updatePhotoOrder = (photos: HostListingPhoto[]) => {
     updateDraft({
-      photoKeys: photos.flatMap((photo) => (photo.kind === 'catalog' ? [photo.key] : [])),
-      photoUris: photos.flatMap((photo) => (photo.kind === 'upload' ? [photo.uri] : [])),
+      photoUris: photos.map((photo) => photo.uri),
       photoOrder: photos.map((photo) => photo.id),
-      coverPhotoUri: photos[0]?.kind === 'upload' ? photos[0].uri : undefined,
+      coverPhotoUri: photos[0]?.uri,
     });
   };
 
@@ -458,7 +397,9 @@ export default function HostCreateShowcaseScreen() {
     }
   };
 
-  const promotePhotoToCover = (photo: HostListingPhoto) => {
+  const promotePhotoToCover = (
+    photo: Extract<HostListingPhoto, { kind: 'upload' }>,
+  ) => {
     hapticLight();
     const nextPhotos = selectedPhotos.filter((item) => item.id !== photo.id);
     nextPhotos.unshift(photo);
@@ -481,20 +422,6 @@ export default function HostCreateShowcaseScreen() {
     updatePhotoOrder(next);
   };
 
-  const cyclePhotoTag = (key: HostPhotoKey) => {
-    hapticLight();
-    const current = draft.photoTags?.[key] ?? 'Living room';
-    const idx = HOST_PHOTO_ROOM_TAGS.indexOf(current);
-    const nextTag: HostPhotoRoomTag =
-      HOST_PHOTO_ROOM_TAGS[(idx + 1) % HOST_PHOTO_ROOM_TAGS.length];
-    updateDraft({
-      photoTags: {
-        ...(draft.photoTags ?? {}),
-        [key]: nextTag,
-      },
-    });
-  };
-
   const applyNeighborhoodHook = (hood: string) => {
     hapticLight();
     const trimmed = draft.title.trim();
@@ -510,16 +437,16 @@ export default function HostCreateShowcaseScreen() {
   };
 
   const stepLabels = [
-    isAr ? '06 / 12 · التفاصيل' : '06 / 12 · The details',
-    isAr ? '07 / 12 · وسائل الراحة' : '07 / 12 · Comforts',
-    isAr ? '08 / 12 · الصور' : '08 / 12 · Photos',
-    isAr ? '09 / 12 · الاسم' : '09 / 12 · The name',
-    isAr ? '10 / 12 · الطابع' : '10 / 12 · Personality',
-    isAr ? '11 / 12 · قصتك' : '11 / 12 · Your story',
+    isAr ? '07 / 15 · التفاصيل' : '07 / 15 · Details',
+    isAr ? '08 / 15 · وسائل الراحة' : '08 / 15 · Comforts',
+    isAr ? '09 / 15 · الصور' : '09 / 15 · Photos',
+    isAr ? '10 / 15 · الاسم' : '10 / 15 · The name',
+    isAr ? '11 / 15 · الطابع' : '11 / 15 · Personality',
+    isAr ? '12 / 15 · قصتك' : '12 / 15 · Your story',
   ];
 
   const isContinueDisabled =
-    (stepIndex === 2 && draft.photoKeys.length < 5) ||
+    (stepIndex === 2 && (draft.photoUris?.length ?? 0) < 5) ||
     (stepIndex === 3 && draft.title.trim().length === 0) ||
     (stepIndex === 5 && draft.description.trim().length === 0);
 
@@ -541,7 +468,7 @@ export default function HostCreateShowcaseScreen() {
           contentContainerStyle={styles.introBody}
           showsVerticalScrollIndicator={false}>
           <Text style={[styles.eyebrow, { textAlign, writingDirection }]}>
-            {isAr ? '02 — التفاصيل' : '02 — THE DETAILS'}
+            {isAr ? '02 · التفاصيل' : '02 · The details'}
           </Text>
           <Text style={[styles.heroTitle, { textAlign, writingDirection }]}>
             {isAr ? 'أظهر جمال مساحتك' : 'Let your space shine'}
@@ -748,17 +675,6 @@ export default function HostCreateShowcaseScreen() {
                 {pickerError}
               </Text>
             ) : null}
-            <PressableScale
-              onPress={() => {
-                hapticLight();
-                setPhotoSheetVisible(true);
-              }}
-              style={styles.samplePhotosButton}>
-              <Text style={styles.samplePhotosText}>
-                {isAr ? 'تصفح الصور النموذجية' : 'Browse sample photos'}
-              </Text>
-            </PressableScale>
-
             <View style={[styles.selectedHeader, { flexDirection: rowDirection }]}>
               <Text style={[styles.groupHeading, { writingDirection }]}>
                 {isAr
@@ -780,23 +696,18 @@ export default function HostCreateShowcaseScreen() {
 
             <View style={[styles.photoGrid, { flexDirection: rowDirection }]}>
               {selectedPhotos.map((photo, idx) => {
-                const roomTag = photo.kind === 'catalog'
-                  ? draft.photoTags?.[photo.key] ?? 'Living room'
-                  : 'Living room';
-                const roomTagLabel = isAr ? ROOM_TAG_AR[roomTag] : roomTag;
                 return (
                   <View key={photo.id} style={styles.photoGridCol}>
                     <DraggablePhotoCard
                       photo={photo}
                       index={idx}
                       total={selectedPhotos.length}
-                      roomTagLabel={roomTagLabel}
+                      photoLabel={isAr ? 'صورتك' : 'Your photo'}
                       coverLabel={isAr ? 'الغلاف' : 'Cover'}
                       isRTL={isRTL}
                       rowDirection={rowDirection}
                       onPromoteCover={promotePhotoToCover}
                       onRemove={removePhoto}
-                      onCycleTag={cyclePhotoTag}
                       onMove={movePhoto}
                       removeLabel={isAr ? 'حذف الصورة' : 'Remove photo'}
                     />
@@ -859,14 +770,19 @@ export default function HostCreateShowcaseScreen() {
             <View style={styles.previewSection}>
               <Text style={styles.groupHeading}>Live guest search preview</Text>
               <View style={styles.previewCard}>
-                <Image
-                  source={
-                    selectedPhotos[0]?.source ??
-                    resolveHostPhotoSource(draft.photoKeys[0] ?? 'bole')
-                  }
-                  style={styles.previewImg}
-                  contentFit="cover"
-                />
+                {selectedPhotos[0] ? (
+                  <Image
+                    source={selectedPhotos[0].source}
+                    style={styles.previewImg}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <View style={[styles.previewImg, styles.previewImgEmpty]}>
+                    <Text style={styles.previewImgEmptyText}>
+                      {isAr ? 'ستظهر صورك هنا' : 'Your uploaded photos will appear here'}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.previewBody}>
                   <Text style={styles.previewLocation}>
                     {draft.address.street || 'Bole'} · {draft.address.city || 'Addis Ababa'}
@@ -956,66 +872,6 @@ export default function HostCreateShowcaseScreen() {
         onContinue={handleContinue}
       />
 
-      <SpringBottomSheet
-        visible={photoSheetVisible}
-        onClose={() => setPhotoSheetVisible(false)}>
-        <View style={styles.sheetWrap}>
-          <View style={styles.sheetTopClose}>
-            <PressableScale onPress={() => setPhotoSheetVisible(false)}>
-              <CloseCircleIcon size={40} />
-            </PressableScale>
-          </View>
-          <Text style={styles.title}>Photo Story</Text>
-          <Text style={styles.subtitle}>
-            Choose at least 5 photos ({selectedPhotos.length} of 12 selected). Tap a room tag to label.
-          </Text>
-          <Text style={styles.walkthroughText}>
-            Suggested order: Cover → Living → Kitchen → Bedroom → Bath
-          </Text>
-
-          <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
-            <View style={styles.catalogGrid}>
-              {HOST_PHOTO_CATALOG.map((item) => {
-                const selected = draft.photoKeys.includes(item.key);
-                const atPhotoLimit = selectedPhotos.length >= 12;
-                const roomTag = draft.photoTags?.[item.key] ?? 'Living room';
-                return (
-                  <View key={item.key} style={styles.gridCol}>
-                    <View
-                      style={[styles.catalogTile, selected && styles.catalogTileSelected]}>
-                      <PressableScale onPress={() => togglePhoto(item.key)}>
-                        <Image source={item.source} style={styles.catalogImg} contentFit="cover" />
-                      </PressableScale>
-                      <View style={styles.catalogCaption}>
-                        <PressableScale
-                          onPress={() => cyclePhotoTag(item.key)}
-                          style={styles.catalogTagTap}>
-                          <Text style={styles.catalogLabel}>
-                            {selected ? roomTag : item.label}
-                          </Text>
-                        </PressableScale>
-                        <PressableScale
-                          disabled={!selected && atPhotoLimit}
-                          onPress={() => togglePhoto(item.key)}>
-                          <Text style={[styles.catalogCheck, !selected && atPhotoLimit && styles.catalogCheckDisabled]}>
-                            {selected ? 'Added' : atPhotoLimit ? 'Limit reached' : 'Add'}
-                          </Text>
-                        </PressableScale>
-                      </View>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </ScrollView>
-
-          <PressableScale
-            onPress={() => setPhotoSheetVisible(false)}
-            style={styles.sheetDoneBtn}>
-            <Text style={styles.sheetDoneText}>Done ({selectedPhotos.length} photos)</Text>
-          </PressableScale>
-        </View>
-      </SpringBottomSheet>
     </View>
   );
 }
@@ -1458,6 +1314,19 @@ const styles = StyleSheet.create({
   previewImg: {
     width: 104,
     height: 92,
+  },
+  previewImgEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  previewImgEmptyText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+    color: Palette.textSecondary,
   },
   previewBody: {
     flex: 1,

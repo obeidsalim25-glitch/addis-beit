@@ -78,7 +78,43 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['listings']['Insert']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'listings_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      saved_listings: {
+        Row: {
+          user_id: string;
+          listing_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          listing_id: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'saved_listings_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'listings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'saved_listings_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       bookings: {
         Row: {
@@ -89,6 +125,9 @@ export interface Database {
           check_in: string;
           check_out: string;
           total_amount: number;
+          adults: number;
+          children: number;
+          infants: number;
           status: string;
           created_at: string;
           updated_at: string;
@@ -100,6 +139,9 @@ export interface Database {
           check_in: string;
           check_out: string;
           total_amount?: number;
+          adults?: number;
+          children?: number;
+          infants?: number;
         };
         Update: Partial<
           Pick<
@@ -107,7 +149,55 @@ export interface Database {
             'check_in' | 'check_out' | 'status'
           >
         >;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'bookings_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'listings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bookings_guest_id_fkey';
+            columns: ['guest_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bookings_host_id_fkey';
+            columns: ['host_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      listing_access_details: {
+        Row: {
+          listing_id: string;
+          check_in_instructions: string;
+          check_out_instructions: string;
+          updated_at: string;
+        };
+        Insert: {
+          listing_id: string;
+          check_in_instructions?: string;
+          check_out_instructions?: string;
+          updated_at?: string;
+        };
+        Update: Partial<
+          Database['public']['Tables']['listing_access_details']['Insert']
+        >;
+        Relationships: [
+          {
+            foreignKeyName: 'listing_access_details_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: true;
+            referencedRelation: 'listings';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       reviews: {
         Row: {
@@ -152,4 +242,5 @@ export interface Database {
 }
 
 export type ListingRow = Database['public']['Tables']['listings']['Row'];
+export type SavedListingRow = Database['public']['Tables']['saved_listings']['Row'];
 

@@ -17,11 +17,12 @@ import Animated, {
 } from 'react-native-reanimated';
 
 interface AnimatedHeartButtonProps {
-  onToggle: () => void;
+  onToggle: () => void | Promise<void>;
   accessibilityLabel: string;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   hitSlop?: number;
+  disabled?: boolean;
 }
 
 export function AnimatedHeartButton({
@@ -30,16 +31,18 @@ export function AnimatedHeartButton({
   children,
   style,
   hitSlop = 6,
+  disabled = false,
 }: AnimatedHeartButtonProps) {
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [{ scale: scale.get() }],
   }));
 
   const handlePress = (e: GestureResponderEvent) => {
+    if (disabled) return;
     e.stopPropagation();
-    scale.value = withSequence(
+    scale.set(withSequence(
       withTiming(1.12, {
         duration: 100,
         easing: Easing.out(Easing.quad),
@@ -50,7 +53,7 @@ export function AnimatedHeartButton({
         easing: Easing.out(Easing.quad),
         reduceMotion: ReduceMotion.System,
       }),
-    );
+    ));
     onToggle();
   };
 
@@ -59,9 +62,11 @@ export function AnimatedHeartButton({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         hitSlop={hitSlop}
         onPress={handlePress}
-        style={style}>
+        style={[style, disabled && { opacity: 0.55 }]}>
         {children}
       </Pressable>
     </Animated.View>
@@ -90,18 +95,18 @@ export function PressableScale({
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [{ scale: scale.get() }],
   }));
 
   return (
     <Animated.View style={[containerStyle, animatedStyle]}>
       <Pressable
         onPressIn={(e) => {
-          scale.value = withSpring(scaleTo, { damping: 20, stiffness: 300 });
+          scale.set(withSpring(scaleTo, { damping: 20, stiffness: 300 }));
           onPressIn?.(e);
         }}
         onPressOut={(e) => {
-          scale.value = withSpring(1, { damping: 18, stiffness: 260 });
+          scale.set(withSpring(1, { damping: 18, stiffness: 260 }));
           onPressOut?.(e);
         }}
         style={style}

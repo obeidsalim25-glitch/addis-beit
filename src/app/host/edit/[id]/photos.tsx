@@ -9,17 +9,16 @@ import { PressableScale } from '@/components/AnimatedPrimitives';
 import { HostHeader } from '@/components/host/HostChrome';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import {
-  HOST_PHOTO_CATALOG,
   type HostListingPhoto,
   resolveHostListingPhotos,
   useHost,
 } from '@/context/HostContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
 
 interface PhotoCardItem {
-  photo: HostListingPhoto;
+  photo: Extract<HostListingPhoto, { kind: 'upload' }>;
   label: string;
-  available: boolean;
 }
 
 function makeRows<T>(items: T[]): T[][] {
@@ -32,6 +31,8 @@ export default function EditListingPhotosScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { language, rowDirection, textAlign, writingDirection } = useLanguage();
+  const isAr = language === 'ar';
   const { getListingById, updateListing } = useHost();
   const listing = getListingById(id ?? '');
   const returnToListing = () => {
@@ -50,42 +51,33 @@ export default function EditListingPhotosScreen() {
       <View style={styles.root}>
         <HostHeader onBack={returnToListing} />
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>Listing not found</Text>
-          <Text style={styles.emptyText}>Go back and choose a listing to edit its photos.</Text>
+          <Text style={[styles.emptyTitle, { writingDirection }]}>
+            {isAr ? 'لم يتم العثور على الإعلان' : 'Listing not found'}
+          </Text>
+          <Text style={[styles.emptyText, { writingDirection }]}>
+            {isAr
+              ? 'ارجع واختر إعلاناً لتعديل صوره.'
+              : 'Go back and choose a listing to edit its photos.'}
+          </Text>
         </View>
       </View>
     );
   }
 
   const photos = resolveHostListingPhotos(listing);
-  const selectedKeys = new Set(listing.photoKeys);
   const selectedCards: PhotoCardItem[] = photos.map((photo) => ({
     photo,
-    label:
-      photo.kind === 'catalog'
-        ? HOST_PHOTO_CATALOG.find((item) => item.key === photo.key)?.label ?? 'Listing photo'
-        : 'Your photo',
-    available: false,
-  }));
-  const availableCards: PhotoCardItem[] = HOST_PHOTO_CATALOG.filter(
-    (item) => !selectedKeys.has(item.key)
-  ).map((item) => ({
-    photo: {
-      id: `catalog:${item.key}`,
-      kind: 'catalog',
-      key: item.key,
-      source: item.source,
-    },
-    label: item.label,
-    available: true,
+    label: isAr ? 'صورتك' : 'Your photo',
   }));
   const selectedRows = makeRows(selectedCards);
-  const availableRows = makeRows(availableCards);
 
   const addPhotoUris = (uris: string[]) => {
     const currentUris = listing.photoUris ?? [];
     const nextUris = [...currentUris, ...uris.filter((uri) => !currentUris.includes(uri))];
-    updateListing(listing.id, { photoUris: nextUris });
+    updateListing(listing.id, {
+      photoUris: nextUris,
+      photoOrder: nextUris.map((uri) => `upload:${uri}`),
+    });
   };
 
   const chooseFromGallery = async () => {
@@ -105,7 +97,9 @@ export default function EditListingPhotosScreen() {
         if (result.assets.length > 0) hapticSuccess();
       }
     } catch {
-      setPickerError('Couldn’t open your gallery. Please try again.');
+      setPickerError(
+        isAr ? 'تعذر فتح المعرض. حاول مرة أخرى.' : 'Couldn’t open your gallery. Please try again.',
+      );
     } finally {
       setBusyAction(null);
     }
@@ -118,7 +112,11 @@ export default function EditListingPhotosScreen() {
       if (Platform.OS !== 'web') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          setPickerError('Allow camera access in your device settings to take a photo.');
+          setPickerError(
+            isAr
+              ? 'اسمح بالوصول إلى الكاميرا من إعدادات جهازك لالتقاط صورة.'
+              : 'Allow camera access in your device settings to take a photo.',
+          );
           return;
         }
       }
@@ -133,31 +131,16 @@ export default function EditListingPhotosScreen() {
         hapticSuccess();
       }
     } catch {
-      setPickerError('Couldn’t open your camera. Please try again.');
+      setPickerError(
+        isAr ? 'تعذر فتح الكاميرا. حاول مرة أخرى.' : 'Couldn’t open your camera. Please try again.',
+      );
     } finally {
       setBusyAction(null);
     }
   };
 
-  const addCatalogPhoto = (key: Extract<HostListingPhoto, { kind: 'catalog' }>['key']) => {
+  const setCoverPhoto = (photo: Extract<HostListingPhoto, { kind: 'upload' }>) => {
     hapticLight();
-    updateListing(listing.id, { photoKeys: [...listing.photoKeys, key] });
-  };
-
-  const setCoverPhoto = (photo: HostListingPhoto) => {
-    hapticLight();
-    if (photo.kind === 'catalog') {
-      updateListing(listing.id, {
-        photoKeys: [photo.key, ...listing.photoKeys.filter((key) => key !== photo.key)],
-        photoOrder: [
-          photo.id,
-          ...(listing.photoOrder ?? []).filter((id) => id !== photo.id),
-        ],
-        coverPhotoUri: undefined,
-      });
-      return;
-    }
-
     updateListing(listing.id, { coverPhotoUri: photo.uri });
   };
 
@@ -167,20 +150,22 @@ export default function EditListingPhotosScreen() {
     const remaining = photos.filter((photo) => photo.id !== photoId);
     const nextCover = remaining[0];
     updateListing(listing.id, {
-      photoKeys: remaining.flatMap((photo) => (photo.kind === 'catalog' ? [photo.key] : [])),
-      photoUris: remaining.flatMap((photo) => (photo.kind === 'upload' ? [photo.uri] : [])),
-      coverPhotoUri: nextCover?.kind === 'upload' ? nextCover.uri : undefined,
+      photoUris: remaining.map((photo) => photo.uri),
+      photoOrder: remaining.map((photo) => photo.id),
+      coverPhotoUri: nextCover?.uri,
     });
     hapticLight();
   };
 
-  const renderPhotoGrid = (rows: PhotoCardItem[][], selected: boolean) => (
+  const renderPhotoGrid = (rows: PhotoCardItem[][]) => (
     <View style={styles.photoGrid}>
       {rows.map((row, rowIndex) => (
-        <View key={`row-${rowIndex}`} style={styles.photoRow}>
-          {row.map(({ photo, label, available }) => {
-            const isCover = selected && photos[0]?.id === photo.id;
-            const cannotRemoveLast = selected && photos.length <= 1;
+        <View
+          key={`row-${rowIndex}`}
+          style={[styles.photoRow, { flexDirection: rowDirection }]}>
+          {row.map(({ photo, label }) => {
+            const isCover = photos[0]?.id === photo.id;
+            const cannotRemoveLast = photos.length <= 1;
 
             return (
               <View key={photo.id} style={styles.photoCard}>
@@ -188,69 +173,71 @@ export default function EditListingPhotosScreen() {
                   <Image source={photo.source} style={styles.photoImage} contentFit="cover" />
                   {isCover ? (
                     <View style={styles.coverPill}>
-                      <Text style={styles.coverPillText}>Cover photo</Text>
+                      <Text style={[styles.coverPillText, { writingDirection }]}>
+                        {isAr ? 'صورة الغلاف' : 'Cover photo'}
+                      </Text>
                     </View>
                   ) : null}
                 </View>
-                <Text style={styles.photoName}>
+                <Text style={[styles.photoName, { writingDirection }]}>
                   {label}
                 </Text>
-                <View style={styles.photoActions}>
-                  {selected ? (
-                    <>
-                      <View style={styles.photoActionCell}>
-                        {isCover ? (
-                          <View style={[styles.selectedCoverAction, styles.photoActionButton]}>
-                            <Text style={styles.selectedCoverText}>Cover photo</Text>
-                          </View>
-                        ) : (
-                          <PressableScale
-                            accessibilityRole="button"
-                            accessibilityLabel={`Set ${label} as the cover photo`}
-                            onPress={() => setCoverPhoto(photo)}
-                            style={[styles.setCoverAction, styles.photoActionButton]}>
-                            <Text style={styles.setCoverText}>Set as cover</Text>
-                          </PressableScale>
-                        )}
-                      </View>
-                      <View style={styles.photoActionCell}>
-                        <PressableScale
-                          accessibilityRole="button"
-                          accessibilityLabel={
-                            cannotRemoveLast
-                              ? 'At least one photo must remain'
-                              : `Remove ${label} from your photo story`
-                          }
-                          disabled={cannotRemoveLast}
-                          onPress={() => removePhoto(photo.id)}
-                          style={[
-                            styles.removeAction,
-                            styles.photoActionButton,
-                            cannotRemoveLast && styles.removeActionDisabled,
-                          ]}>
-                          <Text
-                            style={[
-                              styles.removeText,
-                              cannotRemoveLast && styles.removeTextDisabled,
-                            ]}>
-                            {cannotRemoveLast ? 'Keep one photo' : 'Remove photo'}
-                          </Text>
-                        </PressableScale>
-                      </View>
-                    </>
-                  ) : (
-                    <View style={styles.photoActionCell}>
-                      <PressableScale
-                        accessibilityRole="button"
-                        accessibilityLabel={`Add ${label} to your photo story`}
-                        onPress={() =>
-                          available && photo.kind === 'catalog' && addCatalogPhoto(photo.key)
-                        }
-                        style={[styles.addPhotoAction, styles.photoActionButton]}>
-                        <Text style={styles.addPhotoText}>Add photo</Text>
-                      </PressableScale>
-                    </View>
-                  )}
+                <View style={[styles.photoActions, { flexDirection: rowDirection }]}>
+                  <View style={styles.photoActionCell}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isAr ? 'تعيين صورة الغلاف' : `Set ${label} as the cover photo`
+                      }
+                      disabled={isCover}
+                      onPress={() => setCoverPhoto(photo)}
+                      style={[styles.setCoverAction, styles.photoActionButton]}>
+                      <Text style={[styles.setCoverText, { writingDirection }]}>
+                        {isCover
+                          ? isAr
+                            ? 'صورة الغلاف'
+                            : 'Cover photo'
+                          : isAr
+                            ? 'تعيين كغلاف'
+                            : 'Set as cover'}
+                      </Text>
+                    </PressableScale>
+                  </View>
+                  <View style={styles.photoActionCell}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        cannotRemoveLast
+                          ? isAr
+                            ? 'يجب الاحتفاظ بصورة واحدة على الأقل'
+                            : 'At least one photo must remain'
+                          : isAr
+                            ? 'إزالة الصورة من إعلانك'
+                            : `Remove ${label} from your photo story`
+                      }
+                      disabled={cannotRemoveLast}
+                      onPress={() => removePhoto(photo.id)}
+                      style={[
+                        styles.removeAction,
+                        styles.photoActionButton,
+                        cannotRemoveLast && styles.removeActionDisabled,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.removeText,
+                          cannotRemoveLast && styles.removeTextDisabled,
+                          { writingDirection },
+                        ]}>
+                        {cannotRemoveLast
+                          ? isAr
+                            ? 'احتفظ بصورة'
+                            : 'Keep one photo'
+                          : isAr
+                            ? 'إزالة الصورة'
+                            : 'Remove photo'}
+                      </Text>
+                    </PressableScale>
+                  </View>
                 </View>
               </View>
             );
@@ -272,14 +259,18 @@ export default function EditListingPhotosScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         <View style={styles.intro}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Photo story
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { writingDirection, textAlign }]}>
+            {isAr ? 'قصة الصور' : 'Photo story'}
           </Text>
-          <Text style={styles.subtitle}>
-            Show guests what makes your place feel like home.
+          <Text style={[styles.subtitle, { writingDirection, textAlign }]}>
+            {isAr
+              ? 'أظهر للضيوف ما يجعل مكانك مريحاً كمنزل.'
+              : 'Show guests what makes your place feel like home.'}
           </Text>
-          <Text style={styles.photoCount}>
-            {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
+          <Text style={[styles.photoCount, { writingDirection, textAlign }]}>
+            {photos.length} {isAr ? 'صور' : photos.length === 1 ? 'photo' : 'photos'}
           </Text>
         </View>
 
@@ -291,8 +282,14 @@ export default function EditListingPhotosScreen() {
                 disabled={busyAction !== null}
                 onPress={chooseFromGallery}
                 style={[styles.galleryButton, busyAction !== null && styles.actionDisabled]}>
-                <Text style={styles.galleryButtonText}>
-                  {busyAction === 'gallery' ? 'Opening gallery…' : 'Choose from gallery'}
+                <Text style={[styles.galleryButtonText, { writingDirection }]}>
+                  {busyAction === 'gallery'
+                    ? isAr
+                      ? 'جارٍ فتح المعرض…'
+                      : 'Opening gallery…'
+                    : isAr
+                      ? 'اختر من المعرض'
+                      : 'Choose from gallery'}
                 </Text>
               </PressableScale>
             </View>
@@ -302,14 +299,22 @@ export default function EditListingPhotosScreen() {
                 disabled={busyAction !== null}
                 onPress={useCamera}
                 style={[styles.cameraButton, busyAction !== null && styles.actionDisabled]}>
-                <Text style={styles.cameraButtonText}>
-                  {busyAction === 'camera' ? 'Opening camera…' : 'Use your camera'}
+                <Text style={[styles.cameraButtonText, { writingDirection }]}>
+                  {busyAction === 'camera'
+                    ? isAr
+                      ? 'جارٍ فتح الكاميرا…'
+                      : 'Opening camera…'
+                    : isAr
+                      ? 'استخدم الكاميرا'
+                      : 'Use your camera'}
                 </Text>
               </PressableScale>
             </View>
           </View>
           {pickerError ? (
-            <Text accessibilityRole="alert" style={styles.errorText}>
+            <Text
+              accessibilityRole="alert"
+              style={[styles.errorText, { writingDirection, textAlign }]}>
               {pickerError}
             </Text>
           ) : null}
@@ -317,30 +322,31 @@ export default function EditListingPhotosScreen() {
 
         <View style={styles.photoSection}>
           <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Your photos</Text>
-            <Text style={styles.sectionHint}>Set a cover photo and remove any you don’t need.</Text>
+            <Text style={[styles.sectionTitle, { writingDirection, textAlign }]}>
+              {isAr ? 'صورك' : 'Your photos'}
+            </Text>
+            <Text style={[styles.sectionHint, { writingDirection, textAlign }]}>
+              {isAr
+                ? 'اختر صورة الغلاف وأزل الصور التي لا تحتاجها.'
+                : 'Set a cover photo and remove any you don’t need.'}
+            </Text>
           </View>
           {selectedRows.length > 0 ? (
-            renderPhotoGrid(selectedRows, true)
+            renderPhotoGrid(selectedRows)
           ) : (
             <View style={styles.emptyPhotos}>
-              <Text style={styles.emptyTitle}>No photos yet</Text>
-              <Text style={styles.emptyText}>
-                Add a few photos so guests can picture their stay.
+              <Text style={[styles.emptyTitle, { writingDirection }]}>
+                {isAr ? 'لا توجد صور بعد' : 'No photos yet'}
+              </Text>
+              <Text style={[styles.emptyText, { writingDirection, textAlign }]}>
+                {isAr
+                  ? 'أضف بعض الصور ليتمكن الضيوف من تخيل إقامتهم.'
+                  : 'Add a few photos so guests can picture their stay.'}
               </Text>
             </View>
           )}
         </View>
 
-        {availableRows.length > 0 ? (
-          <View style={styles.photoSection}>
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>More photos</Text>
-              <Text style={styles.sectionHint}>Add any of these to your listing.</Text>
-            </View>
-            {renderPhotoGrid(availableRows, false)}
-          </View>
-        ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -348,7 +354,9 @@ export default function EditListingPhotosScreen() {
           accessibilityRole="button"
           onPress={returnToListing}
           style={styles.doneButton}>
-          <Text style={styles.doneButtonText}>Done</Text>
+          <Text style={[styles.doneButtonText, { writingDirection }]}>
+            {isAr ? 'تم' : 'Done'}
+          </Text>
         </PressableScale>
       </View>
     </View>

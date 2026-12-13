@@ -1,12 +1,7 @@
 import { Tabs } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -15,11 +10,11 @@ import {
   NavSavedIcon,
   NavTripsIcon,
 } from '@/components/Icons';
-import { Palette, Shadows, Typography } from '@/constants/theme';
+import { Palette, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { hapticSelection } from '@/utils/haptics';
 
-const INDICATOR_WIDTH = 35;
+const INDICATOR_WIDTH = 32;
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -34,19 +29,8 @@ function AnimatedTabButton({
   isFocused: boolean;
   onPress: () => void;
 }) {
-  const scale = useSharedValue(1);
-
-  const iconAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
   const handlePress = () => {
     hapticSelection();
-    scale.value = withSequence(
-      withSpring(0.88, { damping: 16, stiffness: 320 }),
-      withSpring(1.06, { damping: 14, stiffness: 260 }),
-      withSpring(1, { damping: 18, stiffness: 240 }),
-    );
     onPress();
   };
 
@@ -72,7 +56,7 @@ function AnimatedTabButton({
       accessibilityLabel={label}
       onPress={handlePress}
       style={styles.tabItem}>
-      <Animated.View style={iconAnimStyle}>{renderIcon()}</Animated.View>
+      {renderIcon()}
       <Text
         style={[
           styles.tabLabel,
@@ -112,7 +96,7 @@ function CustomTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   };
 
   return (
-    <View style={[styles.barContainer, { paddingBottom: Math.max(insets.bottom, 15) }]}>
+    <View style={[styles.barContainer, { paddingBottom: insets.bottom }]}>
       <View
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
         style={[styles.tabRow, { flexDirection: rowDirection }]}>
@@ -165,11 +149,12 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   barContainer: {
     backgroundColor: Palette.surface,
-    minHeight: 78,
-    ...Shadows.navbar,
+    minHeight: 64,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Palette.border,
   },
   tabRow: {
-    height: 78,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'space-around',
     position: 'relative',
@@ -182,16 +167,12 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: Palette.primary,
-    shadowColor: Palette.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.22,
-    shadowRadius: 5,
-    elevation: 3,
   },
   tabItem: {
     flex: 1,
     minWidth: 0,
-    height: 78,
+    height: 64,
+    minHeight: 48,
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',

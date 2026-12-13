@@ -13,9 +13,9 @@ export const Palette = {
   surfaceMuted: '#F7F7F7',
   surfaceSubtle: '#F2F2F2',
   surfaceGlass: 'rgba(255, 255, 255, 0.90)',
-  primary: '#005430',
+  primary: '#0B4F32',
   primarySoft: '#EBF3EB',
-  primaryOverlay: 'rgba(0, 84, 48, 0.39)',
+  primaryOverlay: 'rgba(11, 79, 50, 0.39)',
   scrim: 'rgba(24, 24, 27, 0.48)',
   primaryShadow: 'rgba(47, 93, 47, 0.12)',
   textPrimary: '#18181B',
@@ -205,8 +205,8 @@ export const Typography = {
   },
   tabLabel: {
     fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 11,
+    lineHeight: 16,
   },
   toggleLabel: {
     fontFamily: FontFamilies.medium,
@@ -254,13 +254,13 @@ export const Spacing = {
   half: 2,
   one: 4,
   two: 8,
-  xs: 6,
-  sm: 10,
+  xs: 8,
+  sm: 12,
   md: 12,
   three: 16,
   base: 20,
   four: 24,
-  lg: 26,
+  lg: 24,
   five: 32,
   six: 64,
 } as const;
@@ -279,41 +279,41 @@ export const Shadows = {
   card: Platform.select({
     ios: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.035,
+      shadowRadius: 5,
     },
     android: {
-      elevation: 2,
+      elevation: 1,
     },
     web: {
-      boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.05)',
+      boxShadow: '0px 1px 5px rgba(0, 0, 0, 0.04)',
     },
     default: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.035,
+      shadowRadius: 5,
     },
   }),
   soft: Platform.select({
     ios: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.035,
+      shadowRadius: 5,
     },
     android: {
-      elevation: 2,
+      elevation: 1,
     },
     web: {
-      boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.05)',
+      boxShadow: '0px 1px 5px rgba(0, 0, 0, 0.04)',
     },
     default: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.035,
+      shadowRadius: 5,
     },
   }),
   cta: Platform.select({
@@ -369,5 +369,5 @@ export const Shadows = {
   }),
 } as const;
 
-export const BottomTabInset = 78;
+export const BottomTabInset = 64;
 export const MaxContentWidth = 800;

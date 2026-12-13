@@ -1,5 +1,5 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
@@ -54,15 +54,6 @@ export default function HostCreateBasicsScreen() {
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Space, 1: Stay type, 2: Address, 3: Map, 4: Capacity
   const mapScrollLock = useMapScrollLock();
 
-  useEffect(() => {
-    if (step !== undefined) {
-      const next = parseInt(step, 10);
-      if (!isNaN(next) && next >= 0 && next <= 4) {
-        setStepIndex(next);
-      }
-    }
-  }, [step]);
-
   const handleBack = () => {
     hapticLight();
     if (stepIndex === 0) {
@@ -86,11 +77,11 @@ export default function HostCreateBasicsScreen() {
   };
 
   const stepLabels = [
-    isAr ? '02 / 12 · نوع المساحة' : '02 / 12 · Space type',
-    isAr ? '03 / 12 · إقامة الضيوف' : '03 / 12 · Guest access',
-    isAr ? '04 / 12 · العنوان' : '04 / 12 · Address',
-    isAr ? '04 / 12 · الموقع على الخريطة' : '04 / 12 · Map pin',
-    isAr ? '05 / 12 · الضيوف والغرف' : '05 / 12 · Guests & rooms',
+    isAr ? '02 / 15 · نوع المساحة' : '02 / 15 · Space type',
+    isAr ? '03 / 15 · إقامة الضيوف' : '03 / 15 · Guest access',
+    isAr ? '04 / 15 · العنوان' : '04 / 15 · Address',
+    isAr ? '05 / 15 · الموقع على الخريطة' : '05 / 15 · Map pin',
+    isAr ? '06 / 15 · الضيوف والغرف' : '06 / 15 · Guests & rooms',
   ] as const;
 
   const adjustCounter = (

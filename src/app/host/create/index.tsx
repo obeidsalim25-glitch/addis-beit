@@ -30,6 +30,7 @@ export default function HostCreateIntroScreen() {
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [streetDraft, setStreetDraft] = useState(draft.address.street);
   const [cityDraft, setCityDraft] = useState(draft.address.city);
+  const [addressError, setAddressError] = useState(false);
 
   const handleExit = () => {
     hapticLight();
@@ -37,14 +38,23 @@ export default function HostCreateIntroScreen() {
   };
 
   const handleConfirmAddressSheet = () => {
+    const street = streetDraft.trim();
+    const city = cityDraft.trim();
+    if (!street || !city) {
+      setAddressError(true);
+      return;
+    }
+
     hapticLight();
     updateDraft({
       address: {
         ...draft.address,
-        street: streetDraft.trim() || 'Cameroon Street, Bole',
-        city: cityDraft.trim() || 'Addis Ababa',
+        street,
+        city,
+        pinConfirmed: false,
       },
     });
+    setAddressError(false);
     setAddressModalVisible(false);
     setPhase('step1');
   };
@@ -62,7 +72,7 @@ export default function HostCreateIntroScreen() {
           contentContainerStyle={styles.step1Body}
           showsVerticalScrollIndicator={false}>
           <Text style={[styles.eyebrow, { textAlign, writingDirection }]}>
-            {isAr ? '01 — الأساسيات' : '01 — THE ESSENTIALS'}
+            {isAr ? '01 · الأساسيات' : '01 · The essentials'}
           </Text>
           <Text style={[styles.stepTitle, { textAlign, writingDirection }]}>
             {isAr ? 'ابدأ بمساحتك' : 'Start with your space'}
@@ -75,7 +85,7 @@ export default function HostCreateIntroScreen() {
         </ScrollView>
 
         <HostStepFooter
-          stepLabel={isAr ? '01 / 12 · مساحتك' : '01 / 12 · Your space'}
+          stepLabel={isAr ? '01 / 15 · مساحتك' : '01 / 15 · Your space'}
           onContinue={() => router.push('/host/create/basics' as Href)}
         />
       </View>
@@ -88,7 +98,7 @@ export default function HostCreateIntroScreen() {
       <View
         style={[
           styles.storyHeader,
-          { flexDirection: rowDirection },
+          { flexDirection: rowDirection, paddingTop: Math.max(insets.top + 12, 24) },
         ]}>
         <View style={styles.wordmarkCol}>
           <Text style={[styles.wordmarkLine, { textAlign, writingDirection }]}>
@@ -181,12 +191,25 @@ export default function HostCreateIntroScreen() {
             </Text>
             <TextInput
               value={streetDraft}
-              onChangeText={setStreetDraft}
+              onChangeText={(value) => {
+                setStreetDraft(value);
+                setAddressError(false);
+              }}
               placeholder={isAr ? 'مثال: شارع الكاميرون، بولي' : 'e.g. Cameroon Street, Bole'}
               placeholderTextColor={Palette.textSecondary}
               style={[styles.input, { textAlign, writingDirection }]}
             />
           </View>
+
+          {addressError ? (
+            <Text
+              accessibilityRole="alert"
+              style={[styles.addressError, { textAlign, writingDirection }]}>
+              {isAr
+                ? 'أدخل عنوان الشارع والحي أو المدينة.'
+                : 'Enter your street address and neighborhood or city.'}
+            </Text>
+          ) : null}
 
           <View style={styles.inputGroup}>
             <Text style={[styles.inputLabel, { textAlign, writingDirection }]}>
@@ -194,7 +217,10 @@ export default function HostCreateIntroScreen() {
             </Text>
             <TextInput
               value={cityDraft}
-              onChangeText={setCityDraft}
+              onChangeText={(value) => {
+                setCityDraft(value);
+                setAddressError(false);
+              }}
               placeholder={isAr ? 'مثال: أديس أبابا' : 'e.g. Addis Ababa'}
               placeholderTextColor={Palette.textSecondary}
               style={[styles.input, { textAlign, writingDirection }]}
@@ -221,7 +247,6 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surface,
     height: 187,
     paddingHorizontal: 15,
-    paddingTop: 56,
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
@@ -360,6 +385,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Palette.textPrimary,
     ...Shadows.card,
+  },
+  addressError: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#A12A2A',
   },
   primaryFullBtn: {
     height: 52,

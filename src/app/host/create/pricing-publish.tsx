@@ -128,14 +128,6 @@ export default function HostCreatePricingPublishScreen() {
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 5 ? parsedStep : 0;
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Step3 Intro, 1: Booking settings, 2: Pricing, 3: Safety, 4: Publishing checklist, 5: Ready to publish
 
-  useEffect(() => {
-    if (step !== undefined) {
-      const next = parseInt(step, 10);
-      if (!isNaN(next) && next >= 0 && next <= 5) {
-        setStepIndex(next);
-      }
-    }
-  }, [step]);
   const [rateModalMode, setRateModalMode] = useState<'nightly' | 'weekend' | null>(null);
   const [nightlyInput, setNightlyInput] = useState(String(draft.nightlyRate));
   const [cameraModalVisible, setCameraModalVisible] = useState(false);
@@ -235,14 +227,23 @@ export default function HostCreatePricingPublishScreen() {
           style={styles.scroll}
           contentContainerStyle={styles.introBody}
           showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>03 — THE FINAL DETAILS</Text>
-          <Text style={styles.heroTitle}>The final touches</Text>
+          <Text style={styles.eyebrow}>
+            {isAr ? '13 · التفاصيل النهائية' : '13 · Final details'}
+          </Text>
+          <Text style={styles.heroTitle}>
+            {isAr ? 'اللمسات الأخيرة' : 'The final touches'}
+          </Text>
           <Text style={styles.subtitle}>
-            Choose how guests book, set your rates and share the safety details that matter.
+            {isAr
+              ? 'اختر طريقة الحجز، وحدد الأسعار، وشارك تفاصيل السلامة المهمة.'
+              : 'Choose how guests book, set your rates and share the safety details that matter.'}
           </Text>
         </ScrollView>
 
-        <HostStepFooter stepLabel="Step 3 · Final details" onContinue={handleContinue} />
+        <HostStepFooter
+          stepLabel={isAr ? 'التفاصيل النهائية' : 'Final details'}
+          onContinue={handleContinue}
+        />
       </View>
     );
   }
@@ -791,15 +792,15 @@ export default function HostCreatePricingPublishScreen() {
           stepLabel={
             stepIndex === 1
               ? isAr
-                ? 'الخطوة 3 · الحجوزات'
-                : 'Step 3 · Bookings'
+                ? '13 / 15 · الحجوزات'
+                : '13 / 15 · Bookings'
               : stepIndex === 2
                 ? isAr
-                  ? 'الخطوة 3 · التسعير'
-                  : 'Step 3 · Pricing'
+                  ? '14 / 15 · التسعير'
+                  : '14 / 15 · Pricing'
                 : isAr
-                  ? '12 / 12 · السلامة'
-                  : '12 / 12 · Safety'
+                  ? '15 / 15 · السلامة'
+                  : '15 / 15 · Safety'
           }
           onContinue={handleContinue}
         />
@@ -1487,7 +1488,7 @@ const styles = StyleSheet.create({
     color: Palette.textSecondary,
   },
   verifyBanner: {
-    backgroundColor: 'rgba(0, 84, 48, 0.08)',
+    backgroundColor: 'rgba(11, 79, 50, 0.08)',
     borderRadius: 12,
     padding: 18,
     alignItems: 'center',
@@ -1551,7 +1552,7 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   completedSummaryCard: {
-    backgroundColor: 'rgba(0, 84, 48, 0.08)',
+    backgroundColor: 'rgba(11, 79, 50, 0.08)',
     borderRadius: 12,
     paddingVertical: 6,
   },

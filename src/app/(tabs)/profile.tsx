@@ -14,7 +14,7 @@ import { PressableScale } from '@/components/AnimatedPrimitives';
 import { ChevronForwardIcon, CloseCircleIcon, HomeSmallIcon } from '@/components/DetailIcons';
 import { Header } from '@/components/Header';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
-import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
@@ -440,16 +440,16 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.base,
     paddingTop: Spacing.base,
-    gap: 24,
+    gap: Spacing.four,
   },
   headingBlock: {
-    gap: 6,
+    gap: Spacing.two,
   },
   eyebrow: {
     fontFamily: FontFamilies.medium,
-    fontSize: 11,
-    lineHeight: 16,
-    letterSpacing: 1.3,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0.8,
     color: Palette.textSecondary,
   },
   guestModeEyebrow: {
@@ -476,7 +476,6 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surface,
     borderWidth: 1,
     borderColor: Palette.border,
-    ...Shadows.card,
   },
   guestSignInCopy: {
     flex: 1,
@@ -527,7 +526,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 4,
-    ...Shadows.card,
   },
   rowItem: {
     minHeight: 60,
@@ -604,7 +602,6 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Shadows.card,
   },
   logoutCompactButton: {
     width: '100%',
@@ -619,15 +616,15 @@ const styles = StyleSheet.create({
   },
   legalLinksText: {
     fontFamily: FontFamilies.regular,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
     textAlign: 'center',
   },
   copyrightText: {
     fontFamily: FontFamilies.regular,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 11,
+    lineHeight: 17,
     color: Palette.textSecondary,
     textAlign: 'center',
   },

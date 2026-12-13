@@ -47,6 +47,16 @@ create index if not exists listings_active_created_at_idx
   on public.listings (created_at desc)
   where status = 'active';
 
+create table if not exists public.saved_listings (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  listing_id uuid not null references public.listings(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, listing_id)
+);
+
+create index if not exists saved_listings_listing_id_idx
+  on public.saved_listings (listing_id);
+
 insert into storage.buckets (id, name, public)
 values ('listing-photos', 'listing-photos', true)
 on conflict (id) do update set public = true;
@@ -59,11 +69,29 @@ create table if not exists public.bookings (
   check_in date not null,
   check_out date not null,
   total_amount numeric(12, 2) not null default 0,
+  adults integer not null default 1,
+  children integer not null default 0,
+  infants integer not null default 0,
   status text not null default 'pending'
     check (status in ('pending', 'confirmed', 'cancelled', 'completed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (check_out > check_in)
+);
+
+alter table public.bookings
+  add column if not exists adults integer not null default 1,
+  add column if not exists children integer not null default 0,
+  add column if not exists infants integer not null default 0;
+
+create index if not exists bookings_guest_check_in_idx
+  on public.bookings (guest_id, check_in);
+
+create table if not exists public.listing_access_details (
+  listing_id uuid primary key references public.listings(id) on delete cascade,
+  check_in_instructions text not null default '',
+  check_out_instructions text not null default '',
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists public.reviews (
@@ -214,10 +242,13 @@ create trigger on_booking_update_guard
 
 alter table public.profiles enable row level security;
 alter table public.listings enable row level security;
+alter table public.saved_listings enable row level security;
 alter table public.bookings enable row level security;
+alter table public.listing_access_details enable row level security;
 alter table public.reviews enable row level security;
 
-revoke all on public.profiles, public.listings, public.bookings, public.reviews
+revoke all on public.profiles, public.listings, public.bookings,
+  public.saved_listings, public.listing_access_details, public.reviews
   from anon, authenticated;
 
 grant select on public.profiles to authenticated;
@@ -226,11 +257,16 @@ grant insert (id, full_name, date_of_birth, email, phone, whatsapp, role)
 grant update (full_name, date_of_birth, phone, whatsapp, role, updated_at)
   on public.profiles to authenticated;
 grant select, insert, update, delete on public.listings to authenticated;
+grant select, insert, delete on public.saved_listings to authenticated;
 grant select on public.bookings to authenticated;
-grant insert (listing_id, guest_id, host_id, check_in, check_out, total_amount)
+grant insert (
+  listing_id, guest_id, host_id, check_in, check_out, total_amount,
+  adults, children, infants
+)
   on public.bookings to authenticated;
 grant update (check_in, check_out, status)
   on public.bookings to authenticated;
+grant select, insert, update on public.listing_access_details to authenticated;
 grant select, insert, delete on public.reviews to authenticated;
 grant update (rating, comment, updated_at) on public.reviews to authenticated;
 grant select on public.listings, public.reviews to anon;
@@ -263,6 +299,19 @@ create policy "Active listings and owner listings are readable"
   on public.listings for select to anon, authenticated
   using (status = 'active' or owner_id = (select auth.uid()));
 
+drop policy if exists "Booking participants can read their listings" on public.listings;
+create policy "Booking participants can read their listings"
+  on public.listings for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.bookings
+      where bookings.listing_id = listings.id
+        and (bookings.guest_id = (select auth.uid())
+          or bookings.host_id = (select auth.uid()))
+    )
+  );
+
 drop policy if exists "Hosts can create their own listings" on public.listings;
 create policy "Hosts can create their own listings"
   on public.listings for insert to authenticated
@@ -278,6 +327,29 @@ drop policy if exists "Hosts can delete their own listings" on public.listings;
 create policy "Hosts can delete their own listings"
   on public.listings for delete to authenticated
   using (owner_id = (select auth.uid()));
+
+drop policy if exists "Users can read their saved listings" on public.saved_listings;
+create policy "Users can read their saved listings"
+  on public.saved_listings for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Users can save active listings" on public.saved_listings;
+create policy "Users can save active listings"
+  on public.saved_listings for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1
+      from public.listings
+      where listings.id = listing_id
+        and listings.status = 'active'
+    )
+  );
+
+drop policy if exists "Users can remove their saved listings" on public.saved_listings;
+create policy "Users can remove their saved listings"
+  on public.saved_listings for delete to authenticated
+  using (user_id = (select auth.uid()));
 
 drop policy if exists "Public can read listing photos" on storage.objects;
 create policy "Public can read listing photos"
@@ -306,6 +378,60 @@ create policy "Guests and hosts can read their bookings"
   using (
     guest_id = (select auth.uid())
     or host_id = (select auth.uid())
+  );
+
+drop policy if exists "Hosts and confirmed guests can read listing access details"
+  on public.listing_access_details;
+create policy "Hosts and confirmed guests can read listing access details"
+  on public.listing_access_details for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.listings
+      where listings.id = listing_access_details.listing_id
+        and listings.owner_id = (select auth.uid())
+    )
+    or exists (
+      select 1
+      from public.bookings
+      where bookings.listing_id = listing_access_details.listing_id
+        and bookings.guest_id = (select auth.uid())
+        and bookings.status in ('confirmed', 'completed')
+    )
+  );
+
+drop policy if exists "Hosts can create their listing access details"
+  on public.listing_access_details;
+create policy "Hosts can create their listing access details"
+  on public.listing_access_details for insert to authenticated
+  with check (
+    exists (
+      select 1
+      from public.listings
+      where listings.id = listing_access_details.listing_id
+        and listings.owner_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "Hosts can update their listing access details"
+  on public.listing_access_details;
+create policy "Hosts can update their listing access details"
+  on public.listing_access_details for update to authenticated
+  using (
+    exists (
+      select 1
+      from public.listings
+      where listings.id = listing_access_details.listing_id
+        and listings.owner_id = (select auth.uid())
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.listings
+      where listings.id = listing_access_details.listing_id
+        and listings.owner_id = (select auth.uid())
+    )
   );
 
 drop policy if exists "Guests can create bookings for active listings" on public.bookings;
@@ -381,3 +507,19 @@ drop policy if exists "Guests can delete their own reviews" on public.reviews;
 create policy "Guests can delete their own reviews"
   on public.reviews for delete to authenticated
   using (reviewer_id = (select auth.uid()));
+
+do $$
+begin
+  alter publication supabase_realtime add table public.bookings;
+exception
+  when duplicate_object then null;
+end;
+$$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.saved_listings;
+exception
+  when duplicate_object then null;
+end;
+$$;

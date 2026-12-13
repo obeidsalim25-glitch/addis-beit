@@ -15,6 +15,7 @@ export interface TourSection {
 
 export interface Apartment {
   id: string;
+  ownerId?: string;
   title: {
     en: string;
     ar: string;

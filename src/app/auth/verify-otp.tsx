@@ -140,7 +140,7 @@ export default function VerifyOtpScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={[styles.topSafeWrapper, { paddingTop: insets.top }]}>
         <View style={[styles.topBar, { flexDirection: rowDirection }]}>
           <Pressable
@@ -158,53 +158,73 @@ export default function VerifyOtpScreen() {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, Spacing.four) + 24 },
+          { paddingBottom: Spacing.four },
         ]}>
-        <View style={styles.formCard}>
+        <View style={[styles.formContent, { alignItems: alignStart }]}>
           <View style={styles.headingBlock}>
-            <Text style={[styles.title, { writingDirection }]}>{copy.otpTitle}</Text>
+            <Text style={[styles.title, { textAlign, writingDirection }]}>
+              {copy.otpTitle}
+            </Text>
             <Text style={[styles.description, { textAlign, writingDirection }]}>
               {copy.otpDescription}
             </Text>
-            <Text selectable style={styles.email}>
+            <Text
+              selectable
+              style={[styles.email, { textAlign, writingDirection: 'ltr' }]}>
               {email}
             </Text>
           </View>
 
-          <View style={[styles.fieldGroup, { alignItems: alignStart }]}>
-            <Text style={[styles.label, { textAlign, writingDirection }]}>
-              {copy.otpCodeLabel}
-            </Text>
-            <TextInput
-              accessibilityLabel={copy.otpCodeLabel}
-              autoComplete="one-time-code"
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="number-pad"
-              maxLength={6}
-              onChangeText={(value) => {
-                const westernCode = value
-                  .replace(/[٠-٩۰-۹]/g, (digit) =>
-                    String(digit.charCodeAt(0) - (digit >= '۰' ? 0x06f0 : 0x0660)),
-                  )
-                  .replace(/[^0-9]/g, '')
-                  .slice(0, 6);
-                setCode(westernCode);
-                setErrorText('');
-              }}
-              onFocus={() => setCodeFocused(true)}
-              onBlur={() => setCodeFocused(false)}
-              onSubmitEditing={() => void handleVerify()}
-              placeholder="000000"
-              placeholderTextColor={Palette.textSecondary}
-              returnKeyType="done"
-              textContentType="oneTimeCode"
-              value={code}
-              style={[styles.codeInput, codeFocused && styles.codeInputFocused]}
-            />
+          <View style={styles.fieldGroup}>
+            <View style={[styles.codeInputWrap, { alignSelf: alignStart }]}>
+              <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={styles.codeCells}>
+                {Array.from({ length: 6 }, (_, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.codeCell,
+                      codeFocused && index === Math.min(code.length, 5) && styles.codeCellActive,
+                      errorText && styles.codeCellError,
+                    ]}>
+                    <Text style={styles.codeCellText}>{code[index] ?? ''}</Text>
+                  </View>
+                ))}
+              </View>
+              <TextInput
+                accessibilityLabel={copy.otpCodeLabel}
+                autoComplete="one-time-code"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="number-pad"
+                maxLength={6}
+                onChangeText={(value) => {
+                  const westernCode = value
+                    .replace(/[٠-٩۰-۹]/g, (digit) =>
+                      String(digit.charCodeAt(0) - (digit >= '۰' ? 0x06f0 : 0x0660)),
+                    )
+                    .replace(/[^0-9]/g, '')
+                    .slice(0, 6);
+                  setCode(westernCode);
+                  setErrorText('');
+                }}
+                onFocus={() => setCodeFocused(true)}
+                onBlur={() => setCodeFocused(false)}
+                onSubmitEditing={() => void handleVerify()}
+                returnKeyType="done"
+                textContentType="oneTimeCode"
+                value={code}
+                selectionColor="transparent"
+                style={styles.codeInputOverlay}
+              />
+            </View>
             {errorText ? (
               <Text
                 accessibilityLiveRegion="polite"
@@ -212,49 +232,66 @@ export default function VerifyOtpScreen() {
                 {errorText}
               </Text>
             ) : null}
-          </View>
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={verifying}
-            onPress={() => void (profileSyncFailed ? handleRetryProfileSync() : handleVerify())}
-            style={({ pressed }) => [
-              styles.primaryButton,
-              pressed && styles.pressed,
-              verifying && styles.disabled,
-            ]}>
-            <Text style={[styles.primaryButtonText, { writingDirection }]}>
-              {profileSyncFailed
-                ? verifying
-                  ? copy.verifyingCode
-                  : copy.retryProfileSync
-                : verifying
-                  ? copy.verifyingCode
-                  : copy.verifyCodeCta}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: secondsUntilResend > 0 || resending }}
-            disabled={secondsUntilResend > 0 || resending}
-            onPress={() => void handleResend()}
-            style={({ pressed }) => [styles.resendButton, pressed && styles.pressed]}>
-            <Text
-              style={[
-                styles.resendText,
-                (secondsUntilResend > 0 || resending) && styles.resendDisabled,
-                { writingDirection },
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: secondsUntilResend > 0 || resending }}
+              disabled={secondsUntilResend > 0 || resending}
+              onPress={() => void handleResend()}
+              style={({ pressed }) => [
+                styles.resendButton,
+                { alignSelf: alignStart },
+                pressed && styles.pressed,
               ]}>
-              {resending
-                ? copy.resendingCode
-                : secondsUntilResend > 0
-                  ? copy.otpResendIn(secondsUntilResend)
-                  : copy.otpResend}
-            </Text>
-          </Pressable>
+              <Text
+                style={[
+                  styles.resendText,
+                  (secondsUntilResend > 0 || resending) && styles.resendDisabled,
+                  { writingDirection },
+                ]}>
+                {resending
+                  ? copy.resendingCode
+                  : secondsUntilResend > 0
+                    ? copy.otpResendIn(secondsUntilResend)
+                    : copy.otpResend}
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
+
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: Math.max(insets.bottom, Spacing.four) },
+        ]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: verifying || code.length !== 6 }}
+          disabled={verifying || code.length !== 6}
+          onPress={() => void (profileSyncFailed ? handleRetryProfileSync() : handleVerify())}
+          style={({ pressed }) => [
+            styles.primaryButton,
+            code.length !== 6 && styles.primaryButtonDisabled,
+            pressed && styles.pressed,
+            verifying && styles.disabled,
+          ]}>
+          <Text
+            style={[
+              styles.primaryButtonText,
+              code.length !== 6 && styles.primaryButtonTextDisabled,
+              { writingDirection },
+            ]}>
+            {profileSyncFailed
+              ? verifying
+                ? copy.verifyingCode
+                : copy.retryProfileSync
+              : verifying
+                ? copy.verifyingCode
+                : copy.verifyCodeCta}
+          </Text>
+        </Pressable>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -262,12 +299,10 @@ export default function VerifyOtpScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: Palette.surfaceAlt,
+    backgroundColor: Palette.surface,
   },
   topSafeWrapper: {
     backgroundColor: Palette.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Palette.dividerLight,
   },
   topBar: {
     paddingHorizontal: Spacing.base,
@@ -276,114 +311,121 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backCircle: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 24,
-    backgroundColor: Palette.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    backgroundColor: Palette.surface,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing.base,
-    paddingTop: Spacing.three,
-    gap: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingTop: Spacing.five,
+    paddingBottom: Spacing.four,
+    alignItems: 'stretch',
   },
-  formCard: {
+  formContent: {
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
-    backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    borderRadius: 24,
-    padding: 20,
-    gap: 20,
+    gap: 26,
   },
   headingBlock: {
-    alignItems: 'center',
-    gap: 8,
+    width: '100%',
+    gap: 6,
   },
   title: {
     fontFamily: FontFamilies.semiBold,
-    fontSize: 25,
-    lineHeight: 36,
+    fontSize: 22,
+    lineHeight: 30,
     color: Palette.textPrimary,
-    textAlign: 'center',
     width: '100%',
   },
   description: {
     fontFamily: FontFamilies.regular,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 14,
+    lineHeight: 21,
     color: Palette.textSecondary,
-    textAlign: 'center',
     width: '100%',
   },
   email: {
     fontFamily: FontFamilies.medium,
-    fontSize: 15,
-    lineHeight: 22,
-    color: Palette.textPrimary,
-    textAlign: 'center',
-    writingDirection: 'ltr',
-    width: '100%',
-  },
-  fieldGroup: {
-    gap: 8,
-  },
-  label: {
-    fontFamily: FontFamilies.medium,
     fontSize: 14,
     lineHeight: 21,
-    color: Palette.textPrimary,
-  },
-  codeInput: {
+    color: Palette.primary,
+    writingDirection: 'ltr',
     width: '100%',
-    minHeight: 60,
-    borderRadius: 14,
+    flexShrink: 1,
+  },
+  fieldGroup: {
+    width: '100%',
+    gap: 12,
+  },
+  codeInputWrap: {
+    width: '100%',
+    maxWidth: 360,
+    height: 48,
+    alignSelf: 'flex-start',
+    position: 'relative',
+  },
+  codeCells: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    writingDirection: 'ltr',
+    gap: Spacing.two,
+  },
+  codeCell: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
     borderWidth: 1,
-    borderColor: Palette.border,
+    borderColor: '#D1D8D4',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: Palette.surface,
-    paddingHorizontal: 16,
+  },
+  codeCellActive: {
+    borderColor: Palette.primary,
+  },
+  codeCellError: {
+    borderColor: '#B42318',
+  },
+  codeCellText: {
     fontFamily: FontFamilies.semiBold,
-    fontSize: 24,
-    lineHeight: 32,
-    letterSpacing: 8,
+    fontSize: 18,
+    lineHeight: 24,
     color: Palette.textPrimary,
     textAlign: 'center',
     writingDirection: 'ltr',
   },
-  codeInputFocused: {
-    borderColor: '#A8BFAF',
+  codeInputOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    padding: 0,
+    opacity: 0.01,
+    color: 'transparent',
+    backgroundColor: 'transparent',
   },
   errorText: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
     lineHeight: 20,
     color: '#B42318',
-  },
-  primaryButton: {
-    minHeight: 52,
-    borderRadius: 12,
-    backgroundColor: Palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  primaryButtonText: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 16,
-    color: Palette.textInverse,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  disabled: {
-    opacity: 0.6,
+    width: '100%',
   },
   resendButton: {
     minHeight: 48,
@@ -400,5 +442,39 @@ const styles = StyleSheet.create({
   resendDisabled: {
     color: Palette.textSecondary,
     textDecorationLine: 'none',
+  },
+  footer: {
+    paddingHorizontal: Spacing.base,
+    paddingTop: Spacing.sm,
+    backgroundColor: Palette.surface,
+  },
+  primaryButton: {
+    width: '100%',
+    maxWidth: 480,
+    minHeight: 48,
+    borderRadius: 9999,
+    backgroundColor: Palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.base,
+    alignSelf: 'center',
+  },
+  primaryButtonText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: Palette.textInverse,
+  },
+  primaryButtonDisabled: {
+    backgroundColor: '#D5D5D5',
+  },
+  primaryButtonTextDisabled: {
+    color: '#454545',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  disabled: {
+    opacity: 0.7,
   },
 });

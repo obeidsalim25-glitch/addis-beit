@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -9,7 +9,7 @@ import Animated, {
 
 import { AnimatedHeartButton } from '@/components/AnimatedPrimitives';
 import { BathIcon, BedIcon, GuestsIcon, HeartIcon, KeyIcon } from '@/components/Icons';
-import { Palette, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { Palette, Radii, Spacing, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
 import { type Apartment } from '@/data/apartments';
@@ -23,20 +23,23 @@ interface ApartmentCardProps {
 
 export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps) {
   const { language, t, rowDirection, textAlign, writingDirection } = useLanguage();
-  const { isSaved, toggleSaved } = useSaved();
+  const { isSaved, isSaving, toggleSaved } = useSaved();
   const saved = isSaved(apartment.id);
+  const saving = isSaving(apartment.id);
+  const canSave = Boolean(apartment.ownerId);
+  const [saveError, setSaveError] = useState(false);
 
   const scale = useSharedValue(1);
   const animatedCardStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [{ scale: scale.get() }],
   }));
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.975, { damping: 18, stiffness: 260 });
+    scale.set(withSpring(0.975, { damping: 18, stiffness: 260 }));
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 16, stiffness: 240 });
+    scale.set(withSpring(1, { damping: 16, stiffness: 240 }));
   };
 
   return (
@@ -111,7 +114,9 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
 
           <AnimatedHeartButton
             accessibilityLabel={
-              language === 'ar'
+              !canSave
+                ? t.savedScreen.unavailable
+                : language === 'ar'
                 ? saved
                   ? 'إزالة من المحفوظات'
                   : 'حفظ الشقة'
@@ -119,11 +124,25 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
                   ? 'Remove from saved'
                   : 'Save apartment'
             }
-            onToggle={() => toggleSaved(apartment.id)}
+            disabled={!canSave || saving}
+            onToggle={() => {
+              if (!canSave || saving) return;
+              setSaveError(false);
+              void toggleSaved(apartment.id).catch((error: unknown) => {
+                console.error('Unable to update saved listing.', error);
+                setSaveError(true);
+              });
+            }}
             style={styles.favoriteButton}>
             <HeartIcon size={21} filled={saved} color={Palette.primary} />
           </AnimatedHeartButton>
         </View>
+
+        {saveError ? (
+          <Text style={[styles.saveError, { writingDirection }]}>
+            {t.savedScreen.saveError}
+          </Text>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -138,7 +157,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     justifyContent: 'space-between',
     position: 'relative',
-    ...Shadows.card,
+    borderWidth: 1,
+    borderColor: Palette.border,
   },
   cardContent: {
     gap: Spacing.md,
@@ -195,6 +215,14 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surface,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  saveError: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.one,
+    fontFamily: Typography.caption.fontFamily,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textSecondary,
   },
   body: {
     paddingHorizontal: 5,

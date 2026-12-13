@@ -81,8 +81,8 @@ export function AppMap({
           <Circle
             center={coordinate}
             radius={650}
-            fillColor="rgba(0, 84, 48, 0.16)"
-            strokeColor="rgba(0, 84, 48, 0.55)"
+            fillColor="rgba(11, 79, 50, 0.16)"
+            strokeColor="rgba(11, 79, 50, 0.55)"
             strokeWidth={2}
           />
         ) : null}

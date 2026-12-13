@@ -1,6 +1,7 @@
 import { type Href, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   ScrollView,
@@ -17,10 +18,9 @@ import { ApartmentCard } from '@/components/ApartmentCard';
 import { Header } from '@/components/Header';
 import { HeartIcon } from '@/components/Icons';
 import { type FilterNeighborhood } from '@/components/booking/SearchFilterModal';
-import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
-import { APARTMENTS } from '@/data/apartments';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 const SAVED_FILTERS: FilterNeighborhood[] = [
@@ -35,22 +35,22 @@ export default function SavedScreen() {
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
   const { language, isRTL, t, alignStart, textAlign, writingDirection } = useLanguage();
-  const { savedIds } = useSaved();
+  const { savedIds, savedApartments, loading, error, reload } = useSaved();
 
   const [selectedNeighborhood, setSelectedNeighborhood] =
     useState<FilterNeighborhood>('all');
 
   const filteredSavedApartments = useMemo(() => {
-    return APARTMENTS.filter((apt) => {
+    return savedApartments.filter((apt) => {
       if (!savedIds.includes(apt.id)) return false;
       if (selectedNeighborhood !== 'all' && apt.neighborhood !== selectedNeighborhood) {
         return false;
       }
       return true;
     });
-  }, [savedIds, selectedNeighborhood]);
+  }, [savedApartments, savedIds, selectedNeighborhood]);
 
-  const cardWidth = Math.max(280, screenWidth - Spacing.base * 2);
+  const cardWidth = Math.min(720, Math.max(0, screenWidth - Spacing.base * 2));
 
   const getChipLabel = (option: FilterNeighborhood): string => {
     if (option === 'all') return t.searchModal.allNeighborhoods;
@@ -68,7 +68,7 @@ export default function SavedScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          filteredSavedApartments.length === 0 && styles.contentEmptyGrow,
+          savedIds.length === 0 && !loading && !error && styles.contentEmptyGrow,
           { paddingBottom: 24 },
         ]}>
         {/* Heading */}
@@ -81,42 +81,28 @@ export default function SavedScreen() {
           </Text>
         </View>
 
-        {/* Neighborhood Filters */}
-        <FlatList
-          key={isRTL ? 'saved-filters-rtl' : 'saved-filters-ltr'}
-          data={SAVED_FILTERS}
-          keyExtractor={(item) => item}
-          horizontal
-          inverted={isRTL}
-          showsHorizontalScrollIndicator={false}
-          style={styles.filtersList}
-          contentContainerStyle={styles.filtersContent}
-          renderItem={({ item }) => {
-            const isActive = selectedNeighborhood === item;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                onPress={() => {
-                  hapticSelection();
-                  setSelectedNeighborhood(item);
-                }}
-                style={[styles.filterPill, isActive && styles.filterPillActive]}>
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    isActive && styles.filterPillTextActive,
-                    { writingDirection },
-                  ]}>
-                  {getChipLabel(item)}
-                </Text>
-              </Pressable>
-            );
-          }}
-        />
-
-        {/* Saved List or Empty State (`1432:3916`) */}
-        {filteredSavedApartments.length === 0 ? (
+        {loading ? (
+          <View style={styles.feedbackState}>
+            <ActivityIndicator color={Palette.primary} />
+            <Text style={[styles.feedbackText, { writingDirection }]}>
+              {t.savedScreen.loading}
+            </Text>
+          </View>
+        ) : error ? (
+          <View style={styles.feedbackState}>
+            <Text style={[styles.feedbackText, { textAlign, writingDirection }]}>
+              {t.savedScreen.loadError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void reload()}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}>
+              <Text style={[styles.retryButtonText, { writingDirection }]}>
+                {t.savedScreen.retry}
+              </Text>
+            </Pressable>
+          </View>
+        ) : savedIds.length === 0 ? (
           <View style={styles.emptyWrapper}>
             <View style={styles.heartBadgeCircle}>
               <HeartIcon size={30} filled={false} color={Palette.primary} />
@@ -145,19 +131,61 @@ export default function SavedScreen() {
             </PressableScale>
           </View>
         ) : (
-          <View style={styles.cardsList}>
-            {filteredSavedApartments.map((apartment, index) => (
-              <Animated.View
-                key={apartment.id}
-                entering={FadeInDown.delay(Math.min(index, 5) * 65).duration(300)}>
-                <ApartmentCard
-                  apartment={apartment}
-                  width={cardWidth}
-                  onPress={(apt) => router.push(`/apartment/${apt.id}` as Href)}
-                />
-              </Animated.View>
-            ))}
-          </View>
+          <>
+            <FlatList
+              key={isRTL ? 'saved-filters-rtl' : 'saved-filters-ltr'}
+              data={SAVED_FILTERS}
+              keyExtractor={(item) => item}
+              horizontal
+              inverted={isRTL}
+              showsHorizontalScrollIndicator={false}
+              style={styles.filtersList}
+              contentContainerStyle={styles.filtersContent}
+              renderItem={({ item }) => {
+                const isActive = selectedNeighborhood === item;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    onPress={() => {
+                      hapticSelection();
+                      setSelectedNeighborhood(item);
+                    }}
+                    style={[styles.filterPill, isActive && styles.filterPillActive]}>
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        isActive && styles.filterPillTextActive,
+                        { writingDirection },
+                      ]}>
+                      {getChipLabel(item)}
+                    </Text>
+                  </Pressable>
+                );
+              }}
+            />
+            {filteredSavedApartments.length === 0 ? (
+              <View style={styles.emptyWrapper}>
+                <Text style={[styles.emptyTitle, { writingDirection }]}>
+                  {t.noSearchResults}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.cardsList}>
+                {filteredSavedApartments.map((apartment, index) => (
+                  <Animated.View
+                    key={apartment.id}
+                    entering={FadeInDown.delay(Math.min(index, 5) * 65).duration(240)}>
+                    <ApartmentCard
+                      apartment={apartment}
+                      width={cardWidth}
+                      onPress={(apt) => router.push(`/apartment/${apt.id}` as Href)}
+                    />
+                  </Animated.View>
+                ))}
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
     </View>
@@ -170,8 +198,11 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surfaceAlt,
   },
   content: {
+    width: '100%',
+    maxWidth: 840,
+    alignSelf: 'center',
     paddingTop: Spacing.base,
-    gap: 18,
+    gap: Spacing.three,
   },
   contentEmptyGrow: {
     flexGrow: 1,
@@ -195,27 +226,22 @@ const styles = StyleSheet.create({
   filtersList: {
     overflow: 'visible',
     flexGrow: 0,
-    marginTop: -8,
-    marginBottom: -10,
   },
   filtersContent: {
     paddingHorizontal: Spacing.base,
-    paddingTop: 8,
-    paddingBottom: 12,
-    gap: 6,
+    paddingVertical: Spacing.one,
+    gap: Spacing.two,
   },
   filterPill: {
-    minWidth: 52,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 17,
+    paddingVertical: Spacing.two,
+    borderRadius: 999,
     backgroundColor: Palette.surface,
     borderWidth: 1,
     borderColor: Palette.border,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Shadows.card,
   },
   filterPillActive: {
     backgroundColor: Palette.surface,
@@ -223,7 +249,7 @@ const styles = StyleSheet.create({
   },
   filterPillText: {
     fontFamily: FontFamilies.medium,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 18,
     color: Palette.textSecondary,
     textAlign: 'center',
@@ -234,16 +260,45 @@ const styles = StyleSheet.create({
   },
   cardsList: {
     paddingHorizontal: Spacing.base,
-    gap: 17,
+    gap: Spacing.three,
     overflow: 'visible',
+  },
+  feedbackState: {
+    minHeight: 180,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.base,
+    gap: Spacing.md,
+  },
+  feedbackText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Palette.textSecondary,
+    textAlign: 'center',
+  },
+  retryButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    backgroundColor: Palette.surface,
+  },
+  retryButtonText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: Palette.primary,
   },
   emptyWrapper: {
     flex: 1,
-    paddingHorizontal: 36,
+    paddingHorizontal: Spacing.four,
     paddingVertical: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16,
+    gap: Spacing.three,
   },
   heartBadgeCircle: {
     width: 72,
@@ -254,7 +309,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyCopy: {
-    gap: 4,
+    gap: Spacing.one,
     alignItems: 'center',
   },
   emptyTitle: {
@@ -266,8 +321,8 @@ const styles = StyleSheet.create({
   },
   emptyBody: {
     fontFamily: FontFamilies.regular,
-    fontSize: 12,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
     color: Palette.textSecondary,
     textAlign: 'center',
   },
@@ -275,7 +330,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     width: '100%',
     height: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: Palette.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -283,7 +338,7 @@ const styles = StyleSheet.create({
   },
   exploreBtnText: {
     fontFamily: FontFamilies.semiBold,
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 21,
     color: Palette.textInverse,
   },

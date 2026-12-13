@@ -35,11 +35,13 @@ import {
 import { BackArrowIcon, CloseCircleIcon } from '@/components/DetailIcons';
 import { PayWhatsAppIcon } from '@/components/Icons';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { getApartmentById } from '@/data/apartments';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
+import { supabase } from '@/lib/supabase';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 import {
   buildWhatsAppContactUrl,
@@ -52,8 +54,6 @@ type ArrivalSlot = 'morning' | 'afternoon' | 'evening' | 'lateNight';
 const WHATSAPP_HELP_URL = buildWhatsAppContactUrl(
   'Hello Addis Beit, I need help with my checkout.',
 );
-
-const BOOKING_REF = 'AS-4829';
 
 export default function CheckoutScreen() {
   const params = useLocalSearchParams<{
@@ -68,6 +68,7 @@ export default function CheckoutScreen() {
   const insets = useSafeAreaInsets();
   const { language, isRTL, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
+  const { session } = useAuth();
   const { profile, updateProfile } = useUser();
   const { showAuthGate } = useAuthGate();
 
@@ -97,6 +98,8 @@ export default function CheckoutScreen() {
   const [phone, setPhone] = useState('');
   const [arrivalSlot, setArrivalSlot] = useState<ArrivalSlot | null>(null);
   const [showEditTripModal, setShowEditTripModal] = useState(false);
+  const [savingBooking, setSavingBooking] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
 
   const guestName = fullName ?? (profile.legalName.trim() || profile.preferredName.trim());
   const guestEmail = email ?? profile.email.trim();
@@ -140,30 +143,66 @@ export default function CheckoutScreen() {
       totalUsd: nights > 0 ? breakdown.total : apartment.pricePerNight,
       depositUsd:
         nights > 0 ? breakdown.deposit30 : Math.round(apartment.pricePerNight * 0.3),
-      bookingReference: BOOKING_REF,
       language,
     });
   };
 
-  const handleNext = () => {
-    if (!canContinue) return;
+  const handleNext = async () => {
+    if (!canContinue || savingBooking) return;
     if (!profile.isSignedIn) {
       showAuthGate('booking');
       return;
     }
+    if (!session?.user.id) {
+      showAuthGate('booking');
+      return;
+    }
+    if (!apartment.ownerId) {
+      setBookingError(t.checkout.listingUnavailable);
+      return;
+    }
+
     hapticLight();
-    updateProfile({ phone: phone.trim() });
-    const query = new URLSearchParams({
-      checkIn: serializeBookingDate(checkIn),
-      checkOut: serializeBookingDate(checkOut),
-      adults: String(guests.adults),
-      children: String(guests.children),
-      infants: String(guests.infants),
-      guestName: guestName.trim(),
-      guestEmail: guestEmail.trim(),
-      guestPhone: phone.trim(),
-    });
-    router.push(`/apartment/${apartment.id}/reserved?${query.toString()}` as Href);
+    setBookingError(null);
+    setSavingBooking(true);
+    try {
+      const { data, error } = await supabase
+        .from('bookings')
+        .insert({
+          listing_id: apartment.id,
+          guest_id: session.user.id,
+          host_id: apartment.ownerId,
+          check_in: serializeBookingDate(checkIn),
+          check_out: serializeBookingDate(checkOut),
+          total_amount: breakdown.total,
+          adults: guests.adults,
+          children: guests.children,
+          infants: guests.infants,
+        })
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      updateProfile({ phone: phone.trim() });
+      const query = new URLSearchParams({
+        bookingId: data.id,
+        checkIn: serializeBookingDate(checkIn),
+        checkOut: serializeBookingDate(checkOut),
+        adults: String(guests.adults),
+        children: String(guests.children),
+        infants: String(guests.infants),
+        guestName: guestName.trim(),
+        guestEmail: guestEmail.trim(),
+        guestPhone: phone.trim(),
+      });
+      router.push(`/apartment/${apartment.id}/reserved?${query.toString()}` as Href);
+    } catch (error) {
+      console.error('Could not create the booking in Supabase.', error);
+      setBookingError(t.checkout.bookingCreateError);
+    } finally {
+      setSavingBooking(false);
+    }
   };
 
   const arrivalOptions: { key: ArrivalSlot; label: string }[] = [
@@ -435,14 +474,24 @@ export default function CheckoutScreen() {
           styles.stickyFooter,
           { paddingBottom: Math.max(insets.bottom, Spacing.three) },
         ]}>
+        {bookingError ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[styles.bookingError, { textAlign, writingDirection }]}>
+            {bookingError}
+          </Text>
+        ) : null}
         <PressableScale
           accessibilityRole="button"
-          accessibilityState={{ disabled: !canContinue }}
-          disabled={!canContinue}
-          onPress={handleNext}
-          style={[styles.nextBtn, !canContinue && styles.nextBtnDisabled]}>
+          accessibilityState={{ disabled: !canContinue || savingBooking }}
+          disabled={!canContinue || savingBooking}
+          onPress={() => void handleNext()}
+          style={[
+            styles.nextBtn,
+            (!canContinue || savingBooking) && styles.nextBtnDisabled,
+          ]}>
           <Text style={[styles.nextBtnText, { writingDirection }]}>
-            {t.checkout.nextButton}
+            {savingBooking ? t.checkout.creatingBooking : t.checkout.nextButton}
           </Text>
         </PressableScale>
 
@@ -553,16 +602,16 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.base,
     paddingTop: Spacing.base,
-    gap: 24,
+    gap: Spacing.four,
   },
   headingBlock: {
-    gap: 6,
+    gap: Spacing.two,
   },
   eyebrow: {
     fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 15,
-    letterSpacing: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0.6,
     color: Palette.primary,
     textTransform: 'uppercase',
   },
@@ -577,8 +626,8 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     borderWidth: 1,
     borderColor: Palette.border,
-    padding: 13,
-    gap: 14,
+    padding: Spacing.md,
+    gap: Spacing.three,
     minHeight: 164,
     ...Shadows.card,
   },
@@ -594,8 +643,8 @@ const styles = StyleSheet.create({
   },
   summaryLocation: {
     fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   summaryTitle: {
@@ -606,14 +655,14 @@ const styles = StyleSheet.create({
   },
   summaryMeta: {
     fontFamily: FontFamilies.regular,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   summaryManaged: {
     fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   sectionStack: {
@@ -641,8 +690,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     paddingHorizontal: Spacing.three,
-    paddingVertical: 13,
-    gap: 12,
+    paddingVertical: Spacing.md,
+    gap: Spacing.md,
     ...Shadows.card,
   },
   tripDatesRow: {
@@ -650,14 +699,14 @@ const styles = StyleSheet.create({
   },
   tripDateCell: {
     flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    gap: Spacing.one,
   },
   tripMicroLabel: {
     fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   tripDateValue: {
@@ -677,14 +726,14 @@ const styles = StyleSheet.create({
   },
   tripFooterText: {
     fontFamily: FontFamilies.regular,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   leadGuestHint: {
     fontFamily: FontFamilies.regular,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   fieldsStack: {
@@ -703,8 +752,8 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 18,
     color: Palette.textSecondary,
   },
   inputField: {
@@ -792,7 +841,7 @@ const styles = StyleSheet.create({
   arrivalChipText: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
-    lineHeight: 15,
+    lineHeight: 18,
     color: Palette.primary,
     textAlign: 'center',
   },
@@ -808,6 +857,12 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     gap: Spacing.two,
     ...Shadows.navbar,
+  },
+  bookingError: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
   },
   depositBadgeRow: {
     marginTop: 2,

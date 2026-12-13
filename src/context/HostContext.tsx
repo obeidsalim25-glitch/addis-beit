@@ -1,71 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Asset } from 'expo-asset';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { type ImageProps } from 'expo-image';
 
 import {
-  APARTMENT_IMAGES,
   inferNeighborhoodFromAddress,
   NEIGHBORHOOD_LOCATIONS,
-  TOUR_IMAGES,
 } from '@/data/apartments';
 import { supabase } from '@/lib/supabase';
 
 const HOST_STORAGE_KEY = '@addis_beit/host_state_v1';
-
-export type HostPhotoKey =
-  | 'hero1'
-  | 'living2'
-  | 'living3'
-  | 'living4'
-  | 'bedroom1'
-  | 'bedroom2'
-  | 'kitchen1'
-  | 'kitchen2'
-  | 'bath1'
-  | 'balcony1'
-  | 'dining1'
-  | 'bole'
-  | 'cmc'
-  | 'kazanchis'
-  | 'oldAirport';
-
-export const HOST_PHOTO_CATALOG: { key: HostPhotoKey; label: string; source: ImageProps['source'] }[] = [
-  { key: 'bole', label: 'Living room', source: APARTMENT_IMAGES.bole },
-  { key: 'bedroom1', label: 'Primary bedroom', source: TOUR_IMAGES.bedroom1 },
-  { key: 'kitchen1', label: 'Kitchen & counter', source: TOUR_IMAGES.kitchen1 },
-  { key: 'bath1', label: 'Full bathroom', source: TOUR_IMAGES.bath1 },
-  { key: 'balcony1', label: 'Balcony view', source: TOUR_IMAGES.balcony1 },
-  { key: 'dining1', label: 'Dining area', source: TOUR_IMAGES.dining1 },
-  { key: 'living2', label: 'Lounge seating', source: TOUR_IMAGES.living2 },
-  { key: 'bedroom2', label: 'Second bedroom', source: TOUR_IMAGES.bedroom2 },
-  { key: 'hero1', label: 'Main suite view', source: TOUR_IMAGES.hero1 },
-  { key: 'kazanchis', label: 'Bright living space', source: APARTMENT_IMAGES.kazanchis },
-  { key: 'cmc', label: 'Quiet terrace room', source: APARTMENT_IMAGES.cmc },
-  { key: 'oldAirport', label: 'Modern dining & den', source: APARTMENT_IMAGES.oldAirport },
-];
-
-export function resolveHostPhotoSource(key: HostPhotoKey): ImageProps['source'] {
-  const found = HOST_PHOTO_CATALOG.find((item) => item.key === key);
-  return found ? found.source : APARTMENT_IMAGES.bole;
-}
-
-export type HostPhotoRoomTag =
-  | 'Living room'
-  | 'Bedroom'
-  | 'Kitchen'
-  | 'Bathroom'
-  | 'Balcony'
-  | 'Building';
-
-export const HOST_PHOTO_ROOM_TAGS: HostPhotoRoomTag[] = [
-  'Living room',
-  'Bedroom',
-  'Kitchen',
-  'Bathroom',
-  'Balcony',
-  'Building',
-];
 
 export interface HostAddisSpecs {
   backupPower: boolean;
@@ -129,11 +71,9 @@ export interface HostListing {
   bathrooms: number;
   amenities: string[];
   addisSpecs: HostAddisSpecs;
-  photoKeys: HostPhotoKey[];
   photoUris?: string[];
   photoOrder?: string[];
   coverPhotoUri?: string;
-  photoTags: Partial<Record<HostPhotoKey, HostPhotoRoomTag>>;
   bookingSetting: 'review_first_5' | 'instant';
   availabilityStatus: 'open' | 'full';
   availableFrom?: string;
@@ -151,67 +91,38 @@ export interface HostListing {
   verification: HostVerificationStatus;
 }
 
-export type HostListingPhoto =
-  | { id: string; kind: 'catalog'; key: HostPhotoKey; source: ImageProps['source'] }
-  | { id: string; kind: 'upload'; uri: string; source: ImageProps['source'] };
+export type HostListingPhoto = {
+  id: string;
+  kind: 'upload';
+  uri: string;
+  source: { uri: string };
+};
 
 export function resolveHostListingPhotos(
-  listing: Pick<HostListing, 'photoKeys' | 'photoUris' | 'photoOrder' | 'coverPhotoUri'>
+  listing: Pick<HostListing, 'photoUris' | 'photoOrder' | 'coverPhotoUri'>
 ): HostListingPhoto[] {
-  const catalogPhotos: HostListingPhoto[] = listing.photoKeys.map((key) => ({
-    id: `catalog:${key}`,
-    kind: 'catalog',
-    key,
-    source: resolveHostPhotoSource(key),
-  }));
   const uploadedPhotos: HostListingPhoto[] = (listing.photoUris ?? []).map((uri) => ({
     id: `upload:${uri}`,
     kind: 'upload',
     uri,
     source: { uri },
   }));
-  const unorderedPhotos = [...catalogPhotos, ...uploadedPhotos];
   const photos = listing.photoOrder?.length
     ? [
         ...listing.photoOrder.flatMap((id) => {
-          const photo = unorderedPhotos.find((item) => item.id === id);
+          const photo = uploadedPhotos.find((item) => item.id === id);
           return photo ? [photo] : [];
         }),
-        ...unorderedPhotos.filter((photo) => !listing.photoOrder?.includes(photo.id)),
+        ...uploadedPhotos.filter((photo) => !listing.photoOrder?.includes(photo.id)),
       ]
-    : unorderedPhotos;
+    : uploadedPhotos;
 
   if (!listing.coverPhotoUri) return photos;
 
-  const coverIndex = photos.findIndex(
-    (photo) => photo.kind === 'upload' && photo.uri === listing.coverPhotoUri
-  );
+  const coverIndex = photos.findIndex((photo) => photo.uri === listing.coverPhotoUri);
   if (coverIndex <= 0) return photos;
 
   return [photos[coverIndex], ...photos.slice(0, coverIndex), ...photos.slice(coverIndex + 1)];
-}
-
-async function getHostPhotoUri(photo: HostListingPhoto): Promise<string> {
-  if (photo.kind === 'upload') return photo.uri;
-
-  const source = photo.source;
-  if (typeof source === 'number') {
-    const asset = await Asset.fromModule(source).downloadAsync();
-    if (!asset.localUri) throw new Error('Selected listing photo could not be loaded.');
-    return asset.localUri;
-  }
-  if (typeof source === 'string') return source;
-  if (
-    source &&
-    typeof source === 'object' &&
-    !Array.isArray(source) &&
-    'uri' in source &&
-    typeof source.uri === 'string'
-  ) {
-    return source.uri;
-  }
-
-  throw new Error('Selected listing photo has an unsupported source.');
 }
 
 function getImageFileExtension(uri: string): string {
@@ -234,6 +145,12 @@ async function publishListingToSupabase(
   if (photos.length === 0) throw new Error('Choose at least one listing photo.');
   if (draft.nightlyRate <= 0) throw new Error('Set a nightly rate before publishing.');
   if (draft.guests <= 0) throw new Error('Set the maximum guest count before publishing.');
+  if (!draft.address.street.trim() || !draft.address.city.trim()) {
+    throw new Error('Enter your listing street and city before publishing.');
+  }
+  if (!draft.address.pinConfirmed) {
+    throw new Error('Confirm your listing location on the map before publishing.');
+  }
 
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
@@ -252,7 +169,7 @@ async function publishListingToSupabase(
     .map((part) => part.trim())
     .filter(Boolean)
     .join(', ');
-  const address = [streetAddress || 'Addis Ababa', draft.address.country.trim()]
+  const address = [streetAddress, draft.address.country.trim()]
     .filter(Boolean)
     .join(', ');
   const title =
@@ -283,7 +200,7 @@ async function publishListingToSupabase(
   try {
     const imageUrls: string[] = [];
     for (const [index, photo] of photos.entries()) {
-      const uri = await getHostPhotoUri(photo);
+      const uri = photo.uri;
       const response = await fetch(uri);
       if (!response.ok && response.status !== 0) {
         throw new Error(`Could not read listing photo ${index + 1}.`);
@@ -382,9 +299,7 @@ export const DEFAULT_DRAFT_LISTING: HostListing = {
     blackoutCurtains: false,
     elevatorFloor: '',
   },
-  photoKeys: [],
   photoUris: [],
-  photoTags: {},
   bookingSetting: 'review_first_5',
   availabilityStatus: 'open',
   nightlyRate: 0,
@@ -504,14 +419,15 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
       ? raw.photoUris.filter((uri): uri is string => typeof uri === 'string')
       : [],
     photoOrder: Array.isArray(raw.photoOrder)
-      ? raw.photoOrder.filter((id): id is string => typeof id === 'string')
+      ? raw.photoOrder.filter(
+          (id): id is string => typeof id === 'string' && id.startsWith('upload:'),
+        )
       : [],
     coverPhotoUri: typeof raw.coverPhotoUri === 'string' ? raw.coverPhotoUri : undefined,
     availabilityStatus,
     availableFrom,
     address: { ...DEFAULT_DRAFT_LISTING.address, ...(raw.address ?? {}) },
     addisSpecs: { ...DEFAULT_DRAFT_LISTING.addisSpecs, ...(raw.addisSpecs ?? {}) },
-    photoTags: { ...DEFAULT_DRAFT_LISTING.photoTags, ...(raw.photoTags ?? {}) },
     stayAddOns: {
       airportPickup: {
         ...DEFAULT_DRAFT_LISTING.stayAddOns.airportPickup,
@@ -536,7 +452,7 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
 }
 
 export function computeListingReadiness(listing: HostListing): ListingReadiness {
-  const photoCount = (listing.photoKeys?.length ?? 0) + (listing.photoUris?.length ?? 0);
+  const photoCount = listing.photoUris?.length ?? 0;
   const hasFivePhotos = photoCount >= 5;
   const hasCover = photoCount >= 1;
   const hasPin = Boolean(listing.address?.pinConfirmed);
@@ -662,7 +578,6 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
       createdAtLabel: 'Today',
       title: published.title,
       description: published.description,
-      photoKeys: [],
       photoUris: published.images,
       photoOrder: published.images.map((uri) => `upload:${uri}`),
       coverPhotoUri: published.images[0],

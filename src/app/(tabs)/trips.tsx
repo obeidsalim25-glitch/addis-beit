@@ -1,14 +1,12 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
-import React, { type ComponentRef, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -17,107 +15,113 @@ import { PressableScale } from '@/components/AnimatedPrimitives';
 import { Header } from '@/components/Header';
 import { FullScreenDialog } from '@/components/SpringBottomSheet';
 import {
-  addDaysToBookingDate,
-  calculatePriceBreakdown,
+  computeNights,
   formatDateWithYear,
   formatShortDate,
   getTodayBookingDate,
+  parseBookingDate,
+  serializeBookingDate,
 } from '@/components/booking/DateRangeCalendar';
-import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
-import { useLanguage } from '@/context/LanguageContext';
-import { getApartmentById } from '@/data/apartments';
+import { NavTripsIcon } from '@/components/Icons';
+import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
+import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
+import { APARTMENT_IMAGES } from '@/data/apartments';
+import { useUserBookings, type UserBooking } from '@/hooks/useUserBookings';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
+import { formatBookingReference } from '@/utils/bookingReference';
 import { openWhatsAppBooking } from '@/utils/whatsapp';
 
 type TripsTab = 'upcoming' | 'past' | 'canceled';
 
-const UPCOMING_REF = 'AS-4829';
-const PAST_REF = 'AS-3716';
+function getBookingTab(booking: UserBooking, today: string): TripsTab {
+  if (booking.status === 'cancelled') return 'canceled';
+  if (booking.status === 'completed' || booking.check_out < today) return 'past';
+  return 'upcoming';
+}
+
+function resolveNeighborhood(value: string | null): NeighborhoodKey | null {
+  const normalized = value?.toLowerCase().replace(/[\s_-]+/g, '');
+  if (normalized === 'bole' || normalized?.includes('بولي')) return 'bole';
+  if (normalized === 'kazanchis' || normalized?.includes('كازانشيس')) return 'kazanchis';
+  if (normalized === 'cmc' || normalized?.includes('سيإمسي')) return 'cmc';
+  if (normalized === 'oldairport' || normalized?.includes('المطار')) return 'oldAirport';
+  return null;
+}
 
 export default function TripsScreen() {
   const router = useRouter();
   const { language, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
-
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { bookings, loading, error, retry } = useUserBookings();
   const [activeTab, setActiveTab] = useState<TripsTab>('upcoming');
-  const [guideSectionY, setGuideSectionY] = useState<number>(0);
+  const [selectedBooking, setSelectedBooking] = useState<UserBooking | null>(null);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  const [whatsAppError, setWhatsAppError] = useState(false);
 
-  const [lookupRef, setLookupRef] = useState('');
-  const [lookupPhone, setLookupPhone] = useState('');
-  const [lookupFeedback, setLookupFeedback] = useState<string | null>(null);
+  const groupedBookings = useMemo(() => {
+    const today = serializeBookingDate(getTodayBookingDate());
+    const groups: Record<TripsTab, UserBooking[]> = {
+      upcoming: [],
+      past: [],
+      canceled: [],
+    };
 
-  const upcomingApartment = getApartmentById('bole-modern-suite');
-  const pastApartment = getApartmentById('old-airport-garden');
-
-  const today = getTodayBookingDate();
-  const upcomingCheckIn = addDaysToBookingDate(today, 3);
-  const upcomingCheckOut = addDaysToBookingDate(today, 6);
-  const upcomingBreakdown = calculatePriceBreakdown(
-    upcomingApartment.pricePerNight,
-    upcomingApartment.cleaningFee,
-    3,
-  );
-  const upcomingDatesSummary = `${formatShortDate(upcomingCheckIn, t.details.months.shortNames)} – ${formatShortDate(upcomingCheckOut, t.details.months.shortNames)}, ${upcomingCheckOut.year}`;
-
-  const pastTotalUsd = 1630;
-  const pastDatesLabel =
-    language === 'ar' ? 'أكتوبر 4 - أكتوبر 28, 2026' : 'Oct 4 - Oct 28, 2026';
-
-  const handleOpenWhatsAppNow = () => {
-    hapticLight();
-    void openWhatsAppBooking({
-      apartmentName: upcomingApartment.title[language],
-      checkInLabel: formatDateWithYear(upcomingCheckIn, t.details.months.shortNames),
-      checkOutLabel: formatDateWithYear(upcomingCheckOut, t.details.months.shortNames),
-      nights: 3,
-      guestsCount: 2,
-      totalUsd: upcomingBreakdown.total,
-      depositUsd: upcomingBreakdown.deposit30,
-      bookingReference: UPCOMING_REF,
-      language,
-    });
-  };
-
-  const handleLookupBooking = () => {
-    hapticSelection();
-    const cleaned = lookupRef.trim().toUpperCase();
-    if (cleaned === PAST_REF) {
-      setLookupFeedback(null);
-      setActiveTab('past');
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-    } else if (cleaned === UPCOMING_REF || cleaned === '') {
-      setLookupFeedback(null);
-      setActiveTab('upcoming');
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-    } else {
-      setLookupFeedback(t.tripsScreen.lookupNotFound);
+    for (const booking of bookings) {
+      groups[getBookingTab(booking, today)].push(booking);
     }
-  };
+
+    groups.past.sort((a, b) => b.check_in.localeCompare(a.check_in));
+    groups.canceled.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return groups;
+  }, [bookings]);
 
   const tabs: { key: TripsTab; label: string }[] = [
-    { key: 'upcoming', label: t.tripsScreen.tabUpcoming(1) },
-    { key: 'past', label: t.tripsScreen.tabPast(1) },
-    { key: 'canceled', label: t.tripsScreen.tabCanceled(0) },
+    { key: 'upcoming', label: t.tripsScreen.tabUpcoming(groupedBookings.upcoming.length) },
+    { key: 'past', label: t.tripsScreen.tabPast(groupedBookings.past.length) },
+    { key: 'canceled', label: t.tripsScreen.tabCanceled(groupedBookings.canceled.length) },
   ];
+  const activeBookings = groupedBookings[activeTab];
+
+  const handleOpenWhatsAppNow = async () => {
+    if (!selectedBooking?.listing) return;
+
+    hapticLight();
+    const checkIn = parseBookingDate(selectedBooking.check_in);
+    const checkOut = parseBookingDate(selectedBooking.check_out);
+    const total = Number(selectedBooking.total_amount);
+    const opened = await openWhatsAppBooking({
+      apartmentName: selectedBooking.listing.title,
+      checkInLabel: checkIn
+        ? formatDateWithYear(checkIn, t.details.months.shortNames)
+        : selectedBooking.check_in,
+      checkOutLabel: checkOut
+        ? formatDateWithYear(checkOut, t.details.months.shortNames)
+        : selectedBooking.check_out,
+      nights: computeNights(checkIn, checkOut),
+      guestsCount:
+        selectedBooking.adults + selectedBooking.children + selectedBooking.infants,
+      totalUsd: total,
+      depositUsd: Math.round(total * 0.3),
+      bookingReference: formatBookingReference(selectedBooking.id),
+      language,
+    });
+
+    setWhatsAppError(!opened);
+  };
+
+  const closeWhatsAppModal = () => {
+    setShowWhatsAppModal(false);
+    setSelectedBooking(null);
+    setWhatsAppError(false);
+  };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.screen}>
       <Header />
 
       <ScrollView
-        ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          activeTab === 'canceled' && styles.contentGrow,
-          { paddingBottom: 24 },
-        ]}>
-        {/* Heading */}
+        contentContainerStyle={styles.content}>
         <View style={[styles.headingBlock, { alignItems: alignStart }]}>
           <Text style={[styles.title, { textAlign, writingDirection }]}>
             {t.tripsScreen.title}
@@ -127,7 +131,6 @@ export default function TripsScreen() {
           </Text>
         </View>
 
-        {/* Segmented Underlined Tabs */}
         <View style={[styles.tabsBar, { flexDirection: rowDirection }]}>
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -155,297 +158,283 @@ export default function TripsScreen() {
           })}
         </View>
 
-        {/* UPCOMING TAB */}
-        {activeTab === 'upcoming' && (
-          <Animated.View entering={FadeInDown.duration(280)} style={styles.sectionStack}>
-            <Pressable
-              onPress={() =>
-                router.push(`/apartment/${upcomingApartment.id}` as Href)
-              }
-              style={styles.tripCard}>
-              <View style={styles.photoBox}>
-                <Image
-                  source={upcomingApartment.image}
-                  style={styles.tripPhoto}
-                  contentFit="cover"
-                />
-                <View style={styles.statusPill}>
-                  <Text style={[styles.statusPillText, { writingDirection }]}>
-                    {t.tripsScreen.awaitingBadge(UPCOMING_REF)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.tripMetaBody}>
-                <View style={[styles.tripTitleBlock, { alignItems: alignStart }]}>
-                  <Text style={[styles.tripAptTitle, { textAlign, writingDirection }]}>
-                    {upcomingApartment.title[language]}
-                  </Text>
-                  <View style={[styles.datesGuestsRow, { flexDirection: rowDirection }]}>
-                    <Text style={[styles.metaSubtext, { writingDirection }]}>
-                      {upcomingDatesSummary}
-                    </Text>
-                    <Text style={[styles.metaSubtext, { writingDirection }]}>
-                      {t.guestModal.summary(2, 0, 0)}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={[styles.totalDepositRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.stayTotalWrap, { flexDirection: rowDirection }]}>
-                    <Text style={[styles.stayTotalLabel, { writingDirection }]}>
-                      {t.priceModal.totalUsd}
-                    </Text>
-                    <Text style={styles.stayTotalAmount}>
-                      ${upcomingBreakdown.total}
-                    </Text>
-                  </View>
-                  <Text style={[styles.depositDueText, { writingDirection }]}>
-                    {t.tripsScreen.depositDue(upcomingBreakdown.deposit30)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.cardDivider} />
-
-              <View style={styles.cardActionsStack}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    hapticLight();
-                    setShowWhatsAppModal(true);
-                  }}
-                  style={({ pressed }) => [
-                    styles.primaryPillBtn,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text style={[styles.primaryPillBtnText, { writingDirection }]}>
-                    {t.tripsScreen.completePaymentCta}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    hapticSelection();
-                    scrollRef.current?.scrollTo({
-                      y: Math.max(0, guideSectionY - 12),
-                      animated: true,
-                    });
-                  }}
-                  style={({ pressed }) => [
-                    styles.secondaryPillBtn,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text style={[styles.secondaryPillBtnText, { writingDirection }]}>
-                    {t.tripsScreen.viewGuideCta}
-                  </Text>
-                </Pressable>
-              </View>
-            </Pressable>
-
-            {/* Check-in & Guide */}
-            <View
-              onLayout={(e) => setGuideSectionY(e.nativeEvent.layout.y)}
-              style={[styles.infoCard, { alignItems: alignStart }]}>
-              <Text style={[styles.infoCardTitle, { textAlign, writingDirection }]}>
-                {t.tripsScreen.checkInGuideTitle}
-              </Text>
-              <Text style={[styles.infoCardLine, { textAlign, writingDirection }]}>
-                {t.tripsScreen.checkInOutLine}
-              </Text>
-              <Text style={[styles.infoCardBody, { textAlign, writingDirection }]}>
-                {t.tripsScreen.accessWifiLine}
-              </Text>
-              <View style={[styles.locationBlock, { alignItems: alignStart }]}>
-                <Text style={[styles.infoCardBody, { textAlign, writingDirection }]}>
-                  {t.tripsScreen.locationLine}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    hapticSelection();
-                    router.push(`/apartment/${upcomingApartment.id}` as Href);
-                  }}
-                  hitSlop={6}>
-                  <Text style={[styles.viewLocationLink, { writingDirection }]}>
-                    {t.tripsScreen.viewLocation}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-
-            {/* House Rules */}
-            <View style={[styles.infoCard, { alignItems: alignStart }]}>
-              <Text style={[styles.infoCardTitle, { textAlign, writingDirection }]}>
-                {t.tripsScreen.houseRulesTitle}
-              </Text>
-              <Text style={[styles.infoCardBody, { textAlign, writingDirection }]}>
-                {t.tripsScreen.houseRulesBody}
-              </Text>
-            </View>
-          </Animated.View>
-        )}
-
-        {/* PAST TAB */}
-        {activeTab === 'past' && (
-          <View style={styles.sectionStack}>
-            <Pressable
-              onPress={() => router.push(`/apartment/${pastApartment.id}` as Href)}
-              style={styles.tripCard}>
-              <View style={styles.photoBox}>
-                <Image
-                  source={pastApartment.image}
-                  style={styles.tripPhoto}
-                  contentFit="cover"
-                />
-                <View style={styles.statusPill}>
-                  <Text style={[styles.statusPillText, { writingDirection }]}>
-                    {t.tripsScreen.completedBadge(PAST_REF)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.tripMetaBody}>
-                <View style={[styles.tripTitleBlock, { alignItems: alignStart }]}>
-                  <Text style={[styles.tripAptTitle, { textAlign, writingDirection }]}>
-                    {pastApartment.title[language]}
-                  </Text>
-                  <View style={[styles.datesGuestsRow, { flexDirection: rowDirection }]}>
-                    <Text style={[styles.metaSubtext, { writingDirection }]}>
-                      {pastDatesLabel}
-                    </Text>
-                    <Text style={[styles.metaSubtext, { writingDirection }]}>
-                      {t.guestModal.summary(4, 0, 0)}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={[styles.totalDepositRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.stayTotalWrap, { flexDirection: rowDirection }]}>
-                    <Text style={[styles.stayTotalLabel, { writingDirection }]}>
-                      {t.priceModal.totalUsd}
-                    </Text>
-                    <Text style={styles.stayTotalAmount}>${pastTotalUsd}</Text>
-                  </View>
-                  <Text style={[styles.depositDueText, { writingDirection }]}>
-                    {t.tripsScreen.paidInFull(pastTotalUsd)}
-                  </Text>
-                </View>
-              </View>
-            </Pressable>
-          </View>
-        )}
-
-        {/* CANCELED TAB */}
-        {activeTab === 'canceled' && (
-          <View style={styles.canceledEmptyWrap}>
-            <Text style={[styles.canceledTitle, { writingDirection }]}>
-              {t.tripsScreen.canceledEmptyTitle}
-            </Text>
-            <Text style={[styles.canceledBody, { writingDirection }]}>
-              {t.tripsScreen.canceledEmptyBody}
+        {loading ? (
+          <View style={styles.feedbackState}>
+            <ActivityIndicator color={Palette.primary} />
+            <Text style={[styles.feedbackText, { writingDirection }]}>
+              {t.tripsScreen.bookingsLoading}
             </Text>
           </View>
-        )}
-
-        {/* Find a booking lookup card (shown on Upcoming & Past tabs) */}
-        {activeTab !== 'canceled' && (
-          <View style={[styles.findBookingCard, { alignItems: alignStart }]}>
-            <View style={{ gap: 4, width: '100%' }}>
-              <Text style={[styles.findTitle, { textAlign, writingDirection }]}>
-                {t.tripsScreen.findBookingTitle}
-              </Text>
-              <Text style={[styles.findSubtitle, { textAlign, writingDirection }]}>
-                {t.tripsScreen.findBookingSubtitle}
-              </Text>
-            </View>
-
-            <View style={styles.inputsStack}>
-              <TextInput
-                value={lookupRef}
-                onChangeText={setLookupRef}
-                autoCapitalize="characters"
-                placeholder={t.tripsScreen.referencePlaceholder}
-                placeholderTextColor={Palette.textSecondary}
-                style={[styles.lookupInput, { textAlign, writingDirection }]}
-              />
-              <TextInput
-                value={lookupPhone}
-                onChangeText={setLookupPhone}
-                keyboardType="phone-pad"
-                placeholder={t.tripsScreen.whatsappPlaceholder}
-                placeholderTextColor={Palette.textSecondary}
-                style={[styles.lookupInput, { textAlign }]}
-              />
-            </View>
-
-            {lookupFeedback && (
-              <Text style={[styles.lookupFeedbackText, { textAlign, writingDirection }]}>
-                {lookupFeedback}
-              </Text>
-            )}
-
+        ) : error ? (
+          <View style={styles.feedbackState}>
+            <Text style={[styles.feedbackTitle, { textAlign, writingDirection }]}>
+              {t.tripsScreen.bookingsLoadError}
+            </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={handleLookupBooking}
-              style={({ pressed }) => [styles.lookupBtn, pressed && styles.pressed]}>
-              <Text style={[styles.lookupBtnText, { writingDirection }]}>
-                {t.tripsScreen.lookupCta}
+              onPress={retry}
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={[styles.secondaryButtonText, { writingDirection }]}>
+                {t.tripsScreen.retryBookings}
               </Text>
             </Pressable>
+          </View>
+        ) : activeBookings.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <NavTripsIcon size={28} color={Palette.primary} />
+            </View>
+            <Text style={[styles.emptyTitle, { textAlign, writingDirection }]}>
+              {activeTab === 'upcoming'
+                ? t.tripsScreen.emptyUpcomingTitle
+                : activeTab === 'past'
+                  ? t.tripsScreen.emptyPastTitle
+                  : t.tripsScreen.canceledEmptyTitle}
+            </Text>
+            <Text style={[styles.emptyBody, { textAlign, writingDirection }]}>
+              {activeTab === 'upcoming'
+                ? t.tripsScreen.emptyUpcomingBody
+                : activeTab === 'past'
+                  ? t.tripsScreen.emptyPastBody
+                  : t.tripsScreen.canceledEmptyBody}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.replace('/(tabs)' as Href)}
+              style={({ pressed }) => [
+                styles.emptyButton,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={[styles.emptyButtonText, { writingDirection }]}>
+                {t.tripsScreen.exploreApartments}
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.sectionStack}>
+            {activeBookings.map((booking) => {
+              const reference = formatBookingReference(booking.id);
+              const neighborhoodKey = resolveNeighborhood(
+                booking.listing?.neighborhood ?? null,
+              );
+              const listingTitle =
+                booking.listing?.title ?? t.tripsScreen.listingUnavailable;
+              const listingImage = booking.listing?.images[0];
+              const checkIn = parseBookingDate(booking.check_in);
+              const checkOut = parseBookingDate(booking.check_out);
+              const datesLabel =
+                checkIn && checkOut
+                  ? `${formatShortDate(checkIn, t.details.months.shortNames)} – ${formatShortDate(checkOut, t.details.months.shortNames)}, ${checkOut.year}`
+                  : `${booking.check_in} – ${booking.check_out}`;
+              const statusLabel =
+                activeTab === 'canceled'
+                  ? t.tripsScreen.canceledBadge(reference)
+                  : activeTab === 'past'
+                    ? booking.status === 'completed'
+                      ? t.tripsScreen.completedBadge(reference)
+                      : t.tripsScreen.pastBadge(reference)
+                    : booking.status === 'confirmed'
+                      ? t.tripsScreen.confirmedBadge(reference)
+                      : t.tripsScreen.awaitingBadge(reference);
+              const total = Number(booking.total_amount);
+              const canCompletePayment =
+                activeTab === 'upcoming' &&
+                booking.status === 'pending' &&
+                Boolean(booking.listing);
+
+              return (
+                <Animated.View
+                  key={booking.id}
+                  entering={FadeInDown.duration(240)}
+                  style={styles.tripCard}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !booking.listing }}
+                    disabled={!booking.listing}
+                    onPress={() =>
+                      router.push(`/apartment/${booking.listing_id}` as Href)
+                    }
+                    style={({ pressed }) => [
+                      styles.cardDetails,
+                      pressed && styles.pressed,
+                    ]}>
+                    <View style={styles.photoBox}>
+                      <Image
+                        source={
+                          listingImage
+                            ? { uri: listingImage }
+                            : APARTMENT_IMAGES[neighborhoodKey ?? 'bole']
+                        }
+                        style={styles.tripPhoto}
+                        contentFit="cover"
+                      />
+                      <View style={styles.statusPill}>
+                        <Text
+                          style={[styles.statusPillText, { writingDirection }]}
+                          numberOfLines={2}>
+                          {statusLabel}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.tripMetaBody, { alignItems: alignStart }]}>
+                      <Text
+                        style={[styles.tripTitle, { textAlign, writingDirection }]}
+                        numberOfLines={2}>
+                        {listingTitle}
+                      </Text>
+                      <Text style={[styles.neighborhood, { textAlign, writingDirection }]}>
+                        {neighborhoodKey
+                          ? t.neighborhoods[neighborhoodKey]
+                          : booking.listing?.neighborhood ??
+                            t.tripsScreen.listingUnavailable}
+                      </Text>
+
+                      <View style={[styles.metaRow, { flexDirection: rowDirection }]}>
+                        <Text style={[styles.metaText, { writingDirection }]}>
+                          {datesLabel}
+                        </Text>
+                        <Text style={[styles.metaText, { writingDirection }]}>
+                          {t.guestModal.summary(
+                            booking.adults,
+                            booking.children,
+                            booking.infants,
+                          )}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.totalRow, { flexDirection: rowDirection }]}>
+                        <Text style={[styles.totalLabel, { writingDirection }]}>
+                          {t.priceModal.totalUsd}
+                        </Text>
+                        <Text style={styles.totalAmount}>${total}</Text>
+                      </View>
+                      {canCompletePayment ? (
+                        <Text style={[styles.depositText, { writingDirection }]}>
+                          {t.tripsScreen.depositDue(Math.round(total * 0.3))}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+
+                  {activeTab === 'upcoming' ? (
+                    <View style={[styles.instructions, { alignItems: alignStart }]}>
+                      <Text style={[styles.instructionsTitle, { textAlign, writingDirection }]}>
+                        {t.tripsScreen.checkInInstructionsTitle}
+                      </Text>
+                      <Text style={[styles.instructionsText, { textAlign, writingDirection }]}>
+                        {booking.accessDetails?.check_in_instructions.trim() ||
+                          t.tripsScreen.checkInInstructionsPending}
+                      </Text>
+                      <Text style={[styles.instructionsTitle, { textAlign, writingDirection }]}>
+                        {t.tripsScreen.checkOutInstructionsTitle}
+                      </Text>
+                      <Text style={[styles.instructionsText, { textAlign, writingDirection }]}>
+                        {booking.accessDetails?.check_out_instructions.trim() ||
+                          t.tripsScreen.checkOutInstructionsPending}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <View style={[styles.actions, { flexDirection: rowDirection }]}>
+                    {canCompletePayment ? (
+                      <PressableScale
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setSelectedBooking(booking);
+                          setWhatsAppError(false);
+                          setShowWhatsAppModal(true);
+                        }}
+                        style={styles.primaryButton}>
+                        <Text style={[styles.primaryButtonText, { writingDirection }]}>
+                          {t.tripsScreen.completePaymentCta}
+                        </Text>
+                      </PressableScale>
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: !booking.listing }}
+                      disabled={!booking.listing}
+                      onPress={() =>
+                        router.push(`/apartment/${booking.listing_id}` as Href)
+                      }
+                      style={({ pressed }) => [
+                        styles.secondaryButton,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text style={[styles.secondaryButtonText, { writingDirection }]}>
+                        {t.tripsScreen.viewListingCta}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </Animated.View>
+              );
+            })}
           </View>
         )}
       </ScrollView>
 
-      {/* WhatsApp Payment Overlay (`1044:4674`) */}
       <FullScreenDialog
         visible={showWhatsAppModal}
-        onClose={() => setShowWhatsAppModal(false)}>
-        <View style={[styles.whatsappModalInner, { alignItems: alignStart }]}>
-          <View style={{ gap: 4, width: '100%' }}>
-            <Text style={[styles.modalTitle, { textAlign, writingDirection }]}>
-              {t.tripsScreen.whatsappModalTitle}
-            </Text>
-            <Text style={[styles.modalBodyText, { textAlign, writingDirection }]}>
-              {t.tripsScreen.whatsappModalBody(
-                UPCOMING_REF,
-                upcomingBreakdown.deposit30,
-              )}
-            </Text>
+        onClose={closeWhatsAppModal}>
+        {selectedBooking ? (
+          <View style={[styles.modalInner, { alignItems: alignStart }]}>
+            <View style={{ gap: 6, width: '100%' }}>
+              <Text style={[styles.modalTitle, { textAlign, writingDirection }]}>
+                {t.tripsScreen.whatsappModalTitle}
+              </Text>
+              <Text style={[styles.modalBody, { textAlign, writingDirection }]}>
+                {t.tripsScreen.whatsappModalBody(
+                  formatBookingReference(selectedBooking.id),
+                  Math.round(Number(selectedBooking.total_amount) * 0.3),
+                )}
+              </Text>
+            </View>
+
+            <View style={styles.depositBox}>
+              <Text style={styles.referenceText}>
+                {formatBookingReference(selectedBooking.id)}
+              </Text>
+              <Text style={[styles.depositText, { textAlign, writingDirection }]}>
+                {t.tripsScreen.depositDueLabel(
+                  Math.round(Number(selectedBooking.total_amount) * 0.3),
+                )}
+              </Text>
+            </View>
+
+            {whatsAppError ? (
+              <Text style={[styles.errorText, { textAlign, writingDirection }]}>
+                {t.tripsScreen.whatsAppOpenError}
+              </Text>
+            ) : null}
+
+            <PressableScale
+              accessibilityRole="button"
+              onPress={() => void handleOpenWhatsAppNow()}
+              style={styles.primaryButton}>
+              <Text style={[styles.primaryButtonText, { writingDirection }]}>
+                {t.tripsScreen.openWhatsAppCta}
+              </Text>
+            </PressableScale>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={closeWhatsAppModal}
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={[styles.secondaryButtonText, { writingDirection }]}>
+                {t.tripsScreen.backToTripCta}
+              </Text>
+            </Pressable>
           </View>
-
-          <View style={[styles.depositReminderBox, { alignItems: alignStart }]}>
-            <Text style={styles.reminderRef}>{UPCOMING_REF}</Text>
-            <Text style={[styles.reminderAmount, { textAlign, writingDirection }]}>
-              {t.tripsScreen.depositDueLabel(upcomingBreakdown.deposit30)}
-            </Text>
-          </View>
-
-          <PressableScale
-            accessibilityRole="button"
-            onPress={handleOpenWhatsAppNow}
-            style={styles.modalPrimaryBtn}>
-            <Text style={[styles.modalPrimaryBtnText, { writingDirection }]}>
-              {t.tripsScreen.openWhatsAppCta}
-            </Text>
-          </PressableScale>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              hapticSelection();
-              setShowWhatsAppModal(false);
-            }}
-            style={({ pressed }) => [styles.modalSecondaryBtn, pressed && styles.pressed]}>
-            <Text style={[styles.modalSecondaryBtnText, { writingDirection }]}>
-              {t.tripsScreen.backToTripCta}
-            </Text>
-          </Pressable>
-        </View>
+        ) : null}
       </FullScreenDialog>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -455,12 +444,11 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surfaceAlt,
   },
   content: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.base,
     paddingTop: Spacing.base,
+    paddingBottom: Spacing.four,
     gap: Spacing.base,
-  },
-  contentGrow: {
-    flexGrow: 1,
   },
   headingBlock: {
     gap: 4,
@@ -474,15 +462,35 @@ const styles = StyleSheet.create({
   subtitle: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
     color: Palette.textSecondary,
+  },
+  emptyButton: {
+    width: '100%',
+    maxWidth: 340,
+    minHeight: 48,
+    borderRadius: 9999,
+    backgroundColor: Palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.base,
+    paddingVertical: 10,
+    marginTop: Spacing.sm,
+  },
+  emptyButtonText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 21,
+    color: Palette.textInverse,
+    textAlign: 'center',
   },
   tabsBar: {
     width: '100%',
   },
   tabItem: {
     flex: 1,
-    minHeight: 46,
+    minWidth: 0,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 10,
@@ -508,24 +516,76 @@ const styles = StyleSheet.create({
   tabTrackActive: {
     backgroundColor: Palette.primary,
   },
+  feedbackState: {
+    flexGrow: 1,
+    minHeight: 240,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.two,
+  },
+  feedbackText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Palette.textSecondary,
+    textAlign: 'center',
+  },
+  feedbackTitle: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 15,
+    lineHeight: 23,
+    color: Palette.textPrimary,
+  },
+  emptyState: {
+    flexGrow: 1,
+    minHeight: 280,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.three,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 20,
+    lineHeight: 29,
+    color: Palette.textPrimary,
+  },
+  emptyBody: {
+    maxWidth: 380,
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Palette.textSecondary,
+  },
   sectionStack: {
-    gap: 18,
-    overflow: 'visible',
+    gap: Spacing.base,
   },
   tripCard: {
     backgroundColor: Palette.surface,
-    borderRadius: 18,
-    paddingTop: 4,
-    paddingBottom: 14,
-    paddingHorizontal: 7,
-    gap: 12,
-    ...Shadows.card,
+    borderRadius: Radii.card,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    padding: Spacing.three,
+    gap: Spacing.md,
+  },
+  cardDetails: {
+    gap: Spacing.md,
   },
   photoBox: {
     width: '100%',
     aspectRatio: 2.05,
     maxHeight: 220,
-    borderRadius: 18,
+    borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
     alignItems: 'center',
@@ -541,299 +601,186 @@ const styles = StyleSheet.create({
     left: 0,
   },
   statusPill: {
+    maxWidth: '94%',
     backgroundColor: Palette.surface,
     borderRadius: 88,
     paddingHorizontal: 14,
-    paddingVertical: 6,
-    maxWidth: '92%',
+    paddingVertical: 7,
   },
   statusPillText: {
-    fontFamily: FontFamilies.regular,
+    fontFamily: FontFamilies.medium,
     fontSize: 11,
     lineHeight: 16,
     color: Palette.primary,
     textAlign: 'center',
   },
   tripMetaBody: {
-    paddingHorizontal: 8,
-    gap: 14,
+    width: '100%',
+    gap: 6,
   },
-  tripTitleBlock: {
-    gap: 4,
-  },
-  tripAptTitle: {
+  tripTitle: {
+    width: '100%',
     fontFamily: FontFamilies.semiBold,
     fontSize: 18,
     lineHeight: 25,
     color: Palette.textPrimary,
   },
-  datesGuestsRow: {
+  neighborhood: {
     width: '100%',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    fontFamily: FontFamilies.medium,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.primary,
+  },
+  metaRow: {
+    width: '100%',
     flexWrap: 'wrap',
-  },
-  metaSubtext: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 11,
-    lineHeight: 16,
-    color: Palette.textSecondary,
-  },
-  totalDepositRow: {
-    width: '100%',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    marginTop: 4,
   },
-  stayTotalWrap: {
-    alignItems: 'baseline',
-    gap: 6,
+  metaText: {
+    flexShrink: 1,
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 19,
+    color: Palette.textSecondary,
   },
-  stayTotalLabel: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 15,
+  totalRow: {
+    width: '100%',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 4,
+  },
+  totalLabel: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 14,
     lineHeight: 21,
     color: Palette.textPrimary,
   },
-  stayTotalAmount: {
+  totalAmount: {
+    flexShrink: 0,
     fontFamily: FontFamilies.semiBold,
-    fontSize: 19,
+    fontSize: 18,
     lineHeight: 24,
     color: Palette.textPrimary,
   },
-  depositDueText: {
+  depositText: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
     lineHeight: 20,
     color: Palette.primary,
   },
-  cardDivider: {
-    height: 1,
-    backgroundColor: '#E3E7E4',
-    marginHorizontal: 8,
-  },
-  cardActionsStack: {
-    paddingHorizontal: 8,
-    gap: 12,
-  },
-  primaryPillBtn: {
-    minHeight: 46,
-    borderRadius: 20,
-    backgroundColor: Palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    ...Shadows.card,
-  },
-  primaryPillBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: Palette.textInverse,
-  },
-  secondaryPillBtn: {
-    minHeight: 46,
-    borderRadius: 20,
-    backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    ...Shadows.card,
-  },
-  secondaryPillBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: Palette.primary,
-  },
-  infoCard: {
-    backgroundColor: Palette.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    padding: 16,
-    gap: 10,
-    ...Shadows.card,
-  },
-  infoCardTitle: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 16,
-    lineHeight: 24,
-    color: Palette.textPrimary,
-  },
-  infoCardLine: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Palette.textPrimary,
-  },
-  infoCardBody: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Palette.textSecondary,
-  },
-  locationBlock: {
-    gap: 4,
+  instructions: {
     width: '100%',
-  },
-  viewLocationLink: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 13,
-    lineHeight: 20,
-    color: Palette.primary,
-  },
-  canceledEmptyWrap: {
-    flex: 1,
-    minHeight: 260,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
     gap: 6,
+    borderTopWidth: 1,
+    borderTopColor: Palette.border,
+    paddingTop: Spacing.md,
   },
-  canceledTitle: {
+  instructionsTitle: {
+    width: '100%',
     fontFamily: FontFamilies.semiBold,
-    fontSize: 20,
-    lineHeight: 30,
+    fontSize: 14,
+    lineHeight: 21,
     color: Palette.textPrimary,
-    textAlign: 'center',
+    marginTop: 2,
   },
-  canceledBody: {
+  instructionsText: {
+    width: '100%',
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 19,
-    color: Palette.textSecondary,
-    textAlign: 'center',
-  },
-  findBookingCard: {
-    backgroundColor: Palette.surface,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 20,
-    gap: 14,
-    ...Shadows.card,
-  },
-  findTitle: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 16,
-    lineHeight: 24,
-    color: Palette.textPrimary,
-  },
-  findSubtitle: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 12,
-    lineHeight: 19,
-    color: Palette.textSecondary,
-  },
-  inputsStack: {
-    width: '100%',
-    gap: 12,
-  },
-  lookupInput: {
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    paddingHorizontal: 15,
-    fontFamily: FontFamilies.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: Palette.textPrimary,
-    ...Shadows.card,
-  },
-  lookupFeedbackText: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 12,
-    color: '#B91C1C',
-  },
-  lookupBtn: {
-    width: '100%',
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lookupBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 14,
-    lineHeight: 20,
-    color: Palette.primary,
-  },
-  whatsappModalInner: {
-    width: '100%',
-    gap: 16,
-  },
-  modalTitle: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 21,
-    lineHeight: 30,
-    color: Palette.primary,
-  },
-  modalBodyText: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 14,
     lineHeight: 21,
     color: Palette.textSecondary,
   },
-  depositReminderBox: {
+  actions: {
     width: '100%',
-    backgroundColor: Palette.primarySoft,
-    borderRadius: 12,
-    padding: 12,
-    gap: 4,
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
   },
-  reminderRef: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: Palette.textSecondary,
-  },
-  reminderAmount: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 16,
-    lineHeight: 24,
-    color: Palette.primary,
-  },
-  modalPrimaryBtn: {
-    width: '100%',
-    height: 48,
-    borderRadius: 12,
+  primaryButton: {
+    minHeight: 48,
+    flexGrow: 1,
+    flexBasis: 180,
+    borderRadius: 9999,
     backgroundColor: Palette.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: Spacing.base,
+    paddingVertical: 10,
   },
-  modalPrimaryBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 19,
+  primaryButtonText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 21,
     color: Palette.textInverse,
+    textAlign: 'center',
   },
-  modalSecondaryBtn: {
-    width: '100%',
-    height: 48,
-    borderRadius: 12,
+  secondaryButton: {
+    minHeight: 48,
+    flexGrow: 1,
+    flexBasis: 180,
+    borderRadius: 9999,
     backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: Palette.primary,
+    borderColor: Palette.border,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: Spacing.base,
+    paddingVertical: 10,
   },
-  modalSecondaryBtnText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 19,
+  secondaryButtonText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 21,
     color: Palette.primary,
+    textAlign: 'center',
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.82,
+  },
+  modalInner: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    gap: Spacing.base,
+  },
+  modalTitle: {
+    width: '100%',
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 22,
+    lineHeight: 31,
+    color: Palette.textPrimary,
+  },
+  modalBody: {
+    width: '100%',
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Palette.textSecondary,
+  },
+  depositBox: {
+    width: '100%',
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: Palette.primarySoft,
+    padding: Spacing.base,
+  },
+  referenceText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Palette.primary,
+    writingDirection: 'ltr',
+  },
+  errorText: {
+    width: '100%',
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
   },
 });

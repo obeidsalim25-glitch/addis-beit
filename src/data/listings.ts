@@ -42,6 +42,7 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
 
   return {
     id: listing.id,
+    ownerId: listing.owner_id,
     title: { en: listing.title, ar: listing.title },
     fullTitle: { en: listing.title, ar: listing.title },
     neighborhood,

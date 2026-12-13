@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { type TextStyle, type ViewStyle } from 'react-native';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hapticSelection } from '@/utils/haptics';
 import { ADDIS_BEIT_SUPPORT_PHONE } from '@/constants/contact';
@@ -285,6 +286,9 @@ interface Translations {
       lateNight: string;
     };
     nextButton: string;
+    creatingBooking: string;
+    bookingCreateError: string;
+    listingUnavailable: string;
     specSummary: (bedrooms: number, beds: number, baths: number) => string;
   };
   reserved: {
@@ -321,6 +325,11 @@ interface Translations {
   savedScreen: {
     title: string;
     subtitle: string;
+    loading: string;
+    loadError: string;
+    retry: string;
+    saveError: string;
+    unavailable: string;
     emptyTitle: string;
     emptyBody: string;
     exploreStays: string;
@@ -331,30 +340,33 @@ interface Translations {
     tabUpcoming: (count: number) => string;
     tabPast: (count: number) => string;
     tabCanceled: (count: number) => string;
-    awaitingBadge: (ref: string) => string;
-    completedBadge: (ref: string) => string;
-    depositDue: (amount: number) => string;
-    paidInFull: (amount: number) => string;
-    completePaymentCta: string;
-    viewGuideCta: string;
-    checkInGuideTitle: string;
-    checkInOutLine: string;
-    accessWifiLine: string;
-    locationLine: string;
-    viewLocation: string;
-    houseRulesTitle: string;
-    houseRulesBody: string;
+    emptyUpcomingTitle: string;
+    emptyUpcomingBody: string;
+    emptyPastTitle: string;
+    emptyPastBody: string;
     canceledEmptyTitle: string;
     canceledEmptyBody: string;
-    findBookingTitle: string;
-    findBookingSubtitle: string;
-    referencePlaceholder: string;
-    whatsappPlaceholder: string;
-    lookupCta: string;
-    lookupNotFound: string;
+    exploreApartments: string;
+    bookingsLoading: string;
+    bookingsLoadError: string;
+    retryBookings: string;
+    listingUnavailable: string;
+    checkInInstructionsPending: string;
+    checkOutInstructionsPending: string;
+    checkInInstructionsTitle: string;
+    checkOutInstructionsTitle: string;
+    awaitingBadge: (ref: string) => string;
+    confirmedBadge: (ref: string) => string;
+    pastBadge: (ref: string) => string;
+    completedBadge: (ref: string) => string;
+    canceledBadge: (ref: string) => string;
+    depositDue: (amount: number) => string;
+    completePaymentCta: string;
+    viewListingCta: string;
     whatsappModalTitle: string;
     whatsappModalBody: (ref: string, deposit: number) => string;
     depositDueLabel: (amount: number) => string;
+    whatsAppOpenError: string;
     openWhatsAppCta: string;
     backToTripCta: string;
   };
@@ -649,6 +661,9 @@ const translations: Record<Language, Translations> = {
         lateNight: 'Late Night',
       },
       nextButton: 'Next',
+      creatingBooking: 'Creating booking…',
+      bookingCreateError: 'We could not save your booking. Please try again.',
+      listingUnavailable: 'This apartment is not available for online booking yet.',
       specSummary: (bedrooms, beds, baths) =>
         `${bedrooms} bedrooms · ${beds} beds · ${baths} baths`,
     },
@@ -686,9 +701,14 @@ const translations: Record<Language, Translations> = {
     savedScreen: {
       title: 'Saved',
       subtitle: 'Your bookmarked stays in Addis Ababa',
+      loading: 'Loading your saved stays…',
+      loadError: 'Your saved stays could not be loaded.',
+      retry: 'Try again',
+      saveError: 'This stay could not be saved. Please try again.',
+      unavailable: 'Preview stays cannot be saved yet.',
       emptyTitle: 'No saved stays yet',
       emptyBody:
-        'Tap the heart icon on any apartment in Bole, Kazanchis, CMC, or Old Airport to save it for later.',
+        'Save a live apartment listing to keep it here for later.',
       exploreStays: 'Explore stays',
     },
     tripsScreen: {
@@ -697,35 +717,34 @@ const translations: Record<Language, Translations> = {
       tabUpcoming: (count) => `Upcoming (${count})`,
       tabPast: (count) => `Past (${count})`,
       tabCanceled: (count) => `Canceled (${count})`,
-      awaitingBadge: (ref) => `Awaiting WhatsApp Payment • Ref: ${ref}`,
-      completedBadge: (ref) => `Completed • Ref: ${ref}`,
-      depositDue: (amount) => `30% Deposit Due: $${amount}`,
-      paidInFull: (amount) => `Paid in full: $${amount}`,
-      completePaymentCta: 'Complete payment on WhatsApp',
-      viewGuideCta: 'View Guide and Details',
-      checkInGuideTitle: 'Check-in & guide',
-      checkInOutLine: 'Check-in: From 2:00 PM · Check-out: By 11:00 AM',
-      accessWifiLine:
-        'Access & Wi-Fi: Self check-in code and Wi-Fi details unlock once your 30% deposit is confirmed on WhatsApp.',
-      locationLine: 'Location: Bole Medhanialem area, Addis Ababa',
-      viewLocation: 'View location',
-      houseRulesTitle: 'House rules',
-      houseRulesBody:
-        'No smoking indoors · Quiet hours after 10:00 PM · Registered guests only',
+      emptyUpcomingTitle: 'No upcoming trips',
+      emptyUpcomingBody: 'Your stays will appear here after you book an apartment.',
+      emptyPastTitle: 'No past trips',
+      emptyPastBody: 'Completed stays will appear here.',
       canceledEmptyTitle: 'No canceled trips',
-      canceledEmptyBody:
-        'Any canceled reservations or deposit refunds will appear here.',
-      findBookingTitle: 'Have a booking reference?',
-      findBookingSubtitle:
-        'Enter your reference code and WhatsApp number to load your trip.',
-      referencePlaceholder: 'Reference (e.g., AS-4829)',
-      whatsappPlaceholder: 'WhatsApp number (+251)',
-      lookupCta: 'Look up booking',
-      lookupNotFound: 'No booking found matching that reference code.',
+      canceledEmptyBody: 'Canceled reservations will appear here.',
+      exploreApartments: 'Explore apartments',
+      bookingsLoading: 'Loading your trips…',
+      bookingsLoadError: 'We could not load your trips.',
+      retryBookings: 'Try again',
+      listingUnavailable: 'Listing details are unavailable.',
+      checkInInstructionsPending: 'Your host will share access details before check-in.',
+      checkOutInstructionsPending: 'Your host will share check-out instructions before departure.',
+      checkInInstructionsTitle: 'Check-in instructions',
+      checkOutInstructionsTitle: 'Check-out instructions',
+      awaitingBadge: (ref) => `Awaiting WhatsApp Payment • Ref: ${ref}`,
+      confirmedBadge: (ref) => `Confirmed • Ref: ${ref}`,
+      pastBadge: (ref) => `Past trip • Ref: ${ref}`,
+      completedBadge: (ref) => `Completed • Ref: ${ref}`,
+      canceledBadge: (ref) => `Canceled • Ref: ${ref}`,
+      depositDue: (amount) => `30% Deposit Due: $${amount}`,
+      completePaymentCta: 'Complete payment on WhatsApp',
+      viewListingCta: 'View apartment',
       whatsappModalTitle: 'Complete your payment',
       whatsappModalBody: (ref, deposit) =>
         `Open WhatsApp and choose your Addis Beit contact. Your message includes booking ${ref} and the $${deposit} deposit.`,
       depositDueLabel: (amount) => `Deposit due: $${amount}`,
+      whatsAppOpenError: 'WhatsApp could not be opened. Please try again.',
       openWhatsAppCta: 'Open WhatsApp',
       backToTripCta: 'Back to trip',
     },
@@ -1033,6 +1052,9 @@ const translations: Record<Language, Translations> = {
         lateNight: 'ليلاً',
       },
       nextButton: 'التالي',
+      creatingBooking: 'جارٍ إنشاء الحجز…',
+      bookingCreateError: 'تعذر حفظ حجزك. حاول مرة أخرى.',
+      listingUnavailable: 'هذا العقار غير متاح للحجز عبر الإنترنت بعد.',
       specSummary: (bedrooms, beds, baths) =>
         `${bedrooms} غرف نوم · ${beds} أسرّة · ${baths} حمامات`,
     },
@@ -1070,9 +1092,14 @@ const translations: Record<Language, Translations> = {
     savedScreen: {
       title: 'المحفوظات',
       subtitle: 'إقاماتك المحفوظة في أديس أبابا',
+      loading: 'جارٍ تحميل الإقامات المحفوظة…',
+      loadError: 'تعذر تحميل الإقامات المحفوظة.',
+      retry: 'حاول مرة أخرى',
+      saveError: 'تعذر حفظ هذه الإقامة. حاول مرة أخرى.',
+      unavailable: 'لا يمكن حفظ الإقامات التجريبية حالياً.',
       emptyTitle: 'لا توجد إقامات محفوظة بعد',
       emptyBody:
-        'اضغط على أيقونة القلب في أي شقة في بولي أو كازانشيس أو سي إم سي أو المطار القديم لحفظها لاحقاً.',
+        'احفظ إعلان شقة متاحاً لتجده هنا لاحقاً.',
       exploreStays: 'استكشف الإقامات',
     },
     tripsScreen: {
@@ -1081,33 +1108,34 @@ const translations: Record<Language, Translations> = {
       tabUpcoming: (count) => `القادمة (${count})`,
       tabPast: (count) => `السابقة (${count})`,
       tabCanceled: (count) => `الملغاة (${count})`,
-      awaitingBadge: (ref) => `بانتظار الدفع عبر واتساب • المرجع: ${ref}`,
-      completedBadge: (ref) => `مكتملة • المرجع: ${ref}`,
-      depositDue: (amount) => `عربون 30% مستحق: $${amount}`,
-      paidInFull: (amount) => `مدفوع بالكامل: $${amount}`,
-      completePaymentCta: 'إتمام الدفع عبر واتساب',
-      viewGuideCta: 'عرض الدليل والتفاصيل',
-      checkInGuideTitle: 'تسجيل الوصول والدليل',
-      checkInOutLine: 'تسجيل الوصول: من 2:00 مساءً · المغادرة: قبل 11:00 صباحاً',
-      accessWifiLine:
-        'الدخول والواي فاي: يتم فتح رمز الدخول الذاتي وتفاصيل الواي فاي فور تأكيد عربون 30% عبر واتساب.',
-      locationLine: 'الموقع: منطقة بولي ميدهانيالم، أديس أبابا',
-      viewLocation: 'عرض الموقع',
-      houseRulesTitle: 'قواعد المنزل',
-      houseRulesBody:
-        'ممنوع التدخين داخل الشقة · ساعات الهدوء بعد 10:00 مساءً · الضيوف المسجلون فقط',
+      emptyUpcomingTitle: 'لا توجد رحلات قادمة',
+      emptyUpcomingBody: 'ستظهر إقاماتك هنا بعد حجز شقة.',
+      emptyPastTitle: 'لا توجد رحلات سابقة',
+      emptyPastBody: 'ستظهر إقاماتك المكتملة هنا.',
       canceledEmptyTitle: 'لا توجد رحلات ملغاة',
-      canceledEmptyBody: 'ستظهر أي حجوزات ملغاة أو استرداد للعربون هنا.',
-      findBookingTitle: 'هل لديك رقم مرجع للحجز؟',
-      findBookingSubtitle: 'أدخل رمز المرجع ورقم الواتساب لتحميل رحلتك.',
-      referencePlaceholder: 'المرجع (مثال: AS-4829)',
-      whatsappPlaceholder: 'رقم الواتساب (+251)',
-      lookupCta: 'البحث عن الحجز',
-      lookupNotFound: 'لم يتم العثور على حجز مطابق لرمز المرجع هذا.',
+      canceledEmptyBody: 'ستظهر الحجوزات الملغاة هنا.',
+      exploreApartments: 'استكشف الشقق',
+      bookingsLoading: 'جارٍ تحميل رحلاتك…',
+      bookingsLoadError: 'تعذر تحميل رحلاتك.',
+      retryBookings: 'حاول مرة أخرى',
+      listingUnavailable: 'تفاصيل العقار غير متاحة.',
+      checkInInstructionsPending: 'سيشاركك المضيف تفاصيل الدخول قبل موعد الوصول.',
+      checkOutInstructionsPending: 'سيشاركك المضيف تعليمات المغادرة قبل موعدها.',
+      checkInInstructionsTitle: 'تعليمات تسجيل الوصول',
+      checkOutInstructionsTitle: 'تعليمات تسجيل المغادرة',
+      awaitingBadge: (ref) => `بانتظار الدفع عبر واتساب • المرجع: ${ref}`,
+      confirmedBadge: (ref) => `مؤكد • المرجع: ${ref}`,
+      pastBadge: (ref) => `رحلة سابقة • المرجع: ${ref}`,
+      completedBadge: (ref) => `مكتملة • المرجع: ${ref}`,
+      canceledBadge: (ref) => `ملغاة • المرجع: ${ref}`,
+      depositDue: (amount) => `عربون 30% مستحق: $${amount}`,
+      completePaymentCta: 'إتمام الدفع عبر واتساب',
+      viewListingCta: 'عرض الشقة',
       whatsappModalTitle: 'أكمل دفعتك',
       whatsappModalBody: (ref, deposit) =>
         `افتح واتساب واختر جهة اتصال أديس بيت. تتضمن رسالتك الحجز ${ref} وعربون $${deposit}.`,
       depositDueLabel: (amount) => `العربون المستحق: $${amount}`,
+      whatsAppOpenError: 'تعذر فتح واتساب. حاول مرة أخرى.',
       openWhatsAppCta: 'فتح واتساب',
       backToTripCta: 'العودة للرحلة',
     },
@@ -1131,6 +1159,12 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('en');
   const languageChanged = useRef(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  }, [language]);
 
   useEffect(() => {
     let active = true;

@@ -40,10 +40,10 @@ import {
   openWhatsAppBooking,
 } from '@/utils/whatsapp';
 import { useApartmentListing } from '@/hooks/useApartmentListing';
+import { formatBookingReference } from '@/utils/bookingReference';
 
-const BOOKING_REF = 'AS-4829';
 const WHATSAPP_HELP_URL = buildWhatsAppContactUrl(
-  `Hello Addis Beit, I need help with booking ${BOOKING_REF}.`,
+  'Hello Addis Beit, I need help with a booking.',
 );
 
 export default function BookingReservedScreen() {
@@ -54,6 +54,7 @@ export default function BookingReservedScreen() {
     adults?: string;
     children?: string;
     infants?: string;
+    bookingId?: string;
     guestName?: string;
     guestEmail?: string;
     guestPhone?: string;
@@ -64,6 +65,8 @@ export default function BookingReservedScreen() {
     useLanguage();
   const { profile, hydrated } = useUser();
   const { showAuthGate } = useAuthGate();
+  const bookingId = typeof params.bookingId === 'string' ? params.bookingId : '';
+  const bookingReference = bookingId ? formatBookingReference(bookingId) : '';
 
   const {
     apartment: loadedApartment,
@@ -81,9 +84,13 @@ export default function BookingReservedScreen() {
 
   useEffect(() => {
     if (!hydrated || !profile.isSignedIn) return;
+    if (!bookingId) {
+      router.replace('/(tabs)/trips' as Href);
+      return;
+    }
     hapticSuccess();
     badgeScale.value = withSpring(1, { damping: 12, stiffness: 220 });
-  }, [badgeScale, hydrated, profile.isSignedIn]);
+  }, [badgeScale, bookingId, hydrated, profile.isSignedIn, router]);
 
   const checkIn = parseBookingDate(params.checkIn);
   const checkOut = parseBookingDate(params.checkOut);
@@ -129,12 +136,12 @@ export default function BookingReservedScreen() {
       totalUsd: nights > 0 ? breakdown.total : apartment.pricePerNight,
       depositUsd:
         nights > 0 ? breakdown.deposit30 : Math.round(apartment.pricePerNight * 0.3),
-      bookingReference: BOOKING_REF,
+      bookingReference,
       language,
     });
   };
 
-  if (!hydrated || !profile.isSignedIn) {
+  if (!hydrated || !profile.isSignedIn || !bookingId) {
     return <View style={styles.screen} />;
   }
 
@@ -181,7 +188,7 @@ export default function BookingReservedScreen() {
             entering={FadeInDown.delay(80).duration(300)}
             style={styles.refPill}>
             <Text style={[styles.refPillText, { writingDirection }]}>
-              {t.reserved.badge('AS-4829')}
+              {t.reserved.badge(bookingReference)}
             </Text>
           </Animated.View>
 

@@ -6,7 +6,7 @@ import type { PropsWithChildren } from 'react';
  */
 export default function RootHtml({ children }: PropsWithChildren) {
   return (
-    <html lang="en">
+    <html lang="en" dir="ltr">
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -19,7 +19,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Addis Beit" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="theme-color" content="#005430" />
+        <meta name="theme-color" content="#0B4F32" />
         <style>{`html, body, #root { background-color: #FDFDFD; }`}</style>
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
