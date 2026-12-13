@@ -43,8 +43,8 @@ export function LanguageToggle() {
 
 const styles = StyleSheet.create({
   container: {
-    width: 120,
-    height: 40,
+    minWidth: 112,
+    minHeight: 40,
     borderRadius: Radii.toggle,
     backgroundColor: Palette.toggleTrack,
     borderWidth: 1,
@@ -55,11 +55,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     flexShrink: 0,
+    alignSelf: 'flex-start',
   },
   option: {
     flex: 1,
-    minWidth: 54,
-    height: '100%',
+    minWidth: 40,
+    minHeight: 36,
+    paddingHorizontal: 6,
     borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',

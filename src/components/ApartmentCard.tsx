@@ -57,9 +57,7 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
           <View style={styles.body}>
             <View style={styles.headerBlock}>
               <View style={[styles.titlePriceRow, { flexDirection: rowDirection }]}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.title, { textAlign, writingDirection }]}>
+                <Text style={[styles.title, { textAlign, writingDirection }]}>
                   {apartment.title[language]}
                 </Text>
 
@@ -77,21 +75,21 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
             <View style={[styles.amenitiesRow, { flexDirection: rowDirection }]}>
               <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
                 <BedIcon size={16} color={Palette.textSecondary} />
-                <Text numberOfLines={1} style={[styles.amenityText, { writingDirection }]}>
+                <Text style={[styles.amenityText, { writingDirection }]}>
                   {t.card.beds(apartment.beds)}
                 </Text>
               </View>
 
               <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
                 <BathIcon size={16} color={Palette.textSecondary} />
-                <Text numberOfLines={1} style={[styles.amenityText, { writingDirection }]}>
+                <Text style={[styles.amenityText, { writingDirection }]}>
                   {t.card.baths(apartment.baths)}
                 </Text>
               </View>
 
               <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
                 <GuestsIcon size={16} color={Palette.textSecondary} />
-                <Text numberOfLines={1} style={[styles.amenityText, { writingDirection }]}>
+                <Text style={[styles.amenityText, { writingDirection }]}>
                   {t.card.guests(apartment.guests)}
                 </Text>
               </View>
@@ -138,14 +136,12 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.one,
     paddingBottom: 14,
     paddingHorizontal: 7,
-    height: 279,
     justifyContent: 'space-between',
     position: 'relative',
     ...Shadows.card,
   },
   cardContent: {
-    flex: 1,
-    justifyContent: 'space-between',
+    gap: Spacing.md,
   },
   cardPressed: {
     opacity: 0.94,
@@ -153,7 +149,7 @@ const styles = StyleSheet.create({
   },
   photoWrapper: {
     width: '100%',
-    height: 158,
+    aspectRatio: 1.82,
     borderRadius: Radii.card,
     overflow: 'hidden',
     backgroundColor: Palette.surfaceMuted,
@@ -170,7 +166,7 @@ const styles = StyleSheet.create({
     top: 7,
     left: 7,
     right: 7,
-    height: 158,
+    aspectRatio: 1.82,
     paddingHorizontal: 11,
     paddingTop: 11,
     alignItems: 'flex-start',
@@ -184,10 +180,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     alignItems: 'center',
     gap: 5,
+    flexShrink: 1,
+    maxWidth: '80%',
   },
   badgeText: {
     ...Typography.cardBadge,
     color: Palette.textPrimary,
+    flexShrink: 1,
   },
   favoriteButton: {
     width: 40,
@@ -209,12 +208,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.two,
     minWidth: 0,
+    flexWrap: 'wrap',
   },
   title: {
     ...Typography.cardTitle,
     color: Palette.textPrimary,
     flex: 1,
     minWidth: 0,
+    flexShrink: 1,
   },
   priceRow: {
     alignItems: 'baseline',
@@ -225,13 +226,13 @@ const styles = StyleSheet.create({
     ...Typography.cardPriceValue,
     color: Palette.textPrimary,
     lineHeight: 20,
+    flexShrink: 0,
   },
   priceSuffix: {
     ...Typography.cardPriceSuffix,
     color: Palette.textSecondary,
     flexShrink: 0,
     lineHeight: 20,
-    paddingHorizontal: Spacing.half,
   },
   neighborhood: {
     ...Typography.cardNeighborhood,
@@ -243,16 +244,20 @@ const styles = StyleSheet.create({
   },
   amenityPill: {
     flex: 1,
-    height: 37,
+    minHeight: 37,
     backgroundColor: Palette.surfaceMuted,
     borderRadius: Radii.xs,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
     paddingHorizontal: 6,
+    paddingVertical: 6,
+    minWidth: 0,
   },
   amenityText: {
     ...Typography.cardAmenity,
     color: Palette.textSecondary,
+    flexShrink: 1,
+    minWidth: 0,
   },
 });

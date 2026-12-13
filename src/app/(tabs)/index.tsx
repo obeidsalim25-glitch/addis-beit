@@ -12,8 +12,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
@@ -69,10 +67,6 @@ import { hapticLight, hapticSelection, hapticSuccess } from '@/utils/haptics';
 const WHATSAPP_GUEST_URL = buildWhatsAppContactUrl(
   'Hello Addis Beit, I would like to inquire about a stay.',
 );
-const WHATSAPP_OWNER_URL = buildWhatsAppContactUrl(
-  'Hello Addis Beit, I would like to list my apartment.',
-);
-
 const QUICK_NEIGHBORHOODS: FilterNeighborhood[] = [
   'all',
   'bole',
@@ -182,7 +176,6 @@ export default function ExploreScreen() {
   const router = useRouter();
   const { showNotificationPrompt: notificationPromptParam } =
     useLocalSearchParams<{ showNotificationPrompt?: string }>();
-  const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { language, isRTL, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
@@ -239,7 +232,7 @@ export default function ExploreScreen() {
     }, [reloadActiveListings]),
   );
 
-  const cardWidth = Math.min(327, Math.max(276, screenWidth - Spacing.base * 2 - 35));
+  const cardWidth = Math.min(360, Math.max(240, screenWidth - Spacing.base * 2 - 24));
 
   const allApartments = useMemo(() => {
     const seedIds = new Set(APARTMENTS.map((apartment) => apartment.id));
@@ -469,7 +462,6 @@ export default function ExploreScreen() {
             ]}>
             <SearchIcon size={16} color={hasActiveFilters ? Palette.primary : Palette.textPrimary} />
             <Text
-              numberOfLines={1}
               style={[
                 styles.searchLabel,
                 hasActiveFilters && styles.searchLabelActive,
@@ -663,7 +655,6 @@ export default function ExploreScreen() {
                   {item.icon}
                 </View>
                 <Text
-                  numberOfLines={2}
                   style={[
                     styles.paymentLabel,
                     item.accent && styles.paymentLabelAccent,
@@ -939,7 +930,6 @@ const styles = StyleSheet.create({
     color: Palette.primary,
     textTransform: 'uppercase',
     lineHeight: 22,
-    paddingHorizontal: Spacing.one,
     minWidth: 0,
     flexShrink: 1,
   },
@@ -965,7 +955,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     borderRadius: Radii.lg,
-    height: 54,
+    minHeight: 54,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     alignItems: 'center',
     justifyContent: 'center',
@@ -980,6 +971,8 @@ const styles = StyleSheet.create({
     ...Typography.searchLabel,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   searchLabelActive: {
     flex: 1,
@@ -1005,8 +998,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     borderRadius: Radii.pill,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 8,
+    minHeight: 40,
+    alignSelf: 'flex-start',
+    flexShrink: 0,
     ...Shadows.card,
   },
   quickChipSelected: {
@@ -1017,9 +1013,8 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 13,
     lineHeight: 20,
-    paddingHorizontal: Spacing.one,
-    includeFontPadding: false,
     color: Palette.textPrimary,
+    flexShrink: 0,
   },
   quickChipTextSelected: {
     color: Palette.primary,
@@ -1190,7 +1185,8 @@ const styles = StyleSheet.create({
     marginVertical: -4,
   },
   paymentCard: {
-    width: '48.5%',
+    flex: 1,
+    minWidth: 140,
     minHeight: 60,
     backgroundColor: Palette.surface,
     borderWidth: 1,
@@ -1223,6 +1219,8 @@ const styles = StyleSheet.create({
     ...Typography.paymentLabel,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   paymentLabelAccent: {
     color: Palette.textInverse,

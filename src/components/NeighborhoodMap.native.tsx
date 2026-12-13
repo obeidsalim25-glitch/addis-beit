@@ -76,7 +76,7 @@ export function NeighborhoodMap({
             />
             <SvgCircle cx={12} cy={10} r={3} fill="#FFFFFF" />
           </Svg>
-          <Text style={[styles.floatingPillText, { writingDirection }]} numberOfLines={1}>
+          <Text style={[styles.floatingPillText, { writingDirection }]}>
             {headingLabel}
           </Text>
         </View>

@@ -19,6 +19,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import '@/utils/fontScaling';
 import { AddisBeitLogoMark } from '@/components/Icons';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { type AuthGateReason } from '@/components/AuthGateModal';

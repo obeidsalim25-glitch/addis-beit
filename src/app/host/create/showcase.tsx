@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -148,7 +149,7 @@ function DraggablePhotoCard({
             />
             {index === 0 ? (
               <View style={styles.coverBadge}>
-                <Text style={styles.coverBadgeText} numberOfLines={1}>
+                <Text style={styles.coverBadgeText}>
                   {coverLabel}
                 </Text>
               </View>
@@ -184,13 +185,13 @@ function DraggablePhotoCard({
             <PressableScale
               onPress={() => onCycleTag(photo.key)}
               style={styles.roomTagPill}>
-              <Text style={styles.roomTagText} numberOfLines={1}>
+              <Text style={styles.roomTagText}>
                 {roomTagLabel}
               </Text>
             </PressableScale>
           ) : (
             <View style={styles.roomTagPill}>
-              <Text style={styles.roomTagText} numberOfLines={1}>
+              <Text style={styles.roomTagText}>
                 Your photo
               </Text>
             </View>
@@ -277,6 +278,8 @@ function PersonalityGlyph({ icon, selected }: { icon: string; selected: boolean 
 
 export default function HostCreateShowcaseScreen() {
   const router = useRouter();
+  const { height: windowHeight } = useWindowDimensions();
+  const heroHeight = Math.min(510, Math.max(220, windowHeight * 0.52));
   const { step } = useLocalSearchParams<{ step?: string }>();
   const { language, isRTL, rowDirection, textAlign, writingDirection } = useLanguage();
   const isAr = language === 'ar';
@@ -523,7 +526,7 @@ export default function HostCreateShowcaseScreen() {
   if (stepIndex === 0) {
     return (
       <View style={styles.root}>
-        <View style={styles.heroWrap}>
+        <View style={[styles.heroWrap, { height: heroHeight }]}>
           <Image
             source={SPACE_HERO}
             style={styles.heroImg}
@@ -583,7 +586,7 @@ export default function HostCreateShowcaseScreen() {
                           onPress={() => toggleAmenity(item)}
                           style={[styles.amenityCard, selected && styles.cardSelected]}>
                           <HostAmenityIcon name={item} size={22} />
-                          <Text style={styles.amenityLabel} numberOfLines={2}>
+                          <Text style={styles.amenityLabel}>
                             {item}
                           </Text>
                         </PressableScale>
@@ -865,10 +868,10 @@ export default function HostCreateShowcaseScreen() {
                   contentFit="cover"
                 />
                 <View style={styles.previewBody}>
-                  <Text style={styles.previewLocation} numberOfLines={1}>
+                  <Text style={styles.previewLocation}>
                     {draft.address.street || 'Bole'} · {draft.address.city || 'Addis Ababa'}
                   </Text>
-                  <Text style={styles.previewTitle} numberOfLines={2}>
+                  <Text style={styles.previewTitle}>
                     {draft.title.trim() || 'Your listing title appears here'}
                   </Text>
                   <Text style={styles.previewPrice}>${draft.nightlyRate} USD / night</Text>
@@ -987,7 +990,7 @@ export default function HostCreateShowcaseScreen() {
                         <PressableScale
                           onPress={() => cyclePhotoTag(item.key)}
                           style={styles.catalogTagTap}>
-                          <Text style={styles.catalogLabel} numberOfLines={1}>
+                          <Text style={styles.catalogLabel}>
                             {selected ? roomTag : item.label}
                           </Text>
                         </PressableScale>
@@ -1023,7 +1026,6 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surfaceAlt,
   },
   heroWrap: {
-    height: 510,
     width: '100%',
     position: 'relative',
     overflow: 'hidden',

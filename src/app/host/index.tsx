@@ -306,7 +306,9 @@ export default function HostHubScreen() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          activeTab === 'menu' && styles.scrollContentWithGuestFooter,
+          activeTab === 'menu' && {
+            paddingBottom: 78 + Math.max(insets.bottom, 15) + 88,
+          },
         ]}
         showsVerticalScrollIndicator={false}>
         {activeTab === 'listing' ? (
@@ -381,7 +383,7 @@ export default function HostHubScreen() {
                         accessibilityLabel={`Open listing ${item.title}`}
                         onPress={() => handleSelectListing(item)}
                         style={styles.listingSummaryAction}>
-                        <Text style={styles.listingTitle} numberOfLines={2}>
+                        <Text style={styles.listingTitle}>
                           {item.title}
                         </Text>
                         <Text style={styles.listingMeta}>
@@ -706,7 +708,12 @@ export default function HostHubScreen() {
       </ScrollView>
 
       {activeTab === 'menu' ? (
-        <View pointerEvents="box-none" style={styles.switchGuestFooter}>
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.switchGuestFooter,
+            { bottom: 78 + Math.max(insets.bottom, 15) },
+          ]}>
           <PressableScale
             accessibilityRole="button"
             onPress={() => {
@@ -726,6 +733,8 @@ export default function HostHubScreen() {
           styles.tabBar,
           {
             flexDirection: rowDirection,
+            height: 78 + Math.max(insets.bottom, 15),
+            paddingBottom: Math.max(insets.bottom, 15),
           },
         ]}
         onLayout={(event) => setTabBarWidth(event.nativeEvent.layout.width)}>
@@ -1032,14 +1041,10 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 32,
   },
-  scrollContentWithGuestFooter: {
-    paddingBottom: 120,
-  },
   switchGuestFooter: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 93,
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -1070,14 +1075,14 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   listingImageWrap: {
-    height: 250,
+    aspectRatio: 1.62,
     borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
   },
   listingImage: {
     width: '100%',
-    height: 250,
+    height: '100%',
   },
   listingImageTapArea: {
     position: 'absolute',
@@ -1363,8 +1368,6 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
-    height: 93,
-    paddingBottom: 15,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -23,7 +23,7 @@ import {
   formatShortDate,
   getTodayBookingDate,
 } from '@/components/booking/DateRangeCalendar';
-import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { getApartmentById } from '@/data/apartments';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
@@ -170,9 +170,7 @@ export default function TripsScreen() {
                   contentFit="cover"
                 />
                 <View style={styles.statusPill}>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.statusPillText, { writingDirection }]}>
+                  <Text style={[styles.statusPillText, { writingDirection }]}>
                     {t.tripsScreen.awaitingBadge(UPCOMING_REF)}
                   </Text>
                 </View>
@@ -303,9 +301,7 @@ export default function TripsScreen() {
                   contentFit="cover"
                 />
                 <View style={styles.statusPill}>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.statusPillText, { writingDirection }]}>
+                  <Text style={[styles.statusPillText, { writingDirection }]}>
                     {t.tripsScreen.completedBadge(PAST_REF)}
                   </Text>
                 </View>
@@ -527,7 +523,8 @@ const styles = StyleSheet.create({
   },
   photoBox: {
     width: '100%',
-    height: 159,
+    aspectRatio: 2.05,
+    maxHeight: 220,
     borderRadius: 18,
     overflow: 'hidden',
     position: 'relative',

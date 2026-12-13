@@ -96,27 +96,23 @@ export const Typography = {
     fontSize: 17,
     lineHeight: 25,
     letterSpacing: -0.17,
-    paddingHorizontal: 6,
   },
   eyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 18,
     letterSpacing: 1.92,
-    paddingHorizontal: 6,
   },
   heroEyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 17,
     letterSpacing: 1.07,
-    paddingHorizontal: 6,
   },
   heroTitle: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 27,
     lineHeight: 33,
-    paddingHorizontal: 6,
   },
   heroSubtitle: {
     fontFamily: FontFamilies.regular,
@@ -133,7 +129,6 @@ export const Typography = {
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.3,
-    paddingHorizontal: 6,
   },
   cardTitle: {
     fontFamily: FontFamilies.semiBold,
@@ -212,13 +207,11 @@ export const Typography = {
     fontFamily: FontFamilies.medium,
     fontSize: 10,
     lineHeight: 14,
-    paddingHorizontal: 4,
   },
   toggleLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
     lineHeight: 18,
-    paddingHorizontal: 4,
   },
   detailTitle: {
     fontFamily: FontFamilies.semiBold,

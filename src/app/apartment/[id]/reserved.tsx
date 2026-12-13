@@ -200,9 +200,7 @@ export default function BookingReservedScreen() {
             <Text style={[styles.summaryLocation, { textAlign, writingDirection }]}>
               {apartment.checkoutLocation[language]}
             </Text>
-            <Text
-              numberOfLines={2}
-              style={[styles.summaryTitle, { textAlign, writingDirection }]}>
+            <Text style={[styles.summaryTitle, { textAlign, writingDirection }]}>
               {apartment.fullTitle[language]}
             </Text>
             <View style={{ marginTop: 'auto', gap: 4, width: '100%' }}>

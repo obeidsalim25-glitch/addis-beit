@@ -192,7 +192,7 @@ export default function EditListingPhotosScreen() {
                     </View>
                   ) : null}
                 </View>
-                <Text style={styles.photoName} numberOfLines={2}>
+                <Text style={styles.photoName}>
                   {label}
                 </Text>
                 <View style={styles.photoActions}>

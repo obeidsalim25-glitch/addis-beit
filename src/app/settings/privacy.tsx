@@ -49,7 +49,6 @@ export default function PrivacyPolicyScreen() {
                 }}
                 style={styles.tabItem}>
                 <Text
-                  numberOfLines={1}
                   style={[
                     styles.tabText,
                     isActive && styles.tabTextActive,

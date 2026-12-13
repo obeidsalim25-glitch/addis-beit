@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -20,6 +20,8 @@ const SPACE_HERO = require('../../../../assets/images/host-create/space-hero.png
 export default function HostCreateIntroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const heroHeight = Math.min(510, Math.max(220, windowHeight * 0.52));
   const { language, rowDirection, textAlign, writingDirection } = useLanguage();
   const isAr = language === 'ar';
   const { draft, updateDraft } = useHost();
@@ -50,7 +52,7 @@ export default function HostCreateIntroScreen() {
   if (phase === 'step1') {
     return (
       <View style={styles.root}>
-        <View style={styles.heroPhotoWrap}>
+        <View style={[styles.heroPhotoWrap, { height: heroHeight }]}>
           <Image source={SPACE_HERO} style={styles.heroPhoto} contentFit="cover" />
           <HostHeader showBack={false} onExit={handleExit} transparent />
         </View>
@@ -109,7 +111,11 @@ export default function HostCreateIntroScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.storyContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
         showsVerticalScrollIndicator={false}>
-        <Image source={STORY_HERO} style={styles.storyHero} contentFit="cover" />
+        <Image
+          source={STORY_HERO}
+          style={[styles.storyHero, { height: heroHeight * 0.64 }]}
+          contentFit="cover"
+        />
 
         <View style={styles.storyCopyWrap}>
           <Text style={[styles.storyTitle, { writingDirection }]}>
@@ -286,7 +292,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   heroPhotoWrap: {
-    height: 510,
     width: '100%',
     position: 'relative',
   },

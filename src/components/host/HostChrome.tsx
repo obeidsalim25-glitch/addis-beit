@@ -109,6 +109,7 @@ export function HostStepFooter({
   disabled = false,
   onContinue,
 }: HostStepFooterProps) {
+  const insets = useSafeAreaInsets();
   const { language, rowDirection, writingDirection } = useLanguage();
   const resolvedCta = ctaLabel ?? (language === 'ar' ? 'متابعة' : 'Continue');
 
@@ -118,6 +119,7 @@ export function HostStepFooter({
         styles.footer,
         {
           flexDirection: rowDirection,
+          paddingBottom: Math.max(insets.bottom, 20),
         },
       ]}>
       <Text style={[styles.stepLabel, { writingDirection }]}>{stepLabel}</Text>
@@ -336,9 +338,9 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surfaceAlt,
     borderTopWidth: 1,
     borderTopColor: Palette.border,
-    height: 118,
-    paddingTop: 32,
-    paddingBottom: 32,
+    minHeight: 108,
+    paddingTop: 20,
+    paddingBottom: 20,
     paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -18,7 +17,7 @@ import { ApartmentCard } from '@/components/ApartmentCard';
 import { Header } from '@/components/Header';
 import { HeartIcon } from '@/components/Icons';
 import { type FilterNeighborhood } from '@/components/booking/SearchFilterModal';
-import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
+import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
 import { APARTMENTS } from '@/data/apartments';
@@ -34,7 +33,6 @@ const SAVED_FILTERS: FilterNeighborhood[] = [
 
 export default function SavedScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { language, isRTL, t, alignStart, textAlign, writingDirection } = useLanguage();
   const { savedIds } = useSaved();
@@ -208,8 +206,9 @@ const styles = StyleSheet.create({
   },
   filterPill: {
     minWidth: 52,
-    height: 34,
+    minHeight: 40,
     paddingHorizontal: 14,
+    paddingVertical: 6,
     borderRadius: 17,
     backgroundColor: Palette.surface,
     borderWidth: 1,

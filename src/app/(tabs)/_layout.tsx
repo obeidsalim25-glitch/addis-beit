@@ -7,6 +7,7 @@ import Animated, {
   withSequence,
   withSpring,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   NavExploreIcon,
@@ -84,6 +85,7 @@ function AnimatedTabButton({
 }
 
 function CustomTabBar({ state, emitter, navigateToTab }: TabBarProps) {
+  const insets = useSafeAreaInsets();
   const { isRTL, t, rowDirection } = useLanguage();
   const [barWidth, setBarWidth] = useState(0);
 
@@ -110,7 +112,7 @@ function CustomTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   };
 
   return (
-    <View style={styles.barContainer}>
+    <View style={[styles.barContainer, { paddingBottom: Math.max(insets.bottom, 15) }]}>
       <View
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
         style={[styles.tabRow, { flexDirection: rowDirection }]}>
@@ -163,8 +165,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   barContainer: {
     backgroundColor: Palette.surface,
-    height: 93,
-    paddingBottom: 15,
+    minHeight: 78,
     ...Shadows.navbar,
   },
   tabRow: {

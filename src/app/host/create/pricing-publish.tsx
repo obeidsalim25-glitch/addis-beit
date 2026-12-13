@@ -804,7 +804,12 @@ export default function HostCreatePricingPublishScreen() {
           onContinue={handleContinue}
         />
       ) : (
-        <View style={[styles.fullActionFooter, stepIndex === 5 && styles.readyActionFooter]}>
+        <View
+          style={[
+            styles.fullActionFooter,
+            stepIndex === 5 && styles.readyActionFooter,
+            { paddingBottom: Math.max(insets.bottom, 24) },
+          ]}>
           {stepIndex === 5 && publishError ? (
             <Text style={[styles.publishErrorText, { textAlign, writingDirection }]}>
               {listingCopy.publishError}

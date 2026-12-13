@@ -36,11 +36,14 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   container: {
-    height: 64,
+    minHeight: 64,
     paddingHorizontal: Spacing.base,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: Palette.surface,
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
   },
   brandRow: {
     alignItems: 'center',

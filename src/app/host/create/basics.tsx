@@ -147,7 +147,7 @@ export default function HostCreateBasicsScreen() {
                       }}
                       style={[styles.spaceCard, selected && styles.cardSelected]}>
                       <HostPropertyGlyph name={type} />
-                      <Text style={styles.spaceLabel} numberOfLines={2}>
+                      <Text style={styles.spaceLabel}>
                         {label}
                       </Text>
                     </PressableScale>
