@@ -95,19 +95,16 @@ export const Typography = {
     fontFamily: FontFamilies.semiBold,
     fontSize: 17,
     lineHeight: 25,
-    paddingRight: 3,
   },
   eyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 18,
-    paddingRight: 3,
   },
   heroEyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 17,
-    paddingRight: 3,
   },
   heroTitle: {
     fontFamily: FontFamilies.semiBold,
@@ -149,7 +146,6 @@ export const Typography = {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
     lineHeight: 17,
-    paddingRight: 3,
   },
   cardBadge: {
     fontFamily: FontFamilies.medium,
