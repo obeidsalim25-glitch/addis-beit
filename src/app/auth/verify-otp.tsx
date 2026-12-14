@@ -1,11 +1,12 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +14,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrowIcon } from '@/components/DetailIcons';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { SafeText as Text } from '@/components/SafeText';
-import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -51,6 +51,7 @@ export default function VerifyOtpScreen() {
   const [errorText, setErrorText] = useState('');
   const [profileSyncFailed, setProfileSyncFailed] = useState(false);
   const [codeFocused, setCodeFocused] = useState(false);
+  const codeInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (!email) router.replace('/auth/login' as Href);
@@ -189,7 +190,10 @@ export default function VerifyOtpScreen() {
           </View>
 
           <View style={styles.fieldGroup}>
-            <View style={[styles.codeInputWrap, { alignSelf: alignStart }]}>
+            <Pressable
+              accessible={false}
+              onPressIn={() => codeInputRef.current?.focus()}
+              style={[styles.codeInputWrap, { alignSelf: alignStart }]}>
               <View
                 pointerEvents="none"
                 accessibilityElementsHidden
@@ -208,10 +212,12 @@ export default function VerifyOtpScreen() {
                 ))}
               </View>
               <TextInput
+                ref={codeInputRef}
                 accessibilityLabel={copy.otpCodeLabel}
                 autoComplete="one-time-code"
                 autoCapitalize="none"
                 autoCorrect={false}
+                caretHidden
                 keyboardType="number-pad"
                 maxLength={6}
                 onChangeText={(value) => {
@@ -229,11 +235,15 @@ export default function VerifyOtpScreen() {
                 onSubmitEditing={() => void handleVerify()}
                 returnKeyType="done"
                 textContentType="oneTimeCode"
+                underlineColorAndroid="transparent"
                 value={code}
                 selectionColor="transparent"
-                style={styles.codeInputOverlay}
+                style={[
+                  styles.codeInputOverlay,
+                  { textAlign: 'left', writingDirection: 'ltr' },
+                ]}
               />
-            </View>
+            </Pressable>
             {errorText ? (
               <Text
                 accessibilityLiveRegion="polite"
@@ -425,9 +435,9 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     padding: 0,
-    opacity: 0.01,
     color: 'transparent',
     backgroundColor: 'transparent',
+    borderWidth: 0,
   },
   errorText: {
     fontFamily: FontFamilies.regular,

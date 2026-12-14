@@ -1,3 +1,0 @@
-__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return c}});var t=r(d[0]),u=r(d[1]),n=r(d[2]),o=r(d[3]);function c(){const c=(0,t.c)(4),l=(0,u.useRouter)(),{updateProfile:f}=(0,o.useUser)();let s,p;return c[0]!==l||c[1]!==f?(s=()=>{f({hasCompletedOnboarding:!0}),l.replace("/")},p=[l,f],c[0]=l,c[1]=f,c[2]=s,c[3]=p):(s=c[2],p=c[3]),(0,n.useEffect)(s,p),null}},2056,[600,602,50,1822]);
-//# sourceMappingURL=/_expo/static/js/web/notifications-04f0ccc4d1503e92194403b816b05087.js.map
-//# debugId=a29cdd9a-acbb-4e04-a118-229c3e26c68a
