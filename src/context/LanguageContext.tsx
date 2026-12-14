@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hapticSelection } from '@/utils/haptics';
 import { ADDIS_BEIT_SUPPORT_PHONE } from '@/constants/contact';
@@ -1151,6 +1151,7 @@ export interface LanguageContextValue {
   alignStart: ViewStyle['alignItems'];
   textAlign: TextStyle['textAlign'];
   writingDirection: TextStyle['writingDirection'];
+  nativeTextFlexShrink: boolean;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -1201,16 +1202,18 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<LanguageContextValue>(() => {
     const isRTL = language === 'ar';
+    const nativeRTL = Platform.OS !== 'web' && isRTL;
     return {
       language,
       isRTL,
       setLanguage,
       toggleLanguage,
       t: translations[language],
-      rowDirection: 'row',
-      alignStart: 'flex-start',
+      rowDirection: nativeRTL ? 'row-reverse' : 'row',
+      alignStart: nativeRTL ? 'flex-end' : 'flex-start',
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
+      nativeTextFlexShrink: true,
     };
   }, [language, setLanguage, toggleLanguage]);
 
@@ -1231,6 +1234,7 @@ export function EnglishOnlyLanguageProvider({ children }: { children: React.Reac
       alignStart: 'flex-start',
       textAlign: 'left',
       writingDirection: 'ltr',
+      nativeTextFlexShrink: false,
     }),
     [languageContext]
   );

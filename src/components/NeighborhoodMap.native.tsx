@@ -33,7 +33,7 @@ export function NeighborhoodMap({
   onMapGestureStart,
   onMapGestureEnd,
 }: NeighborhoodMapProps) {
-  const { language, rowDirection, alignStart, textAlign, writingDirection, t } = useLanguage();
+  const { language, isRTL, rowDirection, alignStart, textAlign, writingDirection, t } = useLanguage();
   const info = NEIGHBORHOOD_LOCATIONS[neighborhood];
   const lat = latitude ?? info.latitude;
   const lng = longitude ?? info.longitude;
@@ -69,7 +69,15 @@ export function NeighborhoodMap({
           style={StyleSheet.absoluteFill}
         />
 
-        <View style={[styles.floatingPill, { flexDirection: rowDirection }]}>
+        <View
+          style={[
+            styles.floatingPill,
+            {
+              flexDirection: rowDirection,
+              left: isRTL ? undefined : 12,
+              right: isRTL ? 12 : undefined,
+            },
+          ]}>
           <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
             <Path
               d="M12 21C15.5 17.4 19 14.1764 19 10.2C19 6.22355 15.866 3 12 3C8.13401 3 5 6.22355 5 10.2C5 14.1764 8.5 17.4 12 21Z"
@@ -131,7 +139,6 @@ const styles = StyleSheet.create({
   floatingPill: {
     position: 'absolute',
     top: 12,
-    left: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
     borderRadius: Radii.pill,
     paddingHorizontal: 12,

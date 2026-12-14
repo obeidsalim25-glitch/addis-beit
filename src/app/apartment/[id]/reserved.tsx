@@ -520,6 +520,8 @@ const styles = StyleSheet.create({
   },
   summaryCopy: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 6,
   },
   summaryLocation: {
@@ -570,6 +572,7 @@ const styles = StyleSheet.create({
   },
   tripDateCell: {
     flex: 1,
+    minWidth: 0,
     paddingHorizontal: 10,
     paddingVertical: 6,
     gap: 4,
@@ -596,6 +599,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tripFooterText: {
+    minWidth: 0,
+    flexShrink: 1,
     fontFamily: FontFamilies.regular,
     fontSize: 11,
     lineHeight: 16,
@@ -633,6 +638,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   totalLabel: {
+    minWidth: 0,
+    flexShrink: 1,
     fontFamily: FontFamilies.semiBold,
     fontSize: 15,
     lineHeight: 21,
@@ -664,6 +671,8 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: Palette.primary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   depositBadgeValue: {
     fontFamily: FontFamilies.bold,
@@ -718,6 +727,8 @@ const styles = StyleSheet.create({
   },
   timelineCopy: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     paddingBottom: 18,
     gap: 4,
   },

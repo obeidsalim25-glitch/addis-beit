@@ -1,12 +1,13 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { AppMap } from '@/components/AppMap';
 import { ShieldIcon } from '@/components/DetailIcons';
 import { HostHeader } from '@/components/host/HostChrome';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
 import { inferNeighborhoodFromAddress, NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';

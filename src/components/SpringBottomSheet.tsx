@@ -96,7 +96,11 @@ export function SpringBottomSheet({
   if (!rendered) return null;
 
   const content = (
-    <View style={[styles.container, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+    <View
+      style={[
+        styles.container,
+        { direction: Platform.OS === 'web' && isRTL ? 'rtl' : 'ltr' },
+      ]}>
       <Animated.View
         pointerEvents="none"
         style={[styles.backdrop, backdropAnimStyle]}
@@ -230,7 +234,10 @@ export function FullScreenDialog({
       presentationStyle="overFullScreen"
       onRequestClose={onClose}>
       <Pressable
-        style={[styles.dialogContainer, { direction: isRTL ? 'rtl' : 'ltr' }]}
+        style={[
+          styles.dialogContainer,
+          { direction: Platform.OS === 'web' && isRTL ? 'rtl' : 'ltr' },
+        ]}
         onPress={onClose}>
         <Animated.View style={[styles.backdrop, backdropAnimStyle]} />
         <Animated.View style={[styles.dialogCard, cardStyle, cardAnimStyle]}>

@@ -82,7 +82,7 @@ export function LeaveReviewModal({ visible, onClose, onSubmit }: LeaveReviewModa
           <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
             {t.details.reviewRatingPrompt}
           </Text>
-          <View style={styles.starRow}>
+          <View style={[styles.starRow, { flexDirection: rowDirection }]}>
             {STAR_RATINGS.map((value) => (
               <Pressable
                 key={value}

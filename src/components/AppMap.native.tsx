@@ -98,7 +98,13 @@ export function AppMap({
         <Pressable
           accessibilityRole="link"
           onPress={handleOpenAttribution}
-          style={styles.attribution}>
+          style={[
+            styles.attribution,
+            {
+              left: direction === 'rtl' ? 6 : undefined,
+              right: direction === 'rtl' ? undefined : 6,
+            },
+          ]}>
           <Text style={styles.attributionText}>© OpenStreetMap contributors</Text>
         </Pressable>
       ) : null}
@@ -110,7 +116,11 @@ export function AppMap({
           onPress={handleOpenMaps}
           style={[
             styles.openMapsButton,
-            { flexDirection: direction === 'rtl' ? 'row-reverse' : 'row' },
+            {
+              flexDirection: direction === 'rtl' ? 'row-reverse' : 'row',
+              left: direction === 'rtl' ? 12 : undefined,
+              right: direction === 'rtl' ? undefined : 12,
+            },
           ]}>
           <Text style={styles.openMapsText}>{openMapsLabel}</Text>
         </Pressable>

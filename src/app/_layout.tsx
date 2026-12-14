@@ -62,6 +62,7 @@ function RootNavigator({
   const { language } = useLanguage();
   const isHostRoute = pathname.startsWith('/host');
   const layoutDirection = isHostRoute || language === 'en' ? 'ltr' : 'rtl';
+  const rootDirection = Platform.OS === 'web' ? layoutDirection : 'ltr';
   const params = useGlobalSearchParams<{ onboarding?: string }>();
   const { profile, hydrated } = useUser();
   const { showAuthGate } = useAuthGate();
@@ -135,7 +136,7 @@ function RootNavigator({
   ]);
 
   return (
-    <View style={[styles.navWrap, { direction: layoutDirection }]}>
+    <View style={[styles.navWrap, { direction: rootDirection }]}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -230,6 +231,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: Palette.textPrimary,
     textAlign: 'center',
+    paddingHorizontal: 2,
   },
   errorMessage: {
     fontFamily: FontFamilies.regular,
@@ -237,6 +239,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: Palette.textSecondary,
     textAlign: 'center',
+    paddingHorizontal: 2,
   },
   retryBtn: {
     marginTop: 6,
@@ -252,5 +255,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.semiBold,
     fontSize: 15,
     color: Palette.textInverse,
+    paddingHorizontal: 2,
   },
 });

@@ -128,6 +128,8 @@ export interface SettingsCopy {
     detailsPlaceholder: string;
     pleaseSelect: string;
     submit: string;
+    submitting: string;
+    submitError: string;
     submittedTitle: string;
     submittedHeading: string;
     submittedBody: string;
@@ -446,6 +448,8 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       detailsPlaceholder: 'Tell us what worked well or what we can improve...',
       pleaseSelect: 'Please select',
       submit: 'Submit',
+      submitting: 'Sending…',
+      submitError: 'We could not send your feedback. Please try again.',
       submittedTitle: 'Feedback submitted',
       submittedHeading: 'Thank you for your feedback',
       submittedBody:
@@ -782,6 +786,8 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       detailsPlaceholder: 'أخبرنا بما أعجبك أو ما يمكننا تحسينه...',
       pleaseSelect: 'يرجى الاختيار',
       submit: 'إرسال',
+      submitting: 'جارٍ الإرسال…',
+      submitError: 'تعذّر إرسال ملاحظاتك. يرجى المحاولة مرة أخرى.',
       submittedTitle: 'تم إرسال الملاحظات',
       submittedHeading: 'شكراً لك على ملاحظاتك',
       submittedBody:

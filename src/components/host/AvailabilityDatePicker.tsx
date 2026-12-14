@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette } from '@/constants/theme';
 import { hapticLight } from '@/utils/haptics';
 

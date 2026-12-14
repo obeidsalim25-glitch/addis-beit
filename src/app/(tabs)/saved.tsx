@@ -229,12 +229,13 @@ const styles = StyleSheet.create({
   },
   filtersContent: {
     paddingHorizontal: Spacing.base,
+    paddingEnd: 32,
     paddingVertical: Spacing.one,
     gap: Spacing.two,
   },
   filterPill: {
     minHeight: 44,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: Spacing.two,
     borderRadius: 999,
     backgroundColor: Palette.surface,
@@ -242,6 +243,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   filterPillActive: {
     backgroundColor: Palette.surface,
@@ -253,6 +255,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Palette.textSecondary,
     textAlign: 'center',
+    flexShrink: 0,
   },
   filterPillTextActive: {
     fontFamily: FontFamilies.semiBold,

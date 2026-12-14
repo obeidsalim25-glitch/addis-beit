@@ -175,6 +175,7 @@ export default function TripsScreen() {
               onPress={retry}
               style={({ pressed }) => [
                 styles.secondaryButton,
+                styles.retryButton,
                 pressed && styles.pressed,
               ]}>
               <Text style={[styles.secondaryButtonText, { writingDirection }]}>
@@ -731,6 +732,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.base,
     paddingVertical: 10,
+  },
+  retryButton: {
+    alignSelf: 'center',
+    flexBasis: 48,
+    flexGrow: 0,
+    minWidth: 148,
   },
   secondaryButtonText: {
     fontFamily: FontFamilies.semiBold,

@@ -16,7 +16,12 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   return (
     <Text
       style={[
-        { color: theme[themeColor ?? 'text'], textAlign, writingDirection },
+        {
+          color: theme[themeColor ?? 'text'],
+          textAlign,
+          writingDirection,
+          paddingHorizontal: 2,
+        },
         styles[type],
         style,
       ]}

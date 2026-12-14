@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SafeText as Text } from '@/components/SafeText';
@@ -51,7 +51,10 @@ export function AuthGateModal({
       presentationStyle="overFullScreen"
       onRequestClose={handleClose}>
       <View
-        style={[styles.overlay, { direction: isRTL ? 'rtl' : 'ltr' }]}
+        style={[
+          styles.overlay,
+          { direction: Platform.OS === 'web' && isRTL ? 'rtl' : 'ltr' },
+        ]}
         accessibilityViewIsModal>
         <Pressable
           accessibilityRole="button"

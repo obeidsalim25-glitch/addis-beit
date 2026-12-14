@@ -11,7 +11,7 @@ import {
   NavTripsIcon,
 } from '@/components/Icons';
 import { SafeText as Text } from '@/components/SafeText';
-import { Palette, Typography } from '@/constants/theme';
+import { Palette, Shadows, Typography } from '@/constants/theme';
 import {
   getTabBarLayout,
   TAB_BAR_HEIGHT,
@@ -159,9 +159,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   barContainer: {
-    backgroundColor: Palette.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Palette.border,
+    backgroundColor: Palette.surfaceAlt,
+    ...Shadows.navbar,
   },
   tabRow: {
     height: TAB_BAR_HEIGHT,

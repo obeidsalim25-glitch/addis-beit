@@ -454,7 +454,14 @@ export default function ExploreScreen() {
             style={({ pressed }) => [
               styles.searchBar,
               hasActiveFilters && styles.searchBarFiltered,
-              { flexDirection: rowDirection },
+              {
+                flexDirection: rowDirection,
+                justifyContent: isRTL
+                  ? 'flex-start'
+                  : hasActiveFilters
+                    ? 'space-between'
+                    : 'center',
+              },
               pressed && styles.pressed,
             ]}>
             <SearchIcon size={16} color={hasActiveFilters ? Palette.primary : Palette.textPrimary} />
@@ -868,6 +875,8 @@ const styles = StyleSheet.create({
   },
   onboardingNotifToggleLabel: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     fontFamily: FontFamilies.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -911,7 +920,7 @@ const styles = StyleSheet.create({
   heroTextGroup: {
     width: '100%',
     minWidth: 0,
-    gap: Spacing.sm,
+    gap: 6,
   },
   heroHeadlineWrap: {
     width: '100%',
@@ -930,17 +939,18 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     minWidth: 0,
     flexShrink: 0,
+    paddingHorizontal: 0,
   },
   heroTitle: {
     ...Typography.heroTitle,
     color: Palette.textPrimary,
     lineHeight: 40,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: 0,
   },
   heroSubtitle: {
     ...Typography.heroSubtitle,
     color: Palette.textSecondary,
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: 0,
     width: '100%',
     minWidth: 0,
     flexShrink: 1,
@@ -978,7 +988,7 @@ const styles = StyleSheet.create({
   },
   quickChipsContent: {
     paddingHorizontal: 20,
-    paddingRight: 32,
+    paddingEnd: 32,
     paddingVertical: 0,
     gap: 10,
   },
@@ -987,7 +997,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     borderRadius: Radii.pill,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 4,
     minHeight: 36,
     alignSelf: 'flex-start',
@@ -1078,6 +1088,8 @@ const styles = StyleSheet.create({
     ...Typography.sectionTitle,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   clearFilterPill: {
     backgroundColor: Palette.primarySoft,
@@ -1151,6 +1163,8 @@ const styles = StyleSheet.create({
   },
   featureCopy: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: Spacing.one,
   },
   featureTitle: {

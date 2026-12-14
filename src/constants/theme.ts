@@ -359,6 +359,9 @@ export const Shadows = {
     android: {
       elevation: 10,
     },
+    web: {
+      boxShadow: '0px -4px 8px rgba(0, 0, 0, 0.06)',
+    },
     default: {
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: -4 },

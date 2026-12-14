@@ -241,6 +241,7 @@ export default function SignUpScreen() {
           <View
             style={[
               styles.passwordFrame,
+              { flexDirection: rowDirection },
               focusedField === 'password' && styles.focusedField,
               hasPasswordError && styles.errorBox,
             ]}>
@@ -433,6 +434,8 @@ const styles = StyleSheet.create({
   },
   passwordInputClip: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     height: 56,
     overflow: 'hidden',
   },

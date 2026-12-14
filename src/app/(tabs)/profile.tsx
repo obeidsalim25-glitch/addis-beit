@@ -352,24 +352,22 @@ export default function ProfileScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.listHomeWrap}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            hapticLight();
-            router.push('/host' as Href);
-          }}
-          style={({ pressed }) => [
-            styles.listHomeBtn,
-            { flexDirection: rowDirection },
-            pressed && styles.pressed,
-          ]}>
-          <HomeSmallIcon size={18} color={Palette.primary} />
-          <Text style={[styles.listHomeText, { writingDirection }]}>
-            {copy.listYourHome}
-          </Text>
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          hapticLight();
+          router.push('/host' as Href);
+        }}
+        style={({ pressed }) => [
+          styles.listHomeBtn,
+          { flexDirection: rowDirection },
+          pressed && styles.pressed,
+        ]}>
+        <HomeSmallIcon size={18} color={Palette.primary} />
+        <Text style={[styles.listHomeText, { writingDirection }]}>
+          {copy.listYourHome}
+        </Text>
+      </Pressable>
 
       {/* Turn on notifications sheet (`924:5222`) */}
       <SpringBottomSheet
@@ -478,6 +476,8 @@ const styles = StyleSheet.create({
   },
   guestSignInCopy: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 3,
   },
   guestSignInTitle: {
@@ -535,6 +535,8 @@ const styles = StyleSheet.create({
   },
   rowCopy: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 2,
   },
   rowTitle: {
@@ -561,12 +563,11 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: Palette.border,
   },
-  listHomeWrap: {
-    alignItems: 'center',
-    paddingHorizontal: Spacing.base,
-    paddingVertical: 12,
-  },
   listHomeBtn: {
+    alignSelf: 'center',
+    position: 'absolute',
+    bottom: 12,
+    zIndex: 1,
     height: 46,
     paddingHorizontal: 22,
     borderRadius: 14,

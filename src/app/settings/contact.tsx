@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.base,
     paddingTop: 22,
-    gap: 24,
+    gap: 16,
   },
   headingBlock: {
     gap: 6,

@@ -526,6 +526,8 @@ const styles = StyleSheet.create({
   },
   dateInputBox: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     backgroundColor: Palette.surface,
     borderWidth: 1,
     borderColor: '#E5E7EB',
@@ -564,10 +566,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E5E7EB',
     borderRadius: Radii.pill,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     minHeight: 36,
     justifyContent: 'center',
+    flexShrink: 0,
     ...Shadows.card,
   },
   monthChipActive: {
@@ -579,6 +582,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: Palette.textSecondary,
+    flexShrink: 0,
   },
   monthChipTextActive: {
     color: Palette.primary,
@@ -588,10 +592,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     borderRadius: Radii.pill,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     minHeight: 36,
     justifyContent: 'center',
+    flexShrink: 0,
     ...Shadows.card,
   },
   presetChipActive: {
@@ -603,6 +608,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: Palette.primary,
+    flexShrink: 0,
   },
   presetChipTextActive: {
     color: Palette.primary,
@@ -644,10 +650,13 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   monthTitle: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: FontFamilies.medium,
     fontSize: 15,
     lineHeight: 21,
     color: Palette.textPrimary,
+    textAlign: 'center',
   },
   weekdaysRow: {
     justifyContent: 'space-between',
@@ -730,6 +739,8 @@ const styles = StyleSheet.create({
   },
   hintText: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     fontFamily: FontFamilies.regular,
     fontSize: 12,
     lineHeight: 17,
@@ -806,8 +817,11 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: Palette.primary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   depositValue: {
+    flexShrink: 0,
     fontFamily: FontFamilies.bold,
     fontSize: 14,
     lineHeight: 18,

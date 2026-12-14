@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { findApartmentById, type Apartment } from '@/data/apartments';
 import { mapListingToApartment } from '@/data/listings';
 import { supabase } from '@/lib/supabase';
+import { getErrorMessage, toError } from '@/utils/errors';
 import { hapticLight } from '@/utils/haptics';
 
 interface SavedContextValue {
@@ -26,10 +27,6 @@ interface SavedContextValue {
 }
 
 const SavedContext = createContext<SavedContextValue | null>(null);
-
-function toError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error));
-}
 
 function isListingId(id: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -105,7 +102,13 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
         ]);
       }
     } catch (caught) {
-      if (request === requestId.current) setError(toError(caught));
+      if (request === requestId.current) {
+        const loadError = toError(caught);
+        if (__DEV__) {
+          console.log('Unable to load saved listings:', getErrorMessage(caught));
+        }
+        setError(loadError);
+      }
     } finally {
       if (request === requestId.current) setLoading(false);
     }

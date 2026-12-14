@@ -105,6 +105,8 @@ const styles = StyleSheet.create({
     width: 40,
   },
   headerTitle: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: FontFamilies.regular,
     fontSize: 16,
     lineHeight: 20,
@@ -130,8 +132,11 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: Palette.textSecondary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   lineValue: {
+    flexShrink: 0,
     fontFamily: FontFamilies.medium,
     fontSize: 13,
     lineHeight: 19,
@@ -147,12 +152,15 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   totalLabel: {
+    minWidth: 0,
+    flexShrink: 1,
     fontFamily: FontFamilies.semiBold,
     fontSize: 15,
     lineHeight: 21,
     color: Palette.textPrimary,
   },
   totalValue: {
+    flexShrink: 0,
     fontFamily: FontFamilies.medium,
     fontSize: 15,
     lineHeight: 21,
@@ -172,8 +180,11 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Palette.primary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   depositAmount: {
+    flexShrink: 0,
     fontFamily: FontFamilies.bold,
     fontSize: 14,
     lineHeight: 19,

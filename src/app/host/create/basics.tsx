@@ -1,9 +1,11 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { NeighborhoodMap } from '@/components/NeighborhoodMap';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import {
   HostCheckbox,
   HostHeader,

@@ -976,7 +976,11 @@ export default function ApartmentDetailScreen() {
                       <Text style={[styles.reviewAuthorText, { textAlign, writingDirection }]}>
                         {t.details.reviewAuthor}
                       </Text>
-                      <View style={styles.reviewCardStars}>
+                      <View
+                        style={[
+                          styles.reviewCardStars,
+                          { flexDirection: rowDirection },
+                        ]}>
                         {Array.from({ length: 5 }, (_, index) => (
                           <StarIcon
                             key={index}
@@ -1255,6 +1259,8 @@ const styles = StyleSheet.create({
   },
   highlightCopy: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 2,
   },
   highlightTitle: {
@@ -1305,6 +1311,8 @@ const styles = StyleSheet.create({
   },
   sleepCard: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 12,
   },
   sleepPhoto: {
@@ -1334,6 +1342,8 @@ const styles = StyleSheet.create({
   },
   amenitiesCol: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 20,
   },
   amenityRow: {
@@ -1346,6 +1356,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   dateFieldsRow: {
     gap: 10,
@@ -1353,6 +1365,8 @@ const styles = StyleSheet.create({
   },
   dateFieldBox: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     height: 60,
     borderRadius: Radii.sm,
     borderWidth: 1,
@@ -1407,6 +1421,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   cancellationCard: {
     width: '100%',
@@ -1423,6 +1439,8 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   reviewsHeaderRow: {
     width: '100%',
@@ -1586,6 +1604,8 @@ const styles = StyleSheet.create({
   },
   stickyPriceCol: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 3,
   },
   stickyPriceLine: {

@@ -139,6 +139,8 @@ const styles = StyleSheet.create({
   },
   copyCol: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     gap: 4,
   },
   rowTitle: {
@@ -160,6 +162,7 @@ const styles = StyleSheet.create({
   circleButton: {
     width: 40,
     height: 40,
+    flexShrink: 0,
     borderRadius: Radii.pill,
     borderWidth: 1,
     borderColor: Palette.primary,

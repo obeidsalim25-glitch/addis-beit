@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text as NativeText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddisBeitLogoMark } from '@/components/Icons';
@@ -18,8 +18,8 @@ export function Header() {
         <View style={[styles.brandRow, { flexDirection: rowDirection }]}>
           <AddisBeitLogoMark size={35} />
           <Text style={[styles.brandText, { writingDirection }]}>
-            <Text style={styles.brandFirst}>{t.brandFirst}</Text>
-            <Text style={styles.brandSecond}>{t.brandSecond}</Text>
+            <NativeText style={styles.brandFirst}>{t.brandFirst}</NativeText>
+            <NativeText style={styles.brandSecond}>{t.brandSecond}</NativeText>
           </Text>
         </View>
 
@@ -47,14 +47,14 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   brandRow: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    flexShrink: 1,
+  alignItems: 'center',
+  gap: Spacing.sm,
+  flexShrink: 0,
   },
   brandText: {
-    ...Typography.brandTitle,
-    minWidth: 0,
-    flexShrink: 0,
+  ...Typography.brandTitle,
+  minWidth: 0,
+  flexShrink: 1,
   },
   brandFirst: {
     fontFamily: FontFamilies.semiBold,

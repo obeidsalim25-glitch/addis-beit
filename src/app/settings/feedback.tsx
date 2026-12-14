@@ -17,6 +17,7 @@ import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
+import { supabase } from '@/lib/supabase';
 import { hapticLight, hapticSelection, hapticSuccess } from '@/utils/haptics';
 
 type FeedbackTypeId = 'renting' | 'service' | 'hosting' | 'other';
@@ -34,6 +35,8 @@ export default function ShareFeedbackScreen() {
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
   const [topicDropdownOpen, setTopicDropdownOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
 
   const selectedTypeLabel =
     copy.types.find((item) => item.id === selectedType)?.label ?? copy.pleaseSelect;
@@ -52,9 +55,30 @@ export default function ShareFeedbackScreen() {
     setTopicDropdownOpen(false);
   };
 
-  const handleSubmit = () => {
-    hapticSuccess();
-    setSubmitted(true);
+  const handleSubmit = async () => {
+    if (!selectedType || !selectedTopic || submitting) return;
+
+    setSubmitting(true);
+    setSubmitError(false);
+    try {
+      const { error } = await supabase.functions.invoke('submit-feedback', {
+        body: {
+          type: selectedType,
+          topic: selectedTopic,
+          details: details.trim(),
+        },
+      });
+
+      if (error) throw error;
+
+      hapticSuccess();
+      setSubmitted(true);
+    } catch (error) {
+      console.error('Could not submit feedback.', error);
+      setSubmitError(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -229,6 +253,7 @@ export default function ShareFeedbackScreen() {
               textAlignVertical="top"
               value={details}
               onChangeText={setDetails}
+              maxLength={4000}
               placeholder={copy.detailsPlaceholder}
               placeholderTextColor={Palette.textSecondary}
               style={[styles.detailsInput, { textAlign, writingDirection }]}
@@ -243,12 +268,21 @@ export default function ShareFeedbackScreen() {
             styles.bottomFooter,
             { paddingBottom: Math.max(insets.bottom, Spacing.four) },
           ]}>
+          {submitError ? (
+            <Text
+              accessibilityRole="alert"
+              style={[styles.submitError, { textAlign, writingDirection }]}>
+              {copy.submitError}
+            </Text>
+          ) : null}
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ disabled: submitting }}
+            disabled={submitting}
             onPress={handleSubmit}
             style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
             <Text style={[styles.primaryBtnText, { writingDirection }]}>
-              {copy.submit}
+              {submitting ? copy.submitting : copy.submit}
             </Text>
           </Pressable>
         </View>
@@ -358,6 +392,13 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: Palette.textPrimary,
     ...Shadows.card,
+  },
+  submitError: {
+    marginBottom: Spacing.sm,
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#B42318',
   },
   bottomFooter: {
     paddingHorizontal: Spacing.base,

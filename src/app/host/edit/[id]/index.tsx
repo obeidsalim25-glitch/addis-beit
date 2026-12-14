@@ -2,12 +2,14 @@ import { Image } from 'expo-image';
 import Slider from '@react-native-community/slider';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { CloseCircleIcon } from '@/components/DetailIcons';
 import { AppMap } from '@/components/AppMap';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import {
   HostAmenityIcon,
   HostCheckbox,

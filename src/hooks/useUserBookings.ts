@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+import { getErrorMessage, toError } from '@/utils/errors';
 
 type BookingRow = Database['public']['Tables']['bookings']['Row'];
 type BookingListing = Pick<
@@ -97,10 +98,14 @@ export function useUserBookings() {
         });
       } catch (cause) {
         if (!active || currentRequestId !== requestId) return;
+        const loadError = toError(cause);
+        if (__DEV__) {
+          console.log('Unable to load bookings:', getErrorMessage(cause));
+        }
         setResult({
           requestKey,
           bookings: [],
-          error: cause instanceof Error ? cause : new Error(String(cause)),
+          error: loadError,
         });
       }
     };

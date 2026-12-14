@@ -145,7 +145,10 @@ export function SearchFilterModal({
       presentationStyle="overFullScreen"
       onRequestClose={onClose}>
       <View
-        style={[styles.overlayBackdrop, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+        style={[
+          styles.overlayBackdrop,
+          { direction: Platform.OS === 'web' && isRTL ? 'rtl' : 'ltr' },
+        ]}>
         <Pressable style={styles.topTapDismiss} onPress={onClose} />
         <KeyboardAvoidingView
           style={styles.sheetContainer}
@@ -332,6 +335,8 @@ const styles = StyleSheet.create({
     width: 40,
   },
   headerTitle: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: FontFamilies.semiBold,
     fontSize: 16,
     lineHeight: 22,
@@ -431,6 +436,8 @@ const styles = StyleSheet.create({
   },
   applyBtn: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     height: 50,
     borderRadius: Radii.md,
     backgroundColor: Palette.primary,

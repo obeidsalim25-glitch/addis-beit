@@ -289,6 +289,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: Palette.textPrimary,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   itemLabelMuted: {
     color: Palette.textSecondary,
