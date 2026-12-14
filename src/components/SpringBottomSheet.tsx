@@ -19,6 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Palette, Shadows, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SpringBottomSheetProps {
   visible: boolean;
@@ -40,6 +41,7 @@ export function SpringBottomSheet({
   avoidKeyboard = false,
 }: SpringBottomSheetProps) {
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLanguage();
   const reduceMotion = useReducedMotion();
   const [rendered, setRendered] = useState(visible);
 
@@ -94,7 +96,7 @@ export function SpringBottomSheet({
   if (!rendered) return null;
 
   const content = (
-    <View style={styles.container}>
+    <View style={[styles.container, { direction: isRTL ? 'rtl' : 'ltr' }]}>
       <Animated.View
         pointerEvents="none"
         style={[styles.backdrop, backdropAnimStyle]}
@@ -158,6 +160,7 @@ export function FullScreenDialog({
   cardStyle,
   motion = 'scale',
 }: FullScreenDialogProps) {
+  const { isRTL } = useLanguage();
   const [rendered, setRendered] = useState(visible);
 
   const backdropOpacity = useSharedValue(0);
@@ -226,7 +229,9 @@ export function FullScreenDialog({
       animationType="none"
       presentationStyle="overFullScreen"
       onRequestClose={onClose}>
-      <Pressable style={styles.dialogContainer} onPress={onClose}>
+      <Pressable
+        style={[styles.dialogContainer, { direction: isRTL ? 'rtl' : 'ltr' }]}
+        onPress={onClose}>
         <Animated.View style={[styles.backdrop, backdropAnimStyle]} />
         <Animated.View style={[styles.dialogCard, cardStyle, cardAnimStyle]}>
           <Pressable onPress={(e) => e.stopPropagation()}>{children}</Pressable>

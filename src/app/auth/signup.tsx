@@ -6,8 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrowIcon } from '@/components/DetailIcons';
 import { DobPickerField } from '@/components/DobPickerField';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';

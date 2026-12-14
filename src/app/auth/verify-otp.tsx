@@ -6,19 +6,20 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackArrowIcon } from '@/components/DetailIcons';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
+import { getOtpRetryAfterSeconds } from '@/utils/authErrors';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 export default function VerifyOtpScreen() {
@@ -58,7 +59,10 @@ export default function VerifyOtpScreen() {
   useEffect(() => {
     if (secondsUntilResend <= 0) return;
     const timer = setTimeout(
-      () => setSecondsUntilResend((seconds) => Math.max(0, seconds - 1)),
+      () => {
+        if (secondsUntilResend === 1) setErrorText('');
+        setSecondsUntilResend((seconds) => Math.max(0, seconds - 1));
+      },
       1000,
     );
     return () => clearTimeout(timer);
@@ -128,8 +132,13 @@ export default function VerifyOtpScreen() {
       setSecondsUntilResend(60);
       setCode('');
     } catch (error) {
-      console.error('Could not resend the email code.', error);
-      setErrorText(copy.otpRequestError);
+      const retryAfter = getOtpRetryAfterSeconds(error);
+      if (retryAfter !== undefined) {
+        setSecondsUntilResend(retryAfter);
+        setErrorText(copy.otpRateLimitError(retryAfter));
+      } else {
+        setErrorText(copy.otpRequestError);
+      }
     } finally {
       setResending(false);
     }

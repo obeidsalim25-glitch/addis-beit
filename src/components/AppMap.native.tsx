@@ -4,12 +4,12 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type GestureResponderEvent,
 } from 'react-native';
 import MapView, { Circle, Marker, UrlTile } from 'react-native-maps';
 
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { hapticLight } from '@/utils/haptics';
 import { getNativeMapsUrl } from '@/utils/mapLinks';

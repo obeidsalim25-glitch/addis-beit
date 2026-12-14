@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CloseCircleIcon, StarIcon } from '@/components/DetailIcons';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';

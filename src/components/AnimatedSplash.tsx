@@ -1,7 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -14,6 +14,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AddisBeitLogoMark } from '@/components/Icons';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies } from '@/constants/theme';
 
 const BRAND_GREEN = '#0B4F32';

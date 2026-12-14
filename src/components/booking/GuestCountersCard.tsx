@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { hapticSelection } from '@/utils/haptics';

@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import Animated, {
@@ -20,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { CheckCircleIcon } from '@/components/DetailIcons';
 import { ListingStatus } from '@/components/ListingStatus';
+import { SafeText as Text } from '@/components/SafeText';
 
 import {
   calculatePriceBreakdown,

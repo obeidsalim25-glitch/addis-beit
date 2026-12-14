@@ -11,7 +11,6 @@ import {
   HostStepFooter,
 } from '@/components/host/HostChrome';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
-import { useLanguage } from '@/context/LanguageContext';
 import { useHost } from '@/context/HostContext';
 import { inferNeighborhoodFromAddress } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
@@ -46,8 +45,6 @@ const STAY_OPTIONS = [
 export default function HostCreateBasicsScreen() {
   const router = useRouter();
   const { step } = useLocalSearchParams<{ step?: string }>();
-  const { language, rowDirection, textAlign, writingDirection } = useLanguage();
-  const isAr = language === 'ar';
   const { draft, updateDraft } = useHost();
   const parsedStep = step ? parseInt(step, 10) : 0;
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 4 ? parsedStep : 0;
@@ -77,11 +74,11 @@ export default function HostCreateBasicsScreen() {
   };
 
   const stepLabels = [
-    isAr ? '02 / 15 · نوع المساحة' : '02 / 15 · Space type',
-    isAr ? '03 / 15 · إقامة الضيوف' : '03 / 15 · Guest access',
-    isAr ? '04 / 15 · العنوان' : '04 / 15 · Address',
-    isAr ? '05 / 15 · الموقع على الخريطة' : '05 / 15 · Map pin',
-    isAr ? '06 / 15 · الضيوف والغرف' : '06 / 15 · Guests & rooms',
+    '02 / 15 · Space type',
+    '03 / 15 · Guest access',
+    '04 / 15 · Address',
+    '05 / 15 · Map pin',
+    '06 / 15 · Guests & rooms',
   ] as const;
 
   const adjustCounter = (
@@ -107,24 +104,13 @@ export default function HostCreateBasicsScreen() {
         showsVerticalScrollIndicator={false}>
         {stepIndex === 0 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'اختر مساحتك' : 'Choose your space'}
+            <Text style={styles.title}>
+              Choose your space
             </Text>
-            <View style={[styles.grid, { flexDirection: rowDirection }]}>
+            <View style={[styles.grid, { flexDirection: 'row' }]}>
               {SPACE_TYPES.map((type) => {
                 const selected = draft.spaceType === type;
-                const label = isAr
-                  ? ({
-                      House: 'منزل',
-                      Apartment: 'شقة',
-                      Mansion: 'قصر',
-                      'Guest house': 'بيت ضيافة',
-                      Townhouse: 'منزل متصل',
-                      Studio: 'استوديو',
-                      Villa: 'فيلا',
-                      Duplex: 'دوبلكس',
-                    } as Record<string, string>)[type]
-                  : type;
+                const label = type;
                 return (
                   <View key={type} style={styles.gridCol}>
                     <PressableScale
@@ -151,8 +137,8 @@ export default function HostCreateBasicsScreen() {
 
         {stepIndex === 1 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'كيف سيقيم الضيوف؟' : 'How will guests stay?'}
+            <Text style={styles.title}>
+              How will guests stay?
             </Text>
             <View style={styles.stackList}>
               {STAY_OPTIONS.map((option) => {
@@ -169,27 +155,15 @@ export default function HostCreateBasicsScreen() {
                     }}
                     style={[
                       styles.stayCard,
-                      { flexDirection: rowDirection },
+                      { flexDirection: 'row' },
                       selected && styles.cardSelected,
                     ]}>
-                    <View style={[styles.stayTextCol, { alignItems: isAr ? 'flex-end' : 'flex-start' }]}>
-                      <Text style={[styles.stayTitle, { textAlign, writingDirection }]}>
-                        {isAr
-                          ? option.key === 'The whole place'
-                            ? 'المكان بأكمله'
-                            : option.key === 'A shared room'
-                              ? 'غرفة مشتركة'
-                              : 'غرفة خاصة'
-                          : option.key}
+                    <View style={[styles.stayTextCol, { alignItems: 'flex-start' }]}>
+                      <Text style={styles.stayTitle}>
+                        {option.key}
                       </Text>
-                      <Text style={[styles.staySubtitle, { textAlign, writingDirection }]}>
-                        {isAr
-                          ? option.key === 'The whole place'
-                            ? 'مساحة خاصة بالكامل طوال فترة الإقامة.'
-                            : option.key === 'A shared room'
-                              ? 'سرير في غرفة مشتركة داخل نُزل مُدار.'
-                              : 'غرفتهم الخاصة مع مساحات مشتركة.'
-                          : option.subtitle}
+                      <Text style={styles.staySubtitle}>
+                        {option.subtitle}
                       </Text>
                     </View>
                     <View style={styles.stayCheckWrap}>
@@ -204,67 +178,65 @@ export default function HostCreateBasicsScreen() {
 
         {stepIndex === 2 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'أين يقع مكانك؟' : 'Where’s your place?'}
+            <Text style={styles.title}>
+              Where’s your place?
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'لن تتم مشاركة عنوانك الدقيق إلا بعد تأكيد حجز الضيف.'
-                : 'Your exact address is only shared once a guest has confirmed a booking.'}
+            <Text style={styles.subtitle}>
+              Your exact address is only shared once a guest has confirmed a booking.
             </Text>
 
             <View style={styles.addressFields}>
               <View style={[styles.addressField, styles.readOnlyField]}>
-                <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-                  {isAr ? 'الدولة / المنطقة' : 'Country / region'}
+                <Text style={styles.fieldLabel}>
+                  Country / region
                 </Text>
                 <Text style={[styles.fieldInput, styles.readOnlyValue]}>
-                  {draft.address.country || (isAr ? 'إثيوبيا' : 'Ethiopia')}
+                  {draft.address.country || ('Ethiopia')}
                 </Text>
               </View>
               <View style={styles.addressField}>
-                <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-                  {isAr ? 'عنوان الشارع' : 'Street address'}
+                <Text style={styles.fieldLabel}>
+                  Street address
                 </Text>
                 <TextInput
                   value={draft.address.street}
                   onChangeText={(street) =>
                     updateDraft({ address: { ...draft.address, street } })
                   }
-                  placeholder={isAr ? 'شارع الكاميرون، بولي' : 'Cameroon Street, Bole'}
+                  placeholder="Cameroon Street, Bole"
                   placeholderTextColor={Palette.textSecondary}
                   style={styles.fieldInput}
                 />
               </View>
               <View style={styles.addressField}>
-                <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-                  {isAr ? 'الشقة أو الطابق (اختياري)' : 'Apt, floor, suite (optional)'}
+                <Text style={styles.fieldLabel}>
+                  Apt, floor, suite (optional)
                 </Text>
                 <TextInput
                   value={draft.address.apt}
                   onChangeText={(apt) => updateDraft({ address: { ...draft.address, apt } })}
-                  placeholder={isAr ? 'جناح 4B' : 'Suite 4B'}
+                  placeholder="Suite 4B"
                   placeholderTextColor={Palette.textSecondary}
                   style={styles.fieldInput}
                 />
               </View>
-              <View style={[styles.addressFieldRow, { flexDirection: rowDirection }]}>
+              <View style={[styles.addressFieldRow, { flexDirection: 'row' }]}>
                 <View
                   style={[
                     styles.addressField,
                     styles.addressFieldHalf,
                     styles.readOnlyField,
                   ]}>
-                  <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-                    {isAr ? 'المدينة' : 'City'}
+                  <Text style={styles.fieldLabel}>
+                    City
                   </Text>
                   <Text style={[styles.fieldInput, styles.readOnlyValue]}>
-                    {draft.address.city || (isAr ? 'أديس أبابا' : 'Addis Ababa')}
+                    {draft.address.city || ('Addis Ababa')}
                   </Text>
                 </View>
                 <View style={[styles.addressField, styles.addressFieldHalf]}>
-                  <Text style={[styles.fieldLabel, { textAlign, writingDirection }]}>
-                    {isAr ? 'الرمز البريدي' : 'Postal code'}
+                  <Text style={styles.fieldLabel}>
+                    Postal code
                   </Text>
                   <TextInput
                     value={draft.address.postalCode}
@@ -284,13 +256,11 @@ export default function HostCreateBasicsScreen() {
 
         {stepIndex === 3 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'ضع مكانك على الخريطة' : 'Put your place on the map'}
+            <Text style={styles.title}>
+              Put your place on the map
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? `تحقق من أن الدبوس يحدد حيّك في ${draft.address.city || 'أديس أبابا'}.`
-                : `Your exact address stays private until a guest’s booking is confirmed.`}
+            <Text style={styles.subtitle}>
+              Your exact address stays private until a guest’s booking is confirmed.
             </Text>
 
             <NeighborhoodMap
@@ -320,12 +290,8 @@ export default function HostCreateBasicsScreen() {
                   draft.address.pinConfirmed && styles.pinConfirmTextActive,
                 ]}>
                 {draft.address.pinConfirmed
-                  ? isAr
-                    ? '✓ تم تأكيد موقع الحي'
-                    : '✓ Neighborhood pin confirmed'
-                  : isAr
-                    ? 'تأكيد موقع الحي'
-                    : 'Confirm neighborhood pin'}
+                  ? '✓ Neighborhood pin confirmed'
+                  : 'Confirm neighborhood pin'}
               </Text>
             </PressableScale>
           </View>
@@ -333,13 +299,11 @@ export default function HostCreateBasicsScreen() {
 
         {stepIndex === 4 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'جهّز مكانًا لضيوفك' : 'Make room for your guests'}
+            <Text style={styles.title}>
+              Make room for your guests
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'كم شخصًا يمكنه الإقامة براحة؟ ابدأ بالأساسيات.'
-                : 'How many can stay comfortably? Start with the basics.'}
+            <Text style={styles.subtitle}>
+              How many can stay comfortably? Start with the basics.
             </Text>
 
             <View style={styles.counterCard}>
@@ -353,18 +317,11 @@ export default function HostCreateBasicsScreen() {
                   key={row.key}
                   style={[
                     styles.counterRow,
-                    { flexDirection: rowDirection },
+                    { flexDirection: 'row' },
                     index < rows.length - 1 && styles.counterRowDivider,
                   ]}>
-                  <Text style={[styles.counterLabel, { textAlign, writingDirection }]}>
-                    {isAr
-                      ? ({
-                          Guests: 'الضيوف',
-                          Bedrooms: 'غرف النوم',
-                          Beds: 'الأسرّة',
-                          Bathrooms: 'الحمامات',
-                        } as Record<string, string>)[row.label]
-                      : row.label}
+                  <Text style={styles.counterLabel}>
+                    {row.label}
                   </Text>
                   <View style={styles.counterControls}>
                     <PressableScale

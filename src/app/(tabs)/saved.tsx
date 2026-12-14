@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -17,6 +16,7 @@ import { PressableScale } from '@/components/AnimatedPrimitives';
 import { ApartmentCard } from '@/components/ApartmentCard';
 import { Header } from '@/components/Header';
 import { HeartIcon } from '@/components/Icons';
+import { SafeText as Text } from '@/components/SafeText';
 import { type FilterNeighborhood } from '@/components/booking/SearchFilterModal';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';

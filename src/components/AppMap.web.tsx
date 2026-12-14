@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ExternalLink } from '@/components/external-link';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { getWebMapsUrl } from '@/utils/mapLinks';
 

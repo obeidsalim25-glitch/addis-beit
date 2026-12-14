@@ -1,10 +1,11 @@
 import React from 'react';
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
+import { SafeText as Text } from '@/components/SafeText';
 import {
   AddedAmenityIcon,
   BackArrowIcon,
@@ -29,7 +30,6 @@ import {
   WifiIcon,
 } from '@/components/DetailIcons';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
-import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight } from '@/utils/haptics';
 
 interface HostHeaderProps {
@@ -50,8 +50,7 @@ export function HostHeader({
   transparent = false,
 }: HostHeaderProps) {
   const insets = useSafeAreaInsets();
-  const { language, isRTL, rowDirection, writingDirection } = useLanguage();
-  const resolvedExitLabel = exitLabel ?? (language === 'ar' ? 'إنهاء الإعداد' : 'Exit setup');
+  const resolvedExitLabel = exitLabel ?? 'Exit setup';
 
   return (
     <View
@@ -60,18 +59,18 @@ export function HostHeader({
         { paddingTop: insets.top + 12 },
         transparent ? styles.headerTransparent : styles.headerWhite,
       ]}>
-      <View style={[styles.headerRow, { flexDirection: rowDirection }]}>
+      <View style={styles.headerRow}>
         {showBack && onBack ? (
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel={language === 'ar' ? 'رجوع' : 'Back'}
+            accessibilityLabel="Back"
             onPress={() => {
               hapticLight();
               onBack();
             }}
             hitSlop={2}
             style={styles.backBtn}>
-            <BackArrowIcon size={20} color={Palette.textPrimary} mirrored={isRTL} />
+            <BackArrowIcon size={20} color={Palette.textPrimary} />
           </PressableScale>
         ) : (
           <View style={styles.spacer} />
@@ -88,7 +87,7 @@ export function HostHeader({
             }}
             hitSlop={4}
             style={styles.exitBtn}>
-            <Text style={[styles.exitLabel, { writingDirection }]}>{resolvedExitLabel}</Text>
+            <Text style={styles.exitLabel}>{resolvedExitLabel}</Text>
           </PressableScale>
         ) : null}
       </View>
@@ -110,19 +109,17 @@ export function HostStepFooter({
   onContinue,
 }: HostStepFooterProps) {
   const insets = useSafeAreaInsets();
-  const { language, rowDirection, writingDirection } = useLanguage();
-  const resolvedCta = ctaLabel ?? (language === 'ar' ? 'متابعة' : 'Continue');
+  const resolvedCta = ctaLabel ?? 'Continue';
 
   return (
     <View
       style={[
         styles.footer,
         {
-          flexDirection: rowDirection,
           paddingBottom: Math.max(insets.bottom, 20),
         },
       ]}>
-      <Text style={[styles.stepLabel, { writingDirection }]}>{stepLabel}</Text>
+      <Text style={styles.stepLabel}>{stepLabel}</Text>
       <PressableScale
         accessibilityRole="button"
         disabled={disabled}
@@ -132,12 +129,7 @@ export function HostStepFooter({
           onContinue();
         }}
         style={[styles.continueBtn, disabled && styles.continueBtnDisabled]}>
-        <Text
-          style={[
-            styles.continueText,
-            disabled && styles.continueTextDisabled,
-            { writingDirection },
-          ]}>
+        <Text style={[styles.continueText, disabled && styles.continueTextDisabled]}>
           {resolvedCta}
         </Text>
       </PressableScale>

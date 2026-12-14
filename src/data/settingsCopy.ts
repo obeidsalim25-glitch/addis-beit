@@ -143,6 +143,7 @@ export interface SettingsCopy {
     phoneNumber: string;
     messageWhatsApp: string;
     callUs: string;
+    emailUs: string;
     linkError: string;
     referenceTip: string;
   };
@@ -202,6 +203,8 @@ export interface SettingsCopy {
     otpCodeLabel: string;
     otpInvalid: string;
     otpRequestError: string;
+    otpRateLimitError: (seconds: number) => string;
+    otpRetryIn: (seconds: number) => string;
     otpVerifyError: string;
     otpProfileError: string;
     retryProfileSync: string;
@@ -487,6 +490,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       phoneNumber: ADDIS_BEIT_SUPPORT_PHONE,
       messageWhatsApp: 'Message on WhatsApp',
       callUs: 'Call us',
+      emailUs: 'Email us',
       linkError: 'Could not open that contact link. Try again or use the details above.',
       referenceTip:
         'Have a booking reference (e.g., AS-4829)? Include it in your message so we can assist you faster.',
@@ -549,6 +553,9 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       otpCodeLabel: '6-digit code',
       otpInvalid: 'Enter the 6-digit code from your email.',
       otpRequestError: 'Could not send a code. Check your email and try again.',
+      otpRateLimitError: (seconds) =>
+        `A code was requested recently. Please wait ${seconds}s before trying again.`,
+      otpRetryIn: (seconds) => `Try again in ${seconds}s`,
       otpVerifyError: 'That code could not be verified. Check it and try again.',
       otpProfileError:
         'Your email is verified, but your profile could not be saved. Apply supabase/schema.sql, then retry.',
@@ -813,6 +820,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       phoneNumber: ADDIS_BEIT_SUPPORT_PHONE,
       messageWhatsApp: 'راسلنا على واتساب',
       callUs: 'اتصل بنا',
+      emailUs: 'راسلنا عبر البريد الإلكتروني',
       linkError: 'تعذر فتح رابط التواصل. حاول مرة أخرى أو استخدم بيانات التواصل أعلاه.',
       referenceTip: 'هل لديك رقم مرجع للحجز (مثل AS-4829)؟ أدرجه في رسالتك لمساعدتك بشكل أسرع.',
     },
@@ -874,6 +882,9 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       otpCodeLabel: 'الرمز المكوّن من 6 أرقام',
       otpInvalid: 'أدخل الرمز المكوّن من 6 أرقام من بريدك.',
       otpRequestError: 'تعذر إرسال الرمز. تحقق من البريد وحاول مرة أخرى.',
+      otpRateLimitError: (seconds) =>
+        `تم طلب رمز مؤخراً. يرجى الانتظار \u2066${seconds}\u2069 ثانية قبل المحاولة مجدداً.`,
+      otpRetryIn: (seconds) => `حاول مرة أخرى خلال \u2066${seconds}\u2069 ثانية`,
       otpVerifyError: 'تعذر التحقق من الرمز. راجعه وحاول مرة أخرى.',
       otpProfileError:
         'تم التحقق من بريدك، لكن تعذر حفظ ملفك الشخصي. شغّل supabase/schema.sql ثم أعد المحاولة.',

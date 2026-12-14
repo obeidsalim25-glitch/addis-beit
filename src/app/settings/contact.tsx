@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronForwardIcon } from '@/components/DetailIcons';
 import { PayWhatsAppIcon } from '@/components/Icons';
 import { SettingsHeader } from '@/components/SettingsHeader';
+import { SafeText as Text } from '@/components/SafeText';
 import {
+  ADDIS_BEIT_SUPPORT_EMAIL,
+  ADDIS_BEIT_SUPPORT_EMAIL_URI,
   ADDIS_BEIT_SUPPORT_PHONE_URI,
   ADDIS_BEIT_WHATSAPP_URL,
 } from '@/constants/contact';
@@ -75,6 +78,34 @@ export default function ContactUsScreen() {
             <Text style={[styles.waButtonText, { writingDirection }]}>
               {copy.messageWhatsApp}
             </Text>
+          </Pressable>
+        </View>
+
+        {/* Email Card */}
+        <View style={styles.contactCard}>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${copy.emailUs}: ${ADDIS_BEIT_SUPPORT_EMAIL}`}
+            onPress={() => {
+              hapticLight();
+              void openContactLink(ADDIS_BEIT_SUPPORT_EMAIL_URI);
+            }}
+            style={({ pressed }) => [
+              styles.contactRow,
+              { flexDirection: rowDirection },
+              pressed && styles.pressed,
+            ]}>
+            <View style={[styles.contactCopy, { alignItems: alignStart }]}>
+              <Text style={[styles.contactTitle, { textAlign, writingDirection }]}>
+                {copy.emailUs}
+              </Text>
+              <Text style={[styles.contactValue, { textAlign: 'left' }]}>
+                {ADDIS_BEIT_SUPPORT_EMAIL}
+              </Text>
+            </View>
+            <View style={styles.chevronCircle}>
+              <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
+            </View>
           </Pressable>
         </View>
 

@@ -1,17 +1,17 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { CloseCircleIcon } from '@/components/DetailIcons';
+import { SafeText as Text } from '@/components/SafeText';
 import { HostHeader, HostStepFooter } from '@/components/host/HostChrome';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
-import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight } from '@/utils/haptics';
 
 const STORY_HERO = require('../../../../assets/images/host-create/story-hero.png');
@@ -22,8 +22,6 @@ export default function HostCreateIntroScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const heroHeight = Math.min(510, Math.max(220, windowHeight * 0.52));
-  const { language, rowDirection, textAlign, writingDirection } = useLanguage();
-  const isAr = language === 'ar';
   const { draft, updateDraft } = useHost();
 
   const [phase, setPhase] = useState<'story' | 'step1'>('story');
@@ -71,21 +69,19 @@ export default function HostCreateIntroScreen() {
           style={styles.scroll}
           contentContainerStyle={styles.step1Body}
           showsVerticalScrollIndicator={false}>
-          <Text style={[styles.eyebrow, { textAlign, writingDirection }]}>
-            {isAr ? '01 · الأساسيات' : '01 · The essentials'}
+          <Text style={styles.eyebrow}>
+            01 · The essentials
           </Text>
-          <Text style={[styles.stepTitle, { textAlign, writingDirection }]}>
-            {isAr ? 'ابدأ بمساحتك' : 'Start with your space'}
+          <Text style={styles.stepTitle}>
+            Start with your space
           </Text>
-          <Text style={[styles.stepSubtitle, { textAlign, writingDirection }]}>
-            {isAr
-              ? 'تساعد التفاصيل المدروسة الضيوف في العثور على المكان المناسب. أخبرنا عن عقارك وكيف سيقيم الضيوف وعدد الأشخاص الذين يمكنك استقبالهم.'
-              : 'A few thoughtful details help guests find their fit. Tell us about your property, how they’ll stay and how many people you can welcome.'}
+          <Text style={styles.stepSubtitle}>
+            A few thoughtful details help guests find their fit. Tell us about your property, how they’ll stay and how many people you can welcome.
           </Text>
         </ScrollView>
 
         <HostStepFooter
-          stepLabel={isAr ? '01 / 15 · مساحتك' : '01 / 15 · Your space'}
+          stepLabel="01 / 15 · Your space"
           onContinue={() => router.push('/host/create/basics' as Href)}
         />
       </View>
@@ -98,20 +94,20 @@ export default function HostCreateIntroScreen() {
       <View
         style={[
           styles.storyHeader,
-          { flexDirection: rowDirection, paddingTop: Math.max(insets.top + 12, 24) },
+          { flexDirection: 'row', paddingTop: Math.max(insets.top + 12, 24) },
         ]}>
         <View style={styles.wordmarkCol}>
-          <Text style={[styles.wordmarkLine, { textAlign, writingDirection }]}>
-            {isAr ? 'قصة' : 'THE'}
+          <Text style={styles.wordmarkLine}>
+            THE
           </Text>
-          <Text style={[styles.wordmarkLine, { textAlign, writingDirection }]}>
-            {isAr ? 'التصميم' : 'DESIGN'}
+          <Text style={styles.wordmarkLine}>
+            DESIGN
           </Text>
-          {!isAr ? <Text style={styles.wordmarkLine}>STORY</Text> : null}
+          {<Text style={styles.wordmarkLine}>STORY</Text>}
         </View>
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={isAr ? 'إغلاق الإعداد' : 'Close setup'}
+          accessibilityLabel="Close setup"
           onPress={handleExit}>
           <CloseCircleIcon size={40} />
         </PressableScale>
@@ -128,13 +124,11 @@ export default function HostCreateIntroScreen() {
         />
 
         <View style={styles.storyCopyWrap}>
-          <Text style={[styles.storyTitle, { writingDirection }]}>
-            {isAr ? 'لكل مكان قصة.' : 'Every place has a story.'}
+          <Text style={styles.storyTitle}>
+            Every place has a story.
           </Text>
-          <Text style={[styles.storySubtitle, { writingDirection }]}>
-            {isAr
-              ? 'لنروِ قصتك. ابدأ بالعنوان ثم أضف تفاصيل مساحتك.'
-              : 'Let’s tell yours. Start with the address, then bring your space to life.'}
+          <Text style={styles.storySubtitle}>
+            Let’s tell yours. Start with the address, then bring your space to life.
           </Text>
 
           <View style={styles.addressPillOuter}>
@@ -144,7 +138,7 @@ export default function HostCreateIntroScreen() {
                 hapticLight();
                 setAddressModalVisible(true);
               }}
-              style={[styles.addressSearchPill, { flexDirection: rowDirection }]}>
+              style={[styles.addressSearchPill, { flexDirection: 'row' }]}>
               <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                 <Circle cx={11} cy={11} r={7} stroke={Palette.textPrimary} strokeWidth={1.8} />
                 <Path
@@ -154,12 +148,10 @@ export default function HostCreateIntroScreen() {
                   strokeLinecap="round"
                 />
               </Svg>
-              <Text style={[styles.addressPlaceholder, { textAlign, writingDirection }]}>
+              <Text style={styles.addressPlaceholder}>
                 {draft.address.street
                   ? `${draft.address.street}, ${draft.address.city}`
-                  : isAr
-                    ? 'أدخل عنوانك'
-                    : 'Enter your address'}
+                  : 'Enter your address'}
               </Text>
             </PressableScale>
           </View>
@@ -176,18 +168,16 @@ export default function HostCreateIntroScreen() {
               <CloseCircleIcon size={40} />
             </PressableScale>
           </View>
-          <Text style={[styles.sheetTitle, { textAlign, writingDirection }]}>
-            {isAr ? 'أين يقع مكانك؟' : 'Where’s your place?'}
+          <Text style={styles.sheetTitle}>
+            Where’s your place?
           </Text>
-          <Text style={[styles.sheetSub, { textAlign, writingDirection }]}>
-            {isAr
-              ? 'لن يرى الضيوف عنوان الشارع الدقيق إلا بعد تأكيد الحجز.'
-              : 'Guests only receive your exact street details after their reservation is confirmed.'}
+          <Text style={styles.sheetSub}>
+            Guests only receive your exact street details after their reservation is confirmed.
           </Text>
 
           <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { textAlign, writingDirection }]}>
-              {isAr ? 'عنوان الشارع' : 'Street address'}
+            <Text style={styles.inputLabel}>
+              Street address
             </Text>
             <TextInput
               value={streetDraft}
@@ -195,25 +185,23 @@ export default function HostCreateIntroScreen() {
                 setStreetDraft(value);
                 setAddressError(false);
               }}
-              placeholder={isAr ? 'مثال: شارع الكاميرون، بولي' : 'e.g. Cameroon Street, Bole'}
+              placeholder="e.g. Cameroon Street, Bole"
               placeholderTextColor={Palette.textSecondary}
-              style={[styles.input, { textAlign, writingDirection }]}
+              style={styles.input}
             />
           </View>
 
           {addressError ? (
             <Text
               accessibilityRole="alert"
-              style={[styles.addressError, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'أدخل عنوان الشارع والحي أو المدينة.'
-                : 'Enter your street address and neighborhood or city.'}
+              style={styles.addressError}>
+              Enter your street address and neighborhood or city.
             </Text>
           ) : null}
 
           <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { textAlign, writingDirection }]}>
-              {isAr ? 'الحي / المدينة' : 'Neighborhood / City'}
+            <Text style={styles.inputLabel}>
+              Neighborhood / City
             </Text>
             <TextInput
               value={cityDraft}
@@ -221,15 +209,15 @@ export default function HostCreateIntroScreen() {
                 setCityDraft(value);
                 setAddressError(false);
               }}
-              placeholder={isAr ? 'مثال: أديس أبابا' : 'e.g. Addis Ababa'}
+              placeholder="e.g. Addis Ababa"
               placeholderTextColor={Palette.textSecondary}
-              style={[styles.input, { textAlign, writingDirection }]}
+              style={styles.input}
             />
           </View>
 
           <PressableScale onPress={handleConfirmAddressSheet} style={styles.primaryFullBtn}>
-            <Text style={[styles.primaryFullText, { writingDirection }]}>
-              {isAr ? 'ابدأ قصتك' : 'Start your story'}
+            <Text style={styles.primaryFullText}>
+              Start your story
             </Text>
           </PressableScale>
         </View>
@@ -333,7 +321,6 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
-    letterSpacing: 1.2,
     color: Palette.textPrimary,
   },
   stepTitle: {

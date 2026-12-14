@@ -1,16 +1,17 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function LanguageToggle() {
-  const { language, setLanguage } = useLanguage();
+  const { language, rowDirection, setLanguage } = useLanguage();
   const isEnglish = language === 'en';
   const isArabic = language === 'ar';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { flexDirection: rowDirection }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected: isEnglish }}

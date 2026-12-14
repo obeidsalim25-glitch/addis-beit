@@ -1,6 +1,7 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { type SettingsCopy } from '@/data/settingsCopy';

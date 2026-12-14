@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -15,6 +15,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
+import { SafeText as Text } from '@/components/SafeText';
 import {
   CheckCircleIcon,
   CloseCircleIcon,
@@ -24,7 +25,6 @@ import { HostCheckbox, HostHeader, HostStepFooter } from '@/components/host/Host
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
-import { useLanguage } from '@/context/LanguageContext';
 import { TOUR_IMAGES } from '@/data/apartments';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
@@ -36,12 +36,10 @@ const STANDARD_RULE_OPTIONS = ['No smoking', 'No parties or events', 'Quiet hour
 function WeekendRateSlider({
   percent,
   maxPercent = 30,
-  isRTL,
   onChange,
 }: {
   percent: number;
   maxPercent?: number;
-  isRTL: boolean;
   onChange: (nextPct: number) => void;
 }) {
   const trackWidth = useSharedValue(0);
@@ -59,7 +57,7 @@ function WeekendRateSlider({
     onUpdate: (event) => {
       const width = trackWidth.get();
       if (width <= 0) return;
-      const direction = isRTL ? -1 : 1;
+      const direction = 1;
       ratio.set(
         Math.max(0, Math.min(1, startRatio.get() + (event.translationX / width) * direction))
       );
@@ -79,7 +77,7 @@ function WeekendRateSlider({
   });
   const fillStyle = useAnimatedStyle(() => ({ width: `${ratio.get() * 100}%` }));
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: (isRTL ? 1 - ratio.get() : ratio.get()) * trackWidth.get() }],
+    transform: [{ translateX: (ratio.get()) * trackWidth.get() }],
   }));
 
   return (
@@ -92,13 +90,13 @@ function WeekendRateSlider({
         }}
             style={styles.sliderTrack}>
             <Animated.View
-              style={[styles.sliderFill, isRTL ? { right: 0 } : { left: 0 }, fillStyle]}
+              style={[styles.sliderFill, { left: 0 }, fillStyle]}
             />
           </View>
           <Animated.View style={[styles.sliderThumb, thumbStyle]} />
         </View>
       </GestureDetector>
-      <View style={[styles.sliderScaleRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+      <View style={[styles.sliderScaleRow, { flexDirection: 'row' }]}>
         <Text style={styles.sliderScaleText}>0%</Text>
         <Text style={styles.sliderScaleText}>15%</Text>
         <Text style={styles.sliderScaleText}>30%</Text>
@@ -119,9 +117,7 @@ export default function HostCreatePricingPublishScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { step } = useLocalSearchParams<{ step?: string }>();
-  const { language, isRTL, rowDirection, textAlign, writingDirection } = useLanguage();
-  const isAr = language === 'ar';
-  const listingCopy = SETTINGS_COPY[language].listings;
+  const listingCopy = SETTINGS_COPY.en.listings;
   const { draft, updateDraft, publishDraft } = useHost();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
@@ -228,20 +224,18 @@ export default function HostCreatePricingPublishScreen() {
           contentContainerStyle={styles.introBody}
           showsVerticalScrollIndicator={false}>
           <Text style={styles.eyebrow}>
-            {isAr ? '13 · التفاصيل النهائية' : '13 · Final details'}
+            13 · Final details
           </Text>
           <Text style={styles.heroTitle}>
-            {isAr ? 'اللمسات الأخيرة' : 'The final touches'}
+            The final touches
           </Text>
           <Text style={styles.subtitle}>
-            {isAr
-              ? 'اختر طريقة الحجز، وحدد الأسعار، وشارك تفاصيل السلامة المهمة.'
-              : 'Choose how guests book, set your rates and share the safety details that matter.'}
+            Choose how guests book, set your rates and share the safety details that matter.
           </Text>
         </ScrollView>
 
         <HostStepFooter
-          stepLabel={isAr ? 'التفاصيل النهائية' : 'Final details'}
+          stepLabel="Final details"
           onContinue={handleContinue}
         />
       </View>
@@ -267,11 +261,11 @@ export default function HostCreatePricingPublishScreen() {
         showsVerticalScrollIndicator={false}>
         {stepIndex === 1 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'اختر طريقة حجز الضيوف' : 'Choose how guests book'}
+            <Text style={styles.title}>
+              Choose how guests book
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr ? 'يمكنك تحديث هذا لاحقًا.' : 'You’re free to update this later.'}
+            <Text style={styles.subtitle}>
+              You’re free to update this later.
             </Text>
 
             <View style={styles.stackList}>
@@ -283,17 +277,15 @@ export default function HostCreatePricingPublishScreen() {
                 style={[
                   styles.bookingCard,
                   styles.bookingCardTall,
-                  { flexDirection: rowDirection },
+                  { flexDirection: 'row' },
                   draft.bookingSetting === 'review_first_5' && styles.cardSelected,
                 ]}>
-                <View style={[styles.bookingTextCol, { alignItems: isAr ? 'flex-end' : 'flex-start' }]}>
-                  <Text style={[styles.bookingTitle, { textAlign, writingDirection }]}>
-                    {isAr ? 'راجع أول 5 حجوزات' : 'Review your first 5 bookings'}
+                <View style={[styles.bookingTextCol, { alignItems: 'flex-start' }]}>
+                  <Text style={styles.bookingTitle}>
+                    Review your first 5 bookings
                   </Text>
-                  <Text style={[styles.bookingDesc, { textAlign, writingDirection }]}>
-                    {isAr
-                      ? 'راجع أول 5 طلبات حجز، ثم انتقل إلى الحجز الفوري ليتمكن الضيوف من الحجز تلقائيًا.'
-                      : 'Review your first 5 booking requests, then switch to instant booking so guests can reserve automatically.'}
+                  <Text style={styles.bookingDesc}>
+                    Review your first 5 booking requests, then switch to instant booking so guests can reserve automatically.
                   </Text>
                 </View>
                 <Image
@@ -311,15 +303,15 @@ export default function HostCreatePricingPublishScreen() {
                 style={[
                   styles.bookingCard,
                   styles.bookingCardShort,
-                  { flexDirection: rowDirection },
+                  { flexDirection: 'row' },
                   draft.bookingSetting === 'instant' && styles.cardSelected,
                 ]}>
-                <View style={[styles.bookingTextCol, { alignItems: isAr ? 'flex-end' : 'flex-start' }]}>
-                  <Text style={[styles.bookingTitle, { textAlign, writingDirection }]}>
-                    {isAr ? 'السماح بالحجوزات الفورية' : 'Allow instant bookings'}
+                <View style={[styles.bookingTextCol, { alignItems: 'flex-start' }]}>
+                  <Text style={styles.bookingTitle}>
+                    Allow instant bookings
                   </Text>
-                  <Text style={[styles.bookingDesc, { textAlign, writingDirection }]}>
-                    {isAr ? 'تأكيد حجوزات الضيوف تلقائيًا' : 'Confirm guest bookings automatically'}
+                  <Text style={styles.bookingDesc}>
+                    Confirm guest bookings automatically
                   </Text>
                 </View>
                 <Image
@@ -334,13 +326,11 @@ export default function HostCreatePricingPublishScreen() {
 
         {stepIndex === 2 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'حدّد سعرًا يناسبك' : 'Set a rate that suits you'}
+            <Text style={styles.title}>
+              Set a rate that suits you
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'تعكس هذه التقديرات طلب الضيوف على أماكن إقامة مشابهة.'
-                : 'These estimates reflect guest demand for comparable stays.'}
+            <Text style={styles.subtitle}>
+              These estimates reflect guest demand for comparable stays.
             </Text>
 
             {(() => {
@@ -398,29 +388,24 @@ export default function HostCreatePricingPublishScreen() {
             })()}
 
             <View style={styles.rateCardColumn}>
-              <View style={[styles.rateCardTop, { flexDirection: rowDirection }]}>
+              <View style={[styles.rateCardTop, { flexDirection: 'row' }]}>
                 <View>
-                  <Text style={[styles.rateLabel, { textAlign, writingDirection }]}>
-                    {isAr ? 'تعديل سعر عطلة نهاية الأسبوع' : 'Weekend rate change'}
+                  <Text style={styles.rateLabel}>
+                    Weekend rate change
                   </Text>
-                  <Text style={[styles.rateValue, { textAlign, writingDirection }]}>
+                  <Text style={styles.rateValue}>
                     {draft.weekendRateEnabled && draft.weekendPercent > 0
                       ? `+${draft.weekendPercent}%`
-                      : isAr
-                        ? 'متوقف'
-                        : 'Off'}
+                      : 'Off'}
                   </Text>
                 </View>
-                <Text style={[styles.weekendNote, { writingDirection }]}>
-                  {isAr
-                    ? `$${weekendPreviewPrice} ليلتي الجمعة والسبت`
-                    : `$${weekendPreviewPrice} on Fri and Sat`}
+                <Text style={styles.weekendNote}>
+                  {`$${weekendPreviewPrice} on Fri and Sat`}
                 </Text>
               </View>
 
               <WeekendRateSlider
                 percent={draft.weekendRateEnabled ? draft.weekendPercent : 0}
-                isRTL={isRTL}
                 onChange={(nextPct) => {
                   updateDraft({
                     weekendRateEnabled: nextPct > 0,
@@ -432,8 +417,8 @@ export default function HostCreatePricingPublishScreen() {
 
             {/* Long-stay discounts */}
             <View style={styles.pricingGroupCard}>
-              <Text style={[styles.groupCardTitle, { textAlign, writingDirection }]}>
-                {isAr ? 'خصومات الإقامة الطويلة' : 'Stay-length discounts'}
+              <Text style={styles.groupCardTitle}>
+                Stay-length discounts
               </Text>
 
               <PressableScale
@@ -441,30 +426,24 @@ export default function HostCreatePricingPublishScreen() {
                   hapticLight();
                   updateDraft({ weeklyDiscountEnabled: !draft.weeklyDiscountEnabled });
                 }}
-                style={[styles.toggleRow, { flexDirection: rowDirection }]}>
+                style={[styles.toggleRow, { flexDirection: 'row' }]}>
                 <View style={styles.toggleTextCol}>
-                  <Text style={[styles.toggleTitle, { textAlign, writingDirection }]}>
-                    {isAr ? 'خصم أسبوعي (+7 ليالٍ)' : 'Weekly discount (7+ nights)'}
+                  <Text style={styles.toggleTitle}>
+                    Weekly discount (7+ nights)
                   </Text>
-                  <Text style={[styles.toggleSub, { textAlign, writingDirection }]}>
+                  <Text style={styles.toggleSub}>
                     {draft.weeklyDiscountEnabled
-                      ? isAr
-                        ? `خصم ${draft.weeklyDiscountPercent}% · ~$${Math.round(
-                            draft.nightlyRate * 7 * (1 - draft.weeklyDiscountPercent / 100)
-                          )} / أسبوع`
-                        : `${draft.weeklyDiscountPercent}% off · ~$${Math.round(
+                      ? `${draft.weeklyDiscountPercent}% off · ~$${Math.round(
                             draft.nightlyRate * 7 * (1 - draft.weeklyDiscountPercent / 100)
                           )} / week`
-                      : isAr
-                        ? 'متوقف'
-                        : 'Off'}
+                      : 'Off'}
                   </Text>
                 </View>
                 <HostCheckbox checked={draft.weeklyDiscountEnabled} />
               </PressableScale>
 
               {draft.weeklyDiscountEnabled ? (
-                <View style={[styles.pctChipsRow, { flexDirection: rowDirection }]}>
+                <View style={[styles.pctChipsRow, { flexDirection: 'row' }]}>
                   {WEEKLY_DISCOUNT_CHIPS.map((pct) => {
                     const active = draft.weeklyDiscountPercent === pct;
                     return (
@@ -491,30 +470,24 @@ export default function HostCreatePricingPublishScreen() {
                   hapticLight();
                   updateDraft({ monthlyDiscountEnabled: !draft.monthlyDiscountEnabled });
                 }}
-                style={[styles.toggleRow, { flexDirection: rowDirection }]}>
+                style={[styles.toggleRow, { flexDirection: 'row' }]}>
                 <View style={styles.toggleTextCol}>
-                  <Text style={[styles.toggleTitle, { textAlign, writingDirection }]}>
-                    {isAr ? 'خصم شهري (+28 ليلة)' : 'Monthly discount (28+ nights)'}
+                  <Text style={styles.toggleTitle}>
+                    Monthly discount (28+ nights)
                   </Text>
-                  <Text style={[styles.toggleSub, { textAlign, writingDirection }]}>
+                  <Text style={styles.toggleSub}>
                     {draft.monthlyDiscountEnabled
-                      ? isAr
-                        ? `خصم ${draft.monthlyDiscountPercent}% · ~$${Math.round(
-                            draft.nightlyRate * 28 * (1 - draft.monthlyDiscountPercent / 100)
-                          )} / شهر`
-                        : `${draft.monthlyDiscountPercent}% off · ~$${Math.round(
+                      ? `${draft.monthlyDiscountPercent}% off · ~$${Math.round(
                             draft.nightlyRate * 28 * (1 - draft.monthlyDiscountPercent / 100)
                           )} / month`
-                      : isAr
-                        ? 'متوقف'
-                        : 'Off'}
+                      : 'Off'}
                   </Text>
                 </View>
                 <HostCheckbox checked={draft.monthlyDiscountEnabled} />
               </PressableScale>
 
               {draft.monthlyDiscountEnabled ? (
-                <View style={[styles.pctChipsRow, { flexDirection: rowDirection }]}>
+                <View style={[styles.pctChipsRow, { flexDirection: 'row' }]}>
                   {MONTHLY_DISCOUNT_CHIPS.map((pct) => {
                     const active = draft.monthlyDiscountPercent === pct;
                     return (
@@ -539,11 +512,11 @@ export default function HostCreatePricingPublishScreen() {
 
         {stepIndex === 3 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'قائمة السلامة' : 'Your safety checklist'}
+            <Text style={styles.title}>
+              Your safety checklist
             </Text>
-            <Text style={[styles.sectionQuestion, { textAlign, writingDirection }]}>
-              {isAr ? 'أيّ من هذه العناصر موجود في عقارك؟' : 'Which of these are on your property?'}
+            <Text style={styles.sectionQuestion}>
+              Which of these are on your property?
             </Text>
 
             <View style={styles.safetyList}>
@@ -554,9 +527,9 @@ export default function HostCreatePricingPublishScreen() {
                   updateDraft({ safety: { ...draft.safety, outdoorCameras: next } });
                   if (next) setCameraModalVisible(true);
                 }}
-                style={[styles.safetyRow, { flexDirection: rowDirection }]}>
-                <Text style={[styles.safetyLabel, { textAlign, writingDirection }]}>
-                  {isAr ? 'كاميرات مراقبة خارجية' : 'Outdoor security cameras'}
+                style={[styles.safetyRow, { flexDirection: 'row' }]}>
+                <Text style={styles.safetyLabel}>
+                  Outdoor security cameras
                 </Text>
                 <HostCheckbox checked={draft.safety.outdoorCameras} />
               </PressableScale>
@@ -568,9 +541,9 @@ export default function HostCreatePricingPublishScreen() {
                     safety: { ...draft.safety, noiseMonitor: !draft.safety.noiseMonitor },
                   });
                 }}
-                style={[styles.safetyRow, { flexDirection: rowDirection }]}>
-                <Text style={[styles.safetyLabel, { textAlign, writingDirection }]}>
-                  {isAr ? 'جهاز مراقبة مستوى الضوضاء' : 'Noise-level monitor'}
+                style={[styles.safetyRow, { flexDirection: 'row' }]}>
+                <Text style={styles.safetyLabel}>
+                  Noise-level monitor
                 </Text>
                 <HostCheckbox checked={draft.safety.noiseMonitor} />
               </PressableScale>
@@ -580,9 +553,9 @@ export default function HostCreatePricingPublishScreen() {
                   hapticLight();
                   updateDraft({ safety: { ...draft.safety, weapons: !draft.safety.weapons } });
                 }}
-                style={[styles.safetyRow, { flexDirection: rowDirection }]}>
-                <Text style={[styles.safetyLabel, { textAlign, writingDirection }]}>
-                  {isAr ? 'أسلحة في العقار' : 'Weapons on the property'}
+                style={[styles.safetyRow, { flexDirection: 'row' }]}>
+                <Text style={styles.safetyLabel}>
+                  Weapons on the property
                 </Text>
                 <HostCheckbox checked={draft.safety.weapons} />
               </PressableScale>
@@ -590,8 +563,8 @@ export default function HostCreatePricingPublishScreen() {
 
             <View style={styles.divider} />
 
-            <Text style={[styles.sectionQuestion, { textAlign, writingDirection }]}>
-              {isAr ? 'قواعد المنزل' : 'House rules'}
+            <Text style={styles.sectionQuestion}>
+              House rules
             </Text>
             <View style={styles.safetyList}>
               {STANDARD_RULE_OPTIONS.map((rule) => {
@@ -607,15 +580,9 @@ export default function HostCreatePricingPublishScreen() {
                           : [...draft.standardRules, rule],
                       });
                     }}
-                    style={[styles.safetyRow, { flexDirection: rowDirection }]}>
-                    <Text style={[styles.safetyLabel, { textAlign, writingDirection }]}>
-                      {isAr
-                        ? rule === 'No smoking'
-                          ? 'ممنوع التدخين'
-                          : rule === 'No parties or events'
-                            ? 'ممنوع إقامة الحفلات أو الفعاليات'
-                            : 'ساعات هدوء بعد 10 مساءً'
-                        : rule}
+                    style={[styles.safetyRow, { flexDirection: 'row' }]}>
+                    <Text style={styles.safetyLabel}>
+                      {rule}
                     </Text>
                     <HostCheckbox checked={checked} />
                   </PressableScale>
@@ -626,18 +593,14 @@ export default function HostCreatePricingPublishScreen() {
             <View style={styles.divider} />
 
             <View style={styles.safetyEssentials}>
-              <Text style={[styles.safetyEssentialsTitle, { textAlign, writingDirection }]}>
-                {isAr ? 'أساسيات السلامة' : 'Safety essentials'}
+              <Text style={styles.safetyEssentialsTitle}>
+                Safety essentials
               </Text>
-              <Text style={[styles.safetyEssentialsText, { textAlign, writingDirection }]}>
-                {isAr
-                  ? 'يُمنع استخدام كاميرات المراقبة داخل المنزل حتى عند إيقاف تشغيلها. يجب الإفصاح عن كل كاميرا مراقبة خارجية.'
-                  : 'Indoor security cameras are prohibited, even when switched off. You must disclose every outdoor security camera.'}
+              <Text style={styles.safetyEssentialsText}>
+                Indoor security cameras are prohibited, even when switched off. You must disclose every outdoor security camera.
               </Text>
-              <Text style={[styles.safetyEssentialsText, { textAlign, writingDirection }]}>
-                {isAr
-                  ? 'اتبع القوانين المحلية وراجع سياسة أديس بيت لمكافحة التمييز ورسوم الضيوف والمضيفين.'
-                  : 'Follow local laws and review Addis Beit anti-discrimination policy and guest and host fees.'}
+              <Text style={styles.safetyEssentialsText}>
+                Follow local laws and review Addis Beit anti-discrimination policy and guest and host fees.
               </Text>
             </View>
           </View>
@@ -646,30 +609,24 @@ export default function HostCreatePricingPublishScreen() {
         {stepIndex === 4 ? (
           <View style={styles.section}>
             <View style={styles.checklistHead}>
-              <Text style={[styles.checklistTitle, { textAlign, writingDirection }]}>
-                {isAr ? 'قائمة متطلبات النشر' : 'Publishing checklist'}
+              <Text style={styles.checklistTitle}>
+                Publishing checklist
               </Text>
-              <Text style={[styles.checklistCount, { textAlign, writingDirection }]}>
-                {isAr
-                  ? `${completedChecksCount} من 3 متطلبات مكتملة`
-                  : `${completedChecksCount} of 3 checks complete`}
+              <Text style={styles.checklistCount}>
+                {`${completedChecksCount} of 3 checks complete`}
               </Text>
             </View>
 
             <View style={styles.checkCard}>
               <View style={styles.checkTopRow}>
                 <View>
-                  <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
-                    {isAr ? 'التحقق من الهوية' : 'Identity verification'}
+                  <Text style={styles.checkCardTitle}>
+                    Identity verification
                   </Text>
-                  <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
+                  <Text style={styles.checkCardSub}>
                     {draft.verification.identity
-                      ? isAr
-                        ? 'مكتمل'
-                        : 'Completed'
-                      : isAr
-                        ? 'لم يبدأ'
-                        : 'Not started'}
+                      ? 'Completed'
+                      : 'Not started'}
                   </Text>
                 </View>
                 {draft.verification.identity ? (
@@ -679,11 +636,11 @@ export default function HostCreatePricingPublishScreen() {
 
               {!draft.verification.identity ? (
                 <View style={styles.verifyBanner}>
-                  <Text style={[styles.verifyBannerTitle, { textAlign, writingDirection }]}>
-                    {isAr ? 'لنتحقق من هويتك' : 'Let’s verify it’s you'}
+                  <Text style={styles.verifyBannerTitle}>
+                    Let’s verify it’s you
                   </Text>
-                  <Text style={[styles.verifyBannerSub, { textAlign, writingDirection }]}>
-                    {isAr ? 'يساعد هذا الفحص السريع في الحفاظ على أمان كل إقامة.' : 'A quick check helps keep every stay secure.'}
+                  <Text style={styles.verifyBannerSub}>
+                    A quick check helps keep every stay secure.
                   </Text>
                   <PressableScale
                     onPress={() => {
@@ -691,8 +648,8 @@ export default function HostCreatePricingPublishScreen() {
                       setIdModalVisible(true);
                     }}
                     style={styles.smallGreenBtn}>
-                    <Text style={[styles.smallGreenBtnText, { writingDirection }]}>
-                      {isAr ? 'ابدأ' : 'Get started'}
+                    <Text style={styles.smallGreenBtnText}>
+                      Get started
                     </Text>
                   </PressableScale>
                 </View>
@@ -706,35 +663,31 @@ export default function HostCreatePricingPublishScreen() {
               }}
               style={styles.checkCardRow}>
               <View style={styles.checkTextCol}>
-                <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
-                  {isAr ? 'تأكيد رقم الهاتف' : 'Phone number confirmation'}
+                <Text style={styles.checkCardTitle}>
+                  Phone number confirmation
                 </Text>
-                <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
+                <Text style={styles.checkCardSub}>
                   {draft.verification.phone
-                    ? isAr
-                      ? 'مكتمل'
-                      : 'Completed'
-                    : isAr
-                      ? 'لم يبدأ'
-                      : 'Not started'}
+                    ? 'Completed'
+                    : 'Not started'}
                 </Text>
               </View>
               {draft.verification.phone ? (
                 <CheckCircleIcon size={22} color={Palette.primary} />
               ) : (
-                <Text style={[styles.verifyLink, { writingDirection }]}>
-                  {isAr ? 'تحقق' : 'Verify'}
+                <Text style={styles.verifyLink}>
+                  Verify
                 </Text>
               )}
             </PressableScale>
 
             <View style={styles.checkCardRow}>
               <View style={styles.checkTextCol}>
-                <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
-                  {isAr ? 'تأكيد تاريخ الميلاد' : 'Date of birth confirmation'}
+                <Text style={styles.checkCardTitle}>
+                  Date of birth confirmation
                 </Text>
-                <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
-                  {isAr ? 'مكتمل' : 'Completed'}
+                <Text style={styles.checkCardSub}>
+                  Completed
                 </Text>
               </View>
               <CheckCircleIcon size={22} color={Palette.primary} />
@@ -744,8 +697,8 @@ export default function HostCreatePricingPublishScreen() {
 
         {stepIndex === 5 ? (
           <View style={styles.section}>
-            <Text style={[styles.checksCompleteEyebrow, { textAlign, writingDirection }]}>
-              {isAr ? 'اكتملت عمليات التحقق' : 'YOUR CHECKS ARE COMPLETE'}
+            <Text style={styles.checksCompleteEyebrow}>
+              YOUR CHECKS ARE COMPLETE
             </Text>
 
             <View style={styles.verifiedBadgeCircle}>
@@ -760,24 +713,22 @@ export default function HostCreatePricingPublishScreen() {
               </Svg>
             </View>
 
-            <Text style={[styles.readyTitle, { textAlign, writingDirection }]}>
-              {isAr ? 'أنت جاهز للنشر' : 'You’re ready to publish'}
+            <Text style={styles.readyTitle}>
+              You’re ready to publish
             </Text>
-            <Text style={[styles.readySubtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'تم تأكيد هويتك ورقم هاتفك. راجع إعلانك قبل نشره.'
-                : 'Your identity and phone number are confirmed. Review your listing before you publish.'}
+            <Text style={styles.readySubtitle}>
+              Your identity and phone number are confirmed. Review your listing before you publish.
             </Text>
 
             <View style={styles.completedSummaryCard}>
               {[
-                isAr ? 'تم التحقق من الهوية' : 'Identity verified',
-                isAr ? 'تم تأكيد رقم الهاتف' : 'Phone number confirmed',
-                isAr ? 'تم تأكيد تاريخ الميلاد' : 'Date of birth confirmed',
+                'Identity verified',
+                'Phone number confirmed',
+                'Date of birth confirmed',
               ].map((line) => (
                 <View key={line} style={styles.completedLine}>
                   <CheckCircleIcon size={20} color={Palette.primary} />
-                  <Text style={[styles.completedLineText, { textAlign, writingDirection }]}>
+                  <Text style={styles.completedLineText}>
                     {line}
                   </Text>
                 </View>
@@ -791,16 +742,10 @@ export default function HostCreatePricingPublishScreen() {
         <HostStepFooter
           stepLabel={
             stepIndex === 1
-              ? isAr
-                ? '13 / 15 · الحجوزات'
-                : '13 / 15 · Bookings'
+              ? '13 / 15 · Bookings'
               : stepIndex === 2
-                ? isAr
-                  ? '14 / 15 · التسعير'
-                  : '14 / 15 · Pricing'
-                : isAr
-                  ? '15 / 15 · السلامة'
-                  : '15 / 15 · Safety'
+                ? '14 / 15 · Pricing'
+                : '15 / 15 · Safety'
           }
           onContinue={handleContinue}
         />
@@ -812,7 +757,7 @@ export default function HostCreatePricingPublishScreen() {
             { paddingBottom: Math.max(insets.bottom, 24) },
           ]}>
           {stepIndex === 5 && publishError ? (
-            <Text style={[styles.publishErrorText, { textAlign, writingDirection }]}>
+            <Text style={styles.publishErrorText}>
               {listingCopy.publishError}
             </Text>
           ) : null}
@@ -838,16 +783,10 @@ export default function HostCreatePricingPublishScreen() {
               styles.fullActionBtn,
               stepIndex === 5 && isPublishing && styles.publishButtonDisabled,
             ]}>
-            <Text style={[styles.fullActionText, { writingDirection }]}>
+            <Text style={styles.fullActionText}>
               {stepIndex === 4
-                ? isAr
-                  ? 'مراجعة الجاهزية'
-                  : 'Review readiness'
-                : isAr
-                  ? isPublishing
-                    ? 'جارٍ نشر الإعلان…'
-                    : 'نشر الإعلان'
-                  : isPublishing
+                ? 'Review readiness'
+                : isPublishing
                     ? 'Publishing listing…'
                     : 'Publish listing'}
             </Text>
@@ -887,17 +826,14 @@ export default function HostCreatePricingPublishScreen() {
                 <CloseCircleIcon size={40} />
               </PressableScale>
             </View>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'تعديل سعر عطلة نهاية الأسبوع' : 'Weekend rate change'}
+            <Text style={styles.title}>
+              Weekend rate change
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'اضبط السعر التلقائي لليلتي الجمعة والسبت.'
-                : 'Adjust pricing for Friday and Saturday nights automatically.'}
+            <Text style={styles.subtitle}>
+              Adjust pricing for Friday and Saturday nights automatically.
             </Text>
             <WeekendRateSlider
               percent={draft.weekendRateEnabled ? draft.weekendPercent : 0}
-              isRTL={isRTL}
               onChange={(nextPct) => {
                 updateDraft({
                   weekendRateEnabled: nextPct > 0,
@@ -1042,7 +978,6 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
-    letterSpacing: 1.2,
     color: Palette.textPrimary,
   },
   heroTitle: {
@@ -1391,7 +1326,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Palette.textPrimary,
     paddingVertical: 0,
-    textAlign: 'right',
   },
   sectionQuestion: {
     fontFamily: FontFamilies.medium,
@@ -1528,7 +1462,6 @@ const styles = StyleSheet.create({
   checksCompleteEyebrow: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 12,
-    letterSpacing: 0.6,
     color: Palette.primary,
   },
   verifiedBadgeCircle: {

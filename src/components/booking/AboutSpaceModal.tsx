@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CloseCircleIcon } from '@/components/DetailIcons';
+import { SafeText as Text } from '@/components/SafeText';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { Palette, Spacing, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';

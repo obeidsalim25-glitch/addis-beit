@@ -991,7 +991,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 13,
     color: Palette.textSecondary,
-    textAlign: 'right',
   },
   amenitiesCard: {
     gap: 10,

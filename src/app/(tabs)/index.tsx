@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -52,7 +51,9 @@ import {
   Spacing,
   Typography,
 } from '@/constants/theme';
+import { SafeText as Text } from '@/components/SafeText';
 import { buildWhatsAppContactUrl } from '@/utils/whatsapp';
+import { getNeighborhoodLabel } from '@/utils/neighborhoodLabels';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import {
@@ -297,10 +298,7 @@ export default function ExploreScreen() {
 
   const getChipLabel = (option: FilterNeighborhood): string => {
     if (option === 'all') return t.searchModal.allNeighborhoods;
-    const raw = t.neighborhoods[option];
-    return language === 'en' && raw === raw.toUpperCase()
-      ? raw.charAt(0) + raw.slice(1).toLowerCase()
-      : raw;
+    return getNeighborhoodLabel(option, language, t.neighborhoods[option]);
   };
 
   const handleApartmentPress = (apartment: Apartment) => {
@@ -426,7 +424,6 @@ export default function ExploreScreen() {
               <Text
                 style={[
                   styles.heroEyebrow,
-                  isRTL && styles.heroEyebrowRTL,
                   { textAlign, writingDirection },
                 ]}>
                 {t.heroEyebrow}
@@ -486,21 +483,22 @@ export default function ExploreScreen() {
         </View>
 
         {/* Quick Neighborhood Filter Strip */}
-        <FlatList
+        <ScrollView
           key={isRTL ? 'chips-rtl' : 'chips-ltr'}
-          data={QUICK_NEIGHBORHOODS}
-          keyExtractor={(item) => item}
           horizontal
-          inverted={isRTL}
           showsHorizontalScrollIndicator={false}
-          style={styles.quickChipsList}
-          contentContainerStyle={styles.quickChipsContent}
-          renderItem={({ item }) => {
+          contentContainerStyle={[
+            styles.quickChipsContent,
+            { flexDirection: rowDirection },
+          ]}>
+          {QUICK_NEIGHBORHOODS.map((item) => {
             const isSelected = filters.neighborhood === item;
             return (
               <Pressable
+                key={item}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
+                hitSlop={4}
                 onPress={() => {
                   hapticSelection();
                   setFilters((prev) => ({ ...prev, neighborhood: item }));
@@ -516,8 +514,8 @@ export default function ExploreScreen() {
                 </Text>
               </Pressable>
             );
-          }}
-        />
+          })}
+        </ScrollView>
 
         {/* Apartment Carousels / Filtered Matches */}
         {hasActiveFilters ? (
@@ -931,10 +929,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     lineHeight: 22,
     minWidth: 0,
-    flexShrink: 1,
-  },
-  heroEyebrowRTL: {
-    letterSpacing: 0,
+    flexShrink: 0,
   },
   heroTitle: {
     ...Typography.heroTitle,
@@ -981,13 +976,11 @@ const styles = StyleSheet.create({
     ...Typography.cardBadge,
     color: Palette.primary,
   },
-  quickChipsList: {
-    overflow: 'visible',
-  },
   quickChipsContent: {
-    paddingHorizontal: Spacing.base,
-    paddingVertical: Spacing.one,
-    gap: Spacing.two,
+    paddingHorizontal: 20,
+    paddingRight: 32,
+    paddingVertical: 0,
+    gap: 10,
   },
   quickChip: {
     backgroundColor: Palette.surface,
@@ -995,10 +988,12 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     borderRadius: Radii.pill,
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    minHeight: 44,
+    paddingVertical: 4,
+    minHeight: 36,
     alignSelf: 'flex-start',
     flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quickChipSelected: {
     backgroundColor: Palette.surface,
@@ -1120,7 +1115,7 @@ const styles = StyleSheet.create({
     ...Typography.eyebrow,
     color: Palette.primary,
     textTransform: 'uppercase',
-    flexShrink: 1,
+    flexShrink: 0,
   },
   sectionHeadingLarge: {
     ...Typography.sectionTitle,

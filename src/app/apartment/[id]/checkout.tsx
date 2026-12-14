@@ -8,14 +8,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { ListingStatus } from '@/components/ListingStatus';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 
 import {
@@ -611,7 +611,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 18,
-    letterSpacing: 0.6,
     color: Palette.primary,
     textTransform: 'uppercase',
   },

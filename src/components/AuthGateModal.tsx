@@ -1,8 +1,10 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii } from '@/constants/theme';
+import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight } from '@/utils/haptics';
 
 export type AuthGateReason = 'booking' | 'listing';
@@ -23,6 +25,7 @@ export function AuthGateModal({
   onLogIn,
 }: AuthGateModalProps) {
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLanguage();
   const isBooking = reason === 'booking';
 
   const handleClose = () => {
@@ -47,7 +50,9 @@ export function AuthGateModal({
       animationType="fade"
       presentationStyle="overFullScreen"
       onRequestClose={handleClose}>
-      <View style={styles.overlay} accessibilityViewIsModal>
+      <View
+        style={[styles.overlay, { direction: isRTL ? 'rtl' : 'ltr' }]}
+        accessibilityViewIsModal>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close sign-in prompt"

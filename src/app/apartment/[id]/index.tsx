@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type ViewProps,
@@ -26,6 +25,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AnimatedHeartButton, PressableScale } from '@/components/AnimatedPrimitives';
+import { SafeText as Text } from '@/components/SafeText';
 import { ListingStatus } from '@/components/ListingStatus';
 import { NeighborhoodMap } from '@/components/NeighborhoodMap';
 import { AboutSpaceModal } from '@/components/booking/AboutSpaceModal';
@@ -72,7 +72,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { useUser } from '@/context/UserContext';
-import { getApartmentById } from '@/data/apartments';
+import { findApartmentById, getApartmentById } from '@/data/apartments';
 import {
   type ListingReview,
   type ListingReviewRating,
@@ -126,7 +126,7 @@ export default function ApartmentDetailScreen() {
   const listingCopy = SETTINGS_COPY[language].listings;
   const apartment = loadedApartment ?? getApartmentById(undefined);
   const saved = isSaved(apartment.id);
-  const canSave = Boolean(apartment.ownerId);
+  const canSave = Boolean(apartment.ownerId) || Boolean(findApartmentById(apartment.id));
   const saving = isSaving(apartment.id);
   const [savedActionError, setSavedActionError] = useState(false);
 

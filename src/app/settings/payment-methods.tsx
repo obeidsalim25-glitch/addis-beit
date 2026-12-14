@@ -4,8 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CloseCircleIcon } from '@/components/DetailIcons';
 import { PayWhatsAppIcon } from '@/components/Icons';
 import { SettingsHeader } from '@/components/SettingsHeader';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
@@ -280,7 +280,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 14,
     color: Palette.textPrimary,
-    letterSpacing: 0,
     ...Shadows.card,
   },
   saveMethodBtn: {

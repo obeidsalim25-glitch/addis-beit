@@ -5,11 +5,11 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 
 import { CalendarOutlineIcon, CloseCircleIcon } from '@/components/DetailIcons';
+import { SafeText as Text } from '@/components/SafeText';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';

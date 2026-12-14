@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -16,8 +16,15 @@ import {
   HomeSmallIcon,
 } from '@/components/DetailIcons';
 import { AddisBeitLogoMark } from '@/components/Icons';
+import { SafeText as Text } from '@/components/SafeText';
 import { FullScreenDialog, SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  getTabBarLayout,
+  TAB_BAR_HEIGHT,
+  TAB_BAR_ICON_LABEL_GAP,
+  TAB_BAR_INDICATOR_WIDTH,
+} from '@/constants/tabBar';
 import { useAuth } from '@/context/AuthContext';
 import {
   computeListingReadiness,
@@ -25,7 +32,6 @@ import {
   resolveHostListingPhotos,
   useHost,
 } from '@/context/HostContext';
-import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
@@ -103,9 +109,8 @@ function HostNavIcon({ name, active }: { name: HostTabKey; active: boolean }) {
 export default function HostHubScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { language, isRTL, rowDirection, alignStart, textAlign, writingDirection } =
-    useLanguage();
-  const isAr = language === 'ar';
+  const tabBarLayout = getTabBarLayout(insets.bottom);
+  const accountCopy = SETTINGS_COPY.en.settings;
   const { listings, deleteListing, resetDraft, loadListingIntoDraft } = useHost();
   const { profile, updateProfile } = useUser();
   const { loading: authLoading, signOut, updateProfile: syncProfile } = useAuth();
@@ -118,7 +123,6 @@ export default function HostHubScreen() {
   const [selectedListing, setSelectedListing] = useState<HostListing | null>(null);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [createSheetVisible, setCreateSheetVisible] = useState(false);
-  const [resourcesVisible, setResourcesVisible] = useState(false);
   const [tabBarWidth, setTabBarWidth] = useState(0);
   const [hostCalStart, setHostCalStart] = useState<BookingDate | null>(null);
   const [hostCalEnd, setHostCalEnd] = useState<BookingDate | null>(null);
@@ -220,18 +224,18 @@ export default function HostHubScreen() {
         style={[
           styles.topHeader,
           activeTab === 'menu' && styles.topHeaderMenu,
-          { paddingTop: insets.top + 12, flexDirection: rowDirection },
+          { paddingTop: insets.top + 12, flexDirection: 'row' },
         ]}>
         {activeTab === 'menu' ? (
-          <View style={[styles.menuHeader, { flexDirection: rowDirection }]}>
+          <View style={[styles.menuHeader, { flexDirection: 'row' }]}>
             <PressableScale
               accessibilityRole="link"
-              accessibilityLabel={isAr ? 'الرئيسية - أديس بيت' : 'Addis Beit home'}
+              accessibilityLabel="Addis Beit home"
               onPress={() => {
                 hapticLight();
                 router.replace('/(tabs)' as Href);
               }}
-              style={[styles.menuHeaderBrand, { flexDirection: rowDirection }]}>
+              style={[styles.menuHeaderBrand, { flexDirection: 'row' }]}>
               <AddisBeitLogoMark size={35} />
               <Text style={styles.menuBrandTitle}>
                 Addis Beit
@@ -239,11 +243,11 @@ export default function HostHubScreen() {
             </PressableScale>
 
             {!isGuest ? (
-              <View style={[styles.menuHeaderActions, { flexDirection: rowDirection }]}>
+              <View style={[styles.menuHeaderActions, { flexDirection: 'row' }]}>
                 <View
                   accessible
                   accessibilityRole="image"
-                  accessibilityLabel={isAr ? 'الإشعارات' : 'Notifications'}
+                  accessibilityLabel="Notifications"
                   style={styles.menuNotification}>
                   <Image
                     source={require('../../../assets/svg/notification-bell-figma.svg')}
@@ -254,7 +258,7 @@ export default function HostHubScreen() {
                 <View
                   accessible
                   accessibilityRole="image"
-                  accessibilityLabel={isAr ? 'الحساب' : 'Account'}
+                  accessibilityLabel="Account"
                   style={styles.menuAvatar}>
                   <Text style={styles.menuAvatarInitial}>{accountInitial}</Text>
                 </View>
@@ -262,13 +266,13 @@ export default function HostHubScreen() {
             ) : null}
           </View>
         ) : (
-          <View style={[styles.headerActions, { flexDirection: rowDirection }]}>
+          <View style={[styles.headerActions, { flexDirection: 'row' }]}>
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Host resources"
               onPress={() => {
                 hapticLight();
-                setResourcesVisible(true);
+                router.push('/host/resources' as Href);
               }}
               hitSlop={2}
               style={styles.circleActionBtn}>
@@ -306,15 +310,13 @@ export default function HostHubScreen() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          activeTab === 'menu' && {
-            paddingBottom: 78 + Math.max(insets.bottom, 15) + 88,
-          },
+          activeTab === 'menu' && styles.menuScrollContent,
         ]}
         showsVerticalScrollIndicator={false}>
         {activeTab === 'listing' ? (
           <View style={styles.sectionWrap}>
-            <Text style={[styles.heroTitle, { textAlign, writingDirection }]}>
-              {isAr && !isGuest ? 'عقاراتك' : 'Your listings'}
+            <Text style={styles.heroTitle}>
+              Your listings
             </Text>
 
             {isGuest ? (
@@ -407,14 +409,14 @@ export default function HostHubScreen() {
                               }
                             }}
                             style={styles.readinessWrap}>
-                            <View style={[styles.readinessTopRow, { flexDirection: rowDirection }]}>
-                              <Text style={[styles.readinessCount, { writingDirection }]}>
-                                {readiness.readyCount} / {readiness.total} {isAr ? 'جاهز' : 'ready'}
+                            <View style={[styles.readinessTopRow, { flexDirection: 'row' }]}>
+                              <Text style={styles.readinessCount}>
+                                {readiness.readyCount} / {readiness.total} ready
                               </Text>
-                              <Text style={[styles.readinessAction, { writingDirection }]}>
+                              <Text style={styles.readinessAction}>
                                 {firstMissing
-                                  ? `${isAr ? 'إكمال:' : 'Fix:'} ${firstMissing.label} ${isRTL ? '←' : '→'}`
-                                  : `${isAr ? 'جميع العناصر جاهزة' : 'All checks ready'} ${isRTL ? '←' : '→'}`}
+                                  ? `${'Fix:'} ${firstMissing.label} ${'→'}`
+                                  : `${'All checks ready'} ${'→'}`}
                               </Text>
                             </View>
                           </PressableScale>
@@ -517,46 +519,51 @@ export default function HostHubScreen() {
 
         {activeTab === 'menu' ? (
           <View style={styles.sectionWrap}>
-            <View style={[styles.menuOverview, { alignItems: alignStart }]}>
+            <View style={[styles.menuOverview, { alignItems: 'flex-start' }]}>
               <Text
                 style={[
                   styles.eyebrowText,
                   isGuest && styles.guestModeEyebrow,
-                  { textAlign, writingDirection },
                 ]}>
-                {isAr && !isGuest ? 'حسابك' : isGuest ? 'GUEST MODE' : 'YOUR ACCOUNT'}
+                {isGuest ? 'GUEST MODE' : 'YOUR ACCOUNT'}
               </Text>
-              <Text style={[styles.heroTitle, { textAlign, writingDirection }]}>
-                {isAr && !isGuest ? 'القائمة' : 'Menu'}
+              <Text style={styles.heroTitle}>
+                Menu
               </Text>
-              <Text style={[styles.menuOverviewSub, { textAlign, writingDirection }]}>
+              <Text style={styles.menuOverviewSub}>
                 {isGuest
                   ? 'Guest access to general settings and support.'
-                  : isAr
-                    ? 'تفاصيل أكثر. إقامة أكثر سلاسة.'
-                    : 'A little more you. A smoother stay.'}
+                  : 'A little more you. A smoother stay.'}
               </Text>
             </View>
 
             {isGuest ? (
-              <View style={styles.guestModeCard}>
-                <Text style={styles.guestModeTitle}>Browsing as a guest</Text>
-                <Text style={styles.guestModeBody}>
-                  Sign in or create an account to manage your stays and listings.
-                </Text>
+              <View style={[styles.guestWelcomeCard, { flexDirection: 'row' }]}>
+                <View style={[styles.guestWelcomeCopy, { alignItems: 'flex-start' }]}>
+                  <Text style={styles.guestWelcomeTitle}>
+                    Welcome to Addis Beit
+                  </Text>
+                  <Text style={styles.guestWelcomeBody}>
+                    Sign in or create an account to manage your stays.
+                  </Text>
+                </View>
                 <PressableScale
                   accessibilityRole="button"
+                  accessibilityLabel="Sign in to Addis Beit"
                   onPress={() => router.push('/auth' as Href)}
-                  style={styles.emptyBtn}>
-                  <Text style={styles.emptyBtnText}>Log in or sign up</Text>
+                  style={[styles.guestWelcomeButton, { flexDirection: 'row' }]}>
+                  <Text style={styles.guestWelcomeButtonText}>
+                    Sign in
+                  </Text>
+                  <ChevronForwardIcon size={16} color={Palette.textInverse}  />
                 </PressableScale>
               </View>
             ) : null}
 
             {!isGuest ? (
               <View style={styles.menuGroup}>
-              <Text style={[styles.menuGroupHeading, { textAlign, writingDirection }]}>
-                {isAr ? 'الحساب' : 'Account'}
+              <Text style={styles.menuGroupHeading}>
+                Account
               </Text>
               <View style={styles.menuCard}>
                 <PressableScale
@@ -564,13 +571,16 @@ export default function HostHubScreen() {
                     hapticLight();
                     router.push('/settings/personal-info' as Href);
                   }}
-                  style={[styles.menuRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.menuTextCol, { alignItems: alignStart }]}>
-                    <Text style={[styles.menuRowTitle, { textAlign, writingDirection }]}>
-                      {isAr ? 'إعدادات الحساب' : 'Account settings'}
+                  style={[styles.menuRow, { flexDirection: 'row' }]}>
+                  <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                    <Text style={styles.menuRowTitle}>
+                      {accountCopy.personalDetailsTitle}
+                    </Text>
+                    <Text style={styles.menuRowSub}>
+                      {accountCopy.personalDetailsDesc}
                     </Text>
                   </View>
-                  <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
+                  <ChevronForwardIcon size={18} color={Palette.textSecondary}  />
                 </PressableScale>
 
                 <View style={styles.menuDivider} />
@@ -578,15 +588,34 @@ export default function HostHubScreen() {
                 <PressableScale
                   onPress={() => {
                     hapticLight();
-                    setResourcesVisible(true);
+                    router.push('/settings/security' as Href);
                   }}
-                  style={[styles.menuRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.menuTextCol, { alignItems: alignStart }]}>
-                    <Text style={[styles.menuRowTitle, { textAlign, writingDirection }]}>
-                      {isAr ? 'موارد الاستضافة' : 'Hosting resources'}
+                  style={[styles.menuRow, { flexDirection: 'row' }]}>
+                  <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                    <Text style={styles.menuRowTitle}>
+                      {accountCopy.securityTitle}
+                    </Text>
+                    <Text style={styles.menuRowSub}>
+                      {accountCopy.securityDesc}
                     </Text>
                   </View>
-                  <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
+                  <ChevronForwardIcon size={18} color={Palette.textSecondary}  />
+                </PressableScale>
+
+                <View style={styles.menuDivider} />
+
+                <PressableScale
+                  onPress={() => {
+                    hapticLight();
+                    router.push('/host/resources' as Href);
+                  }}
+                  style={[styles.menuRow, { flexDirection: 'row' }]}>
+                  <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                    <Text style={styles.menuRowTitle}>
+                      Hosting resources
+                    </Text>
+                  </View>
+                  <ChevronForwardIcon size={18} color={Palette.textSecondary}  />
                 </PressableScale>
 
                 <View style={styles.menuDivider} />
@@ -596,21 +625,21 @@ export default function HostHubScreen() {
                     hapticLight();
                     handleStartNewListing();
                   }}
-                  style={[styles.menuRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.menuTextCol, { alignItems: alignStart }]}>
-                    <Text style={[styles.menuRowTitle, { textAlign, writingDirection }]}>
-                      {isAr ? 'إنشاء عقار جديد' : 'Create a new listing'}
+                  style={[styles.menuRow, { flexDirection: 'row' }]}>
+                  <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                    <Text style={styles.menuRowTitle}>
+                      Create a new listing
                     </Text>
                   </View>
-                  <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
+                  <ChevronForwardIcon size={18} color={Palette.textSecondary}  />
                 </PressableScale>
               </View>
               </View>
             ) : null}
 
             <View style={styles.menuGroup}>
-              <Text style={[styles.menuGroupHeading, { textAlign, writingDirection }]}>
-                {isGuest ? 'General' : isAr ? 'الخصوصية والدعم' : 'Privacy & support'}
+              <Text style={styles.menuGroupHeading}>
+                {isGuest ? 'General' : 'Privacy & support'}
               </Text>
               <View style={styles.menuCard}>
                 {isGuest ? (
@@ -620,12 +649,12 @@ export default function HostHubScreen() {
                         hapticLight();
                         updateProfile({ currency: profile.currency === 'USD' ? 'ETB' : 'USD' });
                       }}
-                      style={[styles.menuRow, { flexDirection: rowDirection }]}>
-                      <View style={[styles.menuTextCol, { alignItems: alignStart }]}>
-                        <Text style={[styles.menuRowTitle, { textAlign, writingDirection }]}>
+                      style={[styles.menuRow, { flexDirection: 'row' }]}>
+                      <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                        <Text style={styles.menuRowTitle}>
                           Currency
                         </Text>
-                        <Text style={[styles.menuRowSub, { textAlign, writingDirection }]}>
+                        <Text style={styles.menuRowSub}>
                           Choose your display currency
                         </Text>
                       </View>
@@ -641,16 +670,16 @@ export default function HostHubScreen() {
                     hapticLight();
                     router.push('/settings/privacy' as Href);
                   }}
-                  style={[styles.menuRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.menuTextCol, { alignItems: alignStart }]}>
-                    <Text style={[styles.menuRowTitle, { textAlign, writingDirection }]}>
-                      {isAr && !isGuest ? 'الخصوصية' : 'Privacy'}
+                  style={[styles.menuRow, { flexDirection: 'row' }]}>
+                  <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                    <Text style={styles.menuRowTitle}>
+                      Privacy
                     </Text>
-                    <Text style={[styles.menuRowSub, { textAlign, writingDirection }]}>
-                      {isAr && !isGuest ? 'إدارة بياناتك وصلاحياتك' : 'Manage your data and permissions'}
+                    <Text style={styles.menuRowSub}>
+                      Manage your data and permissions
                     </Text>
                   </View>
-                  <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
+                  <ChevronForwardIcon size={18} color={Palette.textSecondary}  />
                 </PressableScale>
 
                 <View style={styles.menuDivider} />
@@ -660,18 +689,16 @@ export default function HostHubScreen() {
                     hapticLight();
                     router.push('/settings/help' as Href);
                   }}
-                  style={[styles.menuRow, { flexDirection: rowDirection }]}>
-                  <View style={[styles.menuTextCol, { alignItems: alignStart }]}>
-                    <Text style={[styles.menuRowTitle, { textAlign, writingDirection }]}>
-                      {isAr && !isGuest ? 'المساعدة' : 'Get help'}
+                  style={[styles.menuRow, { flexDirection: 'row' }]}>
+                  <View style={[styles.menuTextCol, { alignItems: 'flex-start' }]}>
+                    <Text style={styles.menuRowTitle}>
+                      Get help
                     </Text>
-                    <Text style={[styles.menuRowSub, { textAlign, writingDirection }]}>
-                      {isAr && !isGuest
-                        ? 'تواصل مع فريقنا للحصول على المساعدة.'
-                        : 'Contact our team for help.'}
+                    <Text style={styles.menuRowSub}>
+                      Contact our team for help.
                     </Text>
                   </View>
-                  <ChevronForwardIcon size={18} color={Palette.textSecondary} mirrored={isRTL} />
+                  <ChevronForwardIcon size={18} color={Palette.textSecondary}  />
                 </PressableScale>
               </View>
             </View>
@@ -683,19 +710,19 @@ export default function HostHubScreen() {
                   void handleSignOut();
                 }}
                 style={styles.logoutPill}>
-                <Text style={[styles.logoutPillText, { writingDirection }]}>
-                  {isAr ? 'تسجيل الخروج' : 'Log out'}
+                <Text style={styles.logoutPillText}>
+                  Log out
                 </Text>
               </PressableScale>
             ) : null}
             {signOutError ? (
-              <Text style={[styles.signOutError, { textAlign, writingDirection }]}>
-                {SETTINGS_COPY[language].auth.signOutError}
+              <Text style={styles.signOutError}>
+                {SETTINGS_COPY.en.auth.signOutError}
               </Text>
             ) : null}
             {roleSaveError ? (
-              <Text style={[styles.signOutError, { textAlign, writingDirection }]}>
-                {SETTINGS_COPY[language].auth.profileSaveError}
+              <Text style={styles.signOutError}>
+                {SETTINGS_COPY.en.auth.profileSaveError}
               </Text>
             ) : null}
 
@@ -711,8 +738,8 @@ export default function HostHubScreen() {
         <View
           pointerEvents="box-none"
           style={[
-            styles.switchGuestFooter,
-            { bottom: 78 + Math.max(insets.bottom, 15) },
+            styles.floatingSwitchToRenting,
+            { bottom: tabBarLayout.height + 12 },
           ]}>
           <PressableScale
             accessibilityRole="button"
@@ -720,9 +747,9 @@ export default function HostHubScreen() {
               hapticLight();
               router.replace('/(tabs)' as Href);
             }}
-            style={styles.switchGuestCompactBtn}>
+            style={styles.switchToRentingBtn}>
             <HomeSmallIcon size={18} color={Palette.primary} />
-            <Text style={styles.switchGuestCompactText}>Switch to renting</Text>
+            <Text style={styles.switchToRentingText}>Switch to renting</Text>
           </PressableScale>
         </View>
       ) : null}
@@ -732,9 +759,8 @@ export default function HostHubScreen() {
         style={[
           styles.tabBar,
           {
-            flexDirection: rowDirection,
-            height: 78 + Math.max(insets.bottom, 15),
-            paddingBottom: Math.max(insets.bottom, 15),
+            flexDirection: 'row',
+            ...tabBarLayout,
           },
         ]}
         onLayout={(event) => setTabBarWidth(event.nativeEvent.layout.width)}>
@@ -746,10 +772,8 @@ export default function HostHubScreen() {
               {
                 left:
                   (tabBarWidth / hostTabKeys.length) *
-                    (isRTL
-                      ? hostTabKeys.length - 1 - activeHostTabIndex
-                      : activeHostTabIndex) +
-                  (tabBarWidth / hostTabKeys.length - 35) / 2,
+                    (activeHostTabIndex) +
+                  (tabBarWidth / hostTabKeys.length - TAB_BAR_INDICATOR_WIDTH) / 2,
               },
             ]}
           />
@@ -764,7 +788,7 @@ export default function HostHubScreen() {
           <HostNavIcon name="today" active={activeTab === 'today'} />
           <Text
             style={[styles.tabLabel, activeTab === 'today' && styles.tabLabelActive]}>
-            {isAr ? 'اليوم' : 'Today'}
+            Today
           </Text>
         </Pressable>
 
@@ -778,7 +802,7 @@ export default function HostHubScreen() {
           <HostNavIcon name="listing" active={activeTab === 'listing'} />
           <Text
             style={[styles.tabLabel, activeTab === 'listing' && styles.tabLabelActive]}>
-            {isAr ? 'العقارات' : 'Listing'}
+            Listing
           </Text>
         </Pressable>
 
@@ -792,7 +816,7 @@ export default function HostHubScreen() {
           <HostNavIcon name="menu" active={activeTab === 'menu'} />
           <Text
             style={[styles.tabLabel, activeTab === 'menu' && styles.tabLabelActive]}>
-            {isAr ? 'القائمة' : 'Menu'}
+            Menu
           </Text>
         </Pressable>
       </View>
@@ -891,49 +915,6 @@ export default function HostHubScreen() {
         </View>
       </SpringBottomSheet>
 
-      {/* Hosting Resources Sheet (`1157:12208`) */}
-      <SpringBottomSheet
-        visible={resourcesVisible}
-        onClose={() => setResourcesVisible(false)}>
-        <View style={styles.sheetWrapLeft}>
-          <View style={styles.sheetTopClose}>
-            <PressableScale
-              onPress={() => setResourcesVisible(false)}
-              accessibilityLabel="Close">
-              <CloseCircleIcon size={40} />
-            </PressableScale>
-          </View>
-          <Text style={styles.sheetTitle}>Hosting resources</Text>
-          <Text style={styles.sheetBody}>A few simple checks can make every stay smoother.</Text>
-
-          <View style={styles.resourceList}>
-            <View style={styles.resourceItem}>
-              <Text style={styles.resourceTitle}>Make your listing clear</Text>
-              <Text style={styles.resourceSub}>
-                Add accurate photos, amenities and house rules.
-              </Text>
-            </View>
-            <View style={styles.resourceDivider} />
-            <View style={styles.resourceItem}>
-              <Text style={styles.resourceTitle}>Keep availability current</Text>
-              <Text style={styles.resourceSub}>
-                Review your calendar before accepting a stay.
-              </Text>
-            </View>
-            <View style={styles.resourceDivider} />
-            <View style={styles.resourceItem}>
-              <Text style={styles.resourceTitle}>Help guests prepare</Text>
-              <Text style={styles.resourceSub}>Share check-in details before arrival.</Text>
-            </View>
-          </View>
-
-          <PressableScale
-            onPress={() => setResourcesVisible(false)}
-            style={styles.outlineBtn}>
-            <Text style={styles.outlineBtnText}>Done</Text>
-          </PressableScale>
-        </View>
-      </SpringBottomSheet>
     </View>
   );
 }
@@ -1041,15 +1022,8 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 32,
   },
-  switchGuestFooter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 30,
-    zIndex: 1,
+  menuScrollContent: {
+    paddingBottom: 100,
   },
   sectionWrap: {
     gap: 18,
@@ -1134,7 +1108,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.semiBold,
     fontSize: 12,
     color: Palette.textPrimary,
-    letterSpacing: 1,
   },
   listingInfo: {
     paddingHorizontal: 8,
@@ -1221,10 +1194,56 @@ const styles = StyleSheet.create({
     gap: 10,
     ...Shadows.card,
   },
+  guestWelcomeCard: {
+    backgroundColor: Palette.surface,
+    borderRadius: 20,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  guestWelcomeCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  guestWelcomeTitle: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 15,
+    lineHeight: 21,
+    color: Palette.textPrimary,
+    flexShrink: 1,
+  },
+  guestWelcomeBody: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Palette.textSecondary,
+    flexShrink: 1,
+  },
+  guestWelcomeButton: {
+    minHeight: 44,
+    paddingHorizontal: 13,
+    borderRadius: 13,
+    backgroundColor: Palette.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    flexShrink: 0,
+  },
+  guestWelcomeButtonText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Palette.textInverse,
+  },
   guestModeLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 11,
-    letterSpacing: 1.1,
     color: Palette.primary,
   },
   guestModeTitle: {
@@ -1368,6 +1387,8 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Palette.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1376,7 +1397,7 @@ const styles = StyleSheet.create({
   activeTabIndicator: {
     position: 'absolute',
     top: 0,
-    width: 35,
+    width: TAB_BAR_INDICATOR_WIDTH,
     height: 4,
     borderRadius: 2,
     backgroundColor: Palette.primary,
@@ -1389,10 +1410,10 @@ const styles = StyleSheet.create({
   tabItem: {
     flex: 1,
     minWidth: 0,
-    height: 78,
+    height: TAB_BAR_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: TAB_BAR_ICON_LABEL_GAP,
   },
   tabLabel: {
     ...Typography.tabLabel,
@@ -1438,9 +1459,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: Palette.textSecondary,
   },
-  switchGuestCompactBtn: {
+  switchToRentingBtn: {
     alignSelf: 'center',
-    height: 46,
+    minHeight: 46,
     paddingHorizontal: 22,
     borderRadius: 14,
     backgroundColor: Palette.primarySoft,
@@ -1449,13 +1470,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     cursor: 'pointer',
+    ...Shadows.card,
   },
-  switchGuestCompactText: {
+  floatingSwitchToRenting: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    zIndex: 2,
+  },
+  switchToRentingText: {
     fontFamily: FontFamilies.medium,
     fontSize: 14,
     lineHeight: 20,
     color: Palette.primary,
-    writingDirection: 'ltr',
   },
   primaryFullBtn: {
     width: '100%',
@@ -1468,8 +1497,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   editListingBtn: {
-    width: 350,
-    maxWidth: '100%',
+    width: '100%',
+    maxWidth: 350,
   },
   primaryFullBtnText: {
     fontFamily: FontFamilies.semiBold,
@@ -1533,35 +1562,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Palette.textInverse,
   },
-  resourceList: {
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Palette.border,
-    borderRadius: 14,
-    backgroundColor: Palette.surface,
-    ...Shadows.card,
-  },
-  resourceItem: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 4,
-  },
-  resourceDivider: {
-    height: 1,
-    backgroundColor: Palette.border,
-  },
-  resourceTitle: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 15,
-    lineHeight: 20,
-    color: Palette.textPrimary,
-  },
-  resourceSub: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: Palette.textSecondary,
-  },
   textInput: {
     height: 54,
     borderRadius: Radii.xs,
@@ -1586,7 +1586,6 @@ const styles = StyleSheet.create({
   eyebrowText: {
     fontFamily: FontFamilies.medium,
     fontSize: 11,
-    letterSpacing: 1.3,
     color: Palette.textSecondary,
     marginBottom: 4,
   },
@@ -1608,8 +1607,9 @@ const styles = StyleSheet.create({
   },
   logoutPill: {
     alignSelf: 'center',
-    width: 353,
-    height: 46,
+    width: '100%',
+    maxWidth: 353,
+    minHeight: 46,
     paddingHorizontal: 22,
     borderRadius: 14,
     backgroundColor: Palette.surface,
@@ -1628,7 +1628,7 @@ const styles = StyleSheet.create({
   menuFooter: {
     alignItems: 'center',
     gap: 8,
-    marginTop: 6,
+    marginTop: 0,
   },
   signOutError: {
     fontFamily: FontFamilies.regular,

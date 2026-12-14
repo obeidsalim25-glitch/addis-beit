@@ -6,14 +6,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronForwardIcon } from '@/components/DetailIcons';
 import { SettingsHeader } from '@/components/SettingsHeader';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';

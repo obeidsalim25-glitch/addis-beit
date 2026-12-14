@@ -1,6 +1,6 @@
 import { type Href, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/components/DetailIcons';
 import { PayBankIcon, PayTelebirrIcon } from '@/components/Icons';
 import { SettingsHeader } from '@/components/SettingsHeader';
+import { SafeText as Text } from '@/components/SafeText';
 import { FullScreenDialog } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';

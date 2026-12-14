@@ -27,7 +27,7 @@ import { FontFamilies, Palette, Radii } from '@/constants/theme';
 import { AuthGateProvider, useAuthGate } from '@/context/AuthGateContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { HostProvider } from '@/context/HostContext';
-import { LanguageProvider } from '@/context/LanguageContext';
+import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { SavedProvider } from '@/context/SavedContext';
 import { UserProvider, useUser } from '@/context/UserContext';
 
@@ -59,10 +59,19 @@ function RootNavigator({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { language } = useLanguage();
+  const isHostRoute = pathname.startsWith('/host');
+  const layoutDirection = isHostRoute || language === 'en' ? 'ltr' : 'rtl';
   const params = useGlobalSearchParams<{ onboarding?: string }>();
   const { profile, hydrated } = useUser();
   const { showAuthGate } = useAuthGate();
   const [splashVisible, setSplashVisible] = useState(true);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.lang = isHostRoute ? 'en' : language;
+    document.documentElement.dir = layoutDirection;
+  }, [isHostRoute, language, layoutDirection]);
 
   const isAuthRoute = pathname.startsWith('/auth');
   const protectedReason: AuthGateReason | null =
@@ -126,7 +135,7 @@ function RootNavigator({
   ]);
 
   return (
-    <View style={styles.navWrap}>
+    <View style={[styles.navWrap, { direction: layoutDirection }]}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{

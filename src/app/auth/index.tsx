@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { AddisBeitLogoMark, ArrowRightIcon } from '@/components/Icons';
+import { SafeText as Text } from '@/components/SafeText';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
@@ -427,7 +428,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 11,
     lineHeight: 16,
-    letterSpacing: 0.8,
     color: Palette.textSecondary,
   },
   providerRow: {

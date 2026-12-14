@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,10 +9,11 @@ import Animated, {
 
 import { AnimatedHeartButton } from '@/components/AnimatedPrimitives';
 import { BathIcon, BedIcon, GuestsIcon, HeartIcon, KeyIcon } from '@/components/Icons';
+import { SafeText as Text } from '@/components/SafeText';
 import { Palette, Radii, Spacing, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
-import { type Apartment } from '@/data/apartments';
+import { findApartmentById, type Apartment } from '@/data/apartments';
 import { hapticSelection } from '@/utils/haptics';
 
 interface ApartmentCardProps {
@@ -26,7 +27,7 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
   const { isSaved, isSaving, toggleSaved } = useSaved();
   const saved = isSaved(apartment.id);
   const saving = isSaving(apartment.id);
-  const canSave = Boolean(apartment.ownerId);
+  const canSave = Boolean(apartment.ownerId) || Boolean(findApartmentById(apartment.id));
   const [saveError, setSaveError] = useState(false);
 
   const scale = useSharedValue(1);
@@ -134,7 +135,7 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
               });
             }}
             style={styles.favoriteButton}>
-            <HeartIcon size={21} filled={saved} color={Palette.primary} />
+            <HeartIcon size={19} filled={saved} color={Palette.primary} />
           </AnimatedHeartButton>
         </View>
 
@@ -209,8 +210,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   favoriteButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: Radii.pill,
     backgroundColor: Palette.surface,
     alignItems: 'center',

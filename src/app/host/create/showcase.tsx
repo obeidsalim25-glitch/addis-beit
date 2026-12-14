@@ -6,11 +6,9 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   useWindowDimensions,
   View,
-  type ViewStyle,
 } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -24,6 +22,7 @@ import Animated, {
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
+import { SafeText as Text } from '@/components/SafeText';
 import {
   HostAmenityIcon,
   HostCheckbox,
@@ -37,7 +36,6 @@ import {
   resolveHostListingPhotos,
   useHost,
 } from '@/context/HostContext';
-import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight } from '@/utils/haptics';
 
 const SPACE_HERO = require('../../../../assets/images/apartments/kazanchis.png');
@@ -48,8 +46,6 @@ function DraggablePhotoCard({
   total,
   photoLabel,
   coverLabel,
-  isRTL,
-  rowDirection,
   onPromoteCover,
   onRemove,
   onMove,
@@ -60,8 +56,6 @@ function DraggablePhotoCard({
   total: number;
   photoLabel: string;
   coverLabel: string;
-  isRTL: boolean;
-  rowDirection: ViewStyle['flexDirection'];
   onPromoteCover: (photo: Extract<HostListingPhoto, { kind: 'upload' }>) => void;
   onRemove: (id: string) => void;
   onMove: (idx: number, delta: number) => void;
@@ -82,7 +76,7 @@ function DraggablePhotoCard({
     onDeactivate: (event) => {
       let delta = 0;
       if (!event.canceled) {
-        const direction = isRTL ? -1 : 1;
+        const direction = 1;
         if (Math.abs(event.translationX) >= Math.abs(event.translationY)) {
           if (event.translationX > 36) delta = direction;
           else if (event.translationX < -36) delta = -direction;
@@ -144,9 +138,7 @@ function DraggablePhotoCard({
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={removeLabel}
-            accessibilityHint={
-              isRTL ? 'إزالة هذه الصورة من إعلانك' : 'Removes this photo from your listing'
-            }
+            accessibilityHint="Removes this photo from your listing"
             hitSlop={4}
             onPress={() => onRemove(photo.id)}
             containerStyle={styles.photoRemoveButtonPosition}
@@ -162,7 +154,7 @@ function DraggablePhotoCard({
           </PressableScale>
         </View>
 
-        <View style={[styles.photoMetaBar, { flexDirection: rowDirection }]}>
+        <View style={styles.photoMetaBar}>
           <View style={styles.roomTagPill}>
             <Text style={styles.roomTagText}>{photoLabel}</Text>
           </View>
@@ -251,8 +243,6 @@ export default function HostCreateShowcaseScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const heroHeight = Math.min(510, Math.max(220, windowHeight * 0.52));
   const { step } = useLocalSearchParams<{ step?: string }>();
-  const { language, isRTL, rowDirection, textAlign, writingDirection } = useLanguage();
-  const isAr = language === 'ar';
   const { draft, updateDraft } = useHost();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
@@ -346,9 +336,7 @@ export default function HostCreateShowcaseScreen() {
       if (!result.canceled) addPhotoUris(result.assets.map((asset) => asset.uri));
     } catch {
       setPickerError(
-        isAr
-          ? 'تعذر فتح معرض الصور. حاول مرة أخرى.'
-          : 'Could not open your gallery. Please try again.'
+        'Could not open your gallery. Please try again.'
       );
     } finally {
       setBusyAction(null);
@@ -360,9 +348,7 @@ export default function HostCreateShowcaseScreen() {
     setPickerError('');
     if (Platform.OS === 'web') {
       setPickerError(
-        isAr
-          ? 'التقاط الصور غير متاح في معاينة الويب. اختر الصور من معرضك.'
-          : 'Camera capture is not available in the web preview. Choose photos from your gallery instead.'
+        'Camera capture is not available in the web preview. Choose photos from your gallery instead.'
       );
       return;
     }
@@ -372,9 +358,7 @@ export default function HostCreateShowcaseScreen() {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
         setPickerError(
-          isAr
-            ? 'اسمح بالوصول إلى الكاميرا من إعدادات جهازك لالتقاط صورة.'
-            : 'Allow camera access in your device settings to take a photo.'
+          'Allow camera access in your device settings to take a photo.'
         );
         return;
       }
@@ -388,9 +372,7 @@ export default function HostCreateShowcaseScreen() {
       }
     } catch {
       setPickerError(
-        isAr
-          ? 'الكاميرا غير متاحة على هذا الجهاز. اختر الصور من معرضك.'
-          : 'Camera is not available on this device. Choose photos from your gallery instead.'
+        'Camera is not available on this device. Choose photos from your gallery instead.'
       );
     } finally {
       setBusyAction(null);
@@ -437,12 +419,12 @@ export default function HostCreateShowcaseScreen() {
   };
 
   const stepLabels = [
-    isAr ? '07 / 15 · التفاصيل' : '07 / 15 · Details',
-    isAr ? '08 / 15 · وسائل الراحة' : '08 / 15 · Comforts',
-    isAr ? '09 / 15 · الصور' : '09 / 15 · Photos',
-    isAr ? '10 / 15 · الاسم' : '10 / 15 · The name',
-    isAr ? '11 / 15 · الطابع' : '11 / 15 · Personality',
-    isAr ? '12 / 15 · قصتك' : '12 / 15 · Your story',
+    '07 / 15 · Details',
+    '08 / 15 · Comforts',
+    '09 / 15 · Photos',
+    '10 / 15 · The name',
+    '11 / 15 · Personality',
+    '12 / 15 · Your story',
   ];
 
   const isContinueDisabled =
@@ -467,16 +449,14 @@ export default function HostCreateShowcaseScreen() {
           style={styles.scroll}
           contentContainerStyle={styles.introBody}
           showsVerticalScrollIndicator={false}>
-          <Text style={[styles.eyebrow, { textAlign, writingDirection }]}>
-            {isAr ? '02 · التفاصيل' : '02 · The details'}
+          <Text style={styles.eyebrow}>
+            02 · The details
           </Text>
-          <Text style={[styles.heroTitle, { textAlign, writingDirection }]}>
-            {isAr ? 'أظهر جمال مساحتك' : 'Let your space shine'}
+          <Text style={styles.heroTitle}>
+            Let your space shine
           </Text>
-          <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-            {isAr
-              ? 'وسائل الراحة اليومية والزوايا المفضلة والتفاصيل الصغيرة التي تجعل الإقامة مميزة.'
-              : 'The everyday comforts, favourite corners and little details that make a stay yours.'}
+          <Text style={styles.subtitle}>
+            The everyday comforts, favourite corners and little details that make a stay yours.
           </Text>
         </ScrollView>
 
@@ -614,20 +594,18 @@ export default function HostCreateShowcaseScreen() {
 
         {stepIndex === 2 ? (
           <View style={styles.section}>
-            <Text style={[styles.title, { textAlign, writingDirection }]}>
-              {isAr ? 'أعطِ الضيوف نظرة أولى' : 'Give guests a first look'}
+            <Text style={styles.title}>
+              Give guests a first look
             </Text>
-            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
-              {isAr
-                ? 'ابدأ بـ 5 صور على الأقل. اعرض الغرف والإضاءة والتفاصيل المميزة.'
-                : 'Start with at least 5 photos. Show the rooms, the light and the details you love.'}
+            <Text style={styles.subtitle}>
+              Start with at least 5 photos. Show the rooms, the light and the details you love.
             </Text>
 
             <View style={styles.stackList}>
               <PressableScale
                 disabled={remainingPhotoCount === 0 || busyAction !== null}
                 onPress={chooseFromGallery}
-                style={[styles.photoActionCard, { flexDirection: rowDirection }]}>
+                style={[styles.photoActionCard, { flexDirection: 'row' }]}>
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M12 5V19M5 12H19"
@@ -636,17 +614,17 @@ export default function HostCreateShowcaseScreen() {
                     strokeLinecap="round"
                   />
                 </Svg>
-                <Text style={[styles.photoActionText, { writingDirection }]}>
+                <Text style={styles.photoActionText}>
                   {busyAction === 'gallery'
-                    ? isAr ? 'جارٍ فتح المعرض...' : 'Opening gallery...'
-                    : isAr ? 'اختر من المعرض' : 'Choose from gallery'}
+                    ? 'Opening gallery...'
+                    : 'Choose from gallery'}
                 </Text>
               </PressableScale>
 
               <PressableScale
                 disabled={remainingPhotoCount === 0 || busyAction !== null}
                 onPress={useCamera}
-                style={[styles.photoActionCard, { flexDirection: rowDirection }]}>
+                style={[styles.photoActionCard, { flexDirection: 'row' }]}>
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M4 8.5C4 7.67 4.67 7 5.5 7H8L9.5 5H14.5L16 7H18.5C19.33 7 20 7.67 20 8.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V8.5Z"
@@ -660,10 +638,10 @@ export default function HostCreateShowcaseScreen() {
                     strokeWidth={1.6}
                   />
                 </Svg>
-                <Text style={[styles.photoActionText, { writingDirection }]}>
+                <Text style={styles.photoActionText}>
                   {busyAction === 'camera'
-                    ? isAr ? 'جارٍ فتح الكاميرا...' : 'Opening camera...'
-                    : isAr ? 'استخدم الكاميرا' : 'Use your camera'}
+                    ? 'Opening camera...'
+                    : 'Use your camera'}
                 </Text>
               </PressableScale>
             </View>
@@ -671,30 +649,26 @@ export default function HostCreateShowcaseScreen() {
             {pickerError ? (
               <Text
                 accessibilityRole="alert"
-                style={[styles.pickerError, { textAlign, writingDirection }]}>
+                style={styles.pickerError}>
                 {pickerError}
               </Text>
             ) : null}
-            <View style={[styles.selectedHeader, { flexDirection: rowDirection }]}>
-              <Text style={[styles.groupHeading, { writingDirection }]}>
-                {isAr
-                  ? `الصور المختارة (${selectedPhotos.length} / 12)`
-                  : `${selectedPhotos.length} / 12 Photos`}
+            <View style={[styles.selectedHeader, { flexDirection: 'row' }]}>
+              <Text style={styles.groupHeading}>
+                {`${selectedPhotos.length} / 12 Photos`}
               </Text>
-              <Text style={[styles.photoHint, { writingDirection }]}>
-                {isAr ? 'اسحب لإعادة الترتيب · اضغط للغلاف' : 'Drag/swipe to reorder · Tap for Cover'}
+              <Text style={styles.photoHint}>
+                Drag/swipe to reorder · Tap for Cover
               </Text>
             </View>
 
             <View style={styles.walkthroughBanner}>
-              <Text style={[styles.walkthroughText, { textAlign, writingDirection }]}>
-                {isAr
-                  ? 'ترتيب مقترح: الغلاف ← المعيشة ← المطبخ ← النوم ← الحمام'
-                  : 'Walkthrough tip: Cover → Living → Kitchen → Bedroom → Bath'}
+              <Text style={styles.walkthroughText}>
+                Walkthrough tip: Cover → Living → Kitchen → Bedroom → Bath
               </Text>
             </View>
 
-            <View style={[styles.photoGrid, { flexDirection: rowDirection }]}>
+            <View style={[styles.photoGrid, { flexDirection: 'row' }]}>
               {selectedPhotos.map((photo, idx) => {
                 return (
                   <View key={photo.id} style={styles.photoGridCol}>
@@ -702,14 +676,12 @@ export default function HostCreateShowcaseScreen() {
                       photo={photo}
                       index={idx}
                       total={selectedPhotos.length}
-                      photoLabel={isAr ? 'صورتك' : 'Your photo'}
-                      coverLabel={isAr ? 'الغلاف' : 'Cover'}
-                      isRTL={isRTL}
-                      rowDirection={rowDirection}
+                      photoLabel="Your photo"
+                      coverLabel="Cover"
                       onPromoteCover={promotePhotoToCover}
                       onRemove={removePhoto}
                       onMove={movePhoto}
-                      removeLabel={isAr ? 'حذف الصورة' : 'Remove photo'}
+                      removeLabel="Remove photo"
                     />
                   </View>
                 );
@@ -779,7 +751,7 @@ export default function HostCreateShowcaseScreen() {
                 ) : (
                   <View style={[styles.previewImg, styles.previewImgEmpty]}>
                     <Text style={styles.previewImgEmptyText}>
-                      {isAr ? 'ستظهر صورك هنا' : 'Your uploaded photos will appear here'}
+                      Your uploaded photos will appear here
                     </Text>
                   </View>
                 )}
@@ -804,7 +776,7 @@ export default function HostCreateShowcaseScreen() {
               Pick the qualities that feel most like your space.
             </Text>
 
-            <View style={[styles.personalityGrid, { flexDirection: rowDirection }]}>
+            <View style={[styles.personalityGrid, { flexDirection: 'row' }]}>
               {PERSONALITY_OPTIONS.map((opt) => {
                 const selected = draft.highlights.includes(opt.key);
                 return (
@@ -817,15 +789,7 @@ export default function HostCreateShowcaseScreen() {
                     ]}>
                     <PersonalityGlyph icon={opt.icon} selected={selected} />
                     <Text style={styles.personalityTitle}>
-                      {isAr
-                        ? ({
-                            Peaceful: 'هادئ',
-                            Stylish: 'أنيق',
-                            'Family-friendly': 'مناسب للعائلات',
-                            Central: 'مركزي',
-                            Spacious: 'واسع',
-                          } as Record<string, string>)[opt.key]
-                        : opt.key}
+                      {opt.key}
                     </Text>
                   </PressableScale>
                 );
@@ -899,7 +863,6 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
-    letterSpacing: 1.2,
     color: Palette.textPrimary,
   },
   heroTitle: {
@@ -1233,7 +1196,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.semiBold,
     fontSize: 12,
     color: Palette.textSecondary,
-    letterSpacing: -1,
   },
   textAreaCard: {
     height: 179,

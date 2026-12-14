@@ -1,24 +1,25 @@
 import { type Href, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackArrowIcon } from '@/components/DetailIcons';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
+import { getOtpRetryAfterSeconds } from '@/utils/authErrors';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 export default function LogInScreen() {
@@ -34,16 +35,26 @@ export default function LogInScreen() {
   const [email, setEmail] = useState(profile.email);
   const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [requestError, setRequestError] = useState(false);
+  const [requestError, setRequestError] = useState('');
+  const [requestCooldown, setRequestCooldown] = useState(0);
   const [emailFocused, setEmailFocused] = useState(false);
 
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const emailError = attempted && !isEmailValid;
 
+  useEffect(() => {
+    if (requestCooldown <= 0) return;
+    const timer = setTimeout(() => {
+      if (requestCooldown === 1) setRequestError('');
+      setRequestCooldown((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [requestCooldown]);
+
   const handleLogin = async () => {
     setAttempted(true);
-    setRequestError(false);
-    if (!isEmailValid || submitting) {
+    setRequestError('');
+    if (!isEmailValid || submitting || requestCooldown > 0) {
       hapticSelection();
       return;
     }
@@ -55,8 +66,13 @@ export default function LogInScreen() {
         `/auth/verify-otp?email=${encodeURIComponent(email.trim())}&flow=login` as Href,
       );
     } catch (error) {
-      console.error('Could not send the sign-in email code.', error);
-      setRequestError(true);
+      const retryAfter = getOtpRetryAfterSeconds(error);
+      if (retryAfter !== undefined) {
+        setRequestCooldown(retryAfter);
+        setRequestError(copy.otpRateLimitError(retryAfter));
+      } else {
+        setRequestError(copy.otpRequestError);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -123,7 +139,7 @@ export default function LogInScreen() {
 
           {requestError ? (
             <Text style={[styles.errorText, { textAlign, writingDirection }]}>
-              {copy.otpRequestError}
+              {requestError}
             </Text>
           ) : null}
         </View>
@@ -143,15 +159,19 @@ export default function LogInScreen() {
 
         <Pressable
           accessibilityRole="button"
-          disabled={submitting}
+          disabled={submitting || requestCooldown > 0}
           onPress={() => void handleLogin()}
           style={({ pressed }) => [
             styles.primaryBtn,
             pressed && styles.pressed,
-            submitting && styles.disabled,
+            (submitting || requestCooldown > 0) && styles.disabled,
           ]}>
           <Text style={[styles.primaryBtnText, { writingDirection }]}>
-            {submitting ? copy.sendingCode : copy.sendCodeCta}
+            {submitting
+              ? copy.sendingCode
+              : requestCooldown > 0
+                ? copy.otpRetryIn(requestCooldown)
+                : copy.sendCodeCta}
           </Text>
         </Pressable>
         <View style={[styles.accountPrompt, { flexDirection: rowDirection }]}>

@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
-import type { Apartment } from '@/data/apartments';
+import { findApartmentById, type Apartment } from '@/data/apartments';
 import { mapListingToApartment } from '@/data/listings';
 import { supabase } from '@/lib/supabase';
 import { hapticLight } from '@/utils/haptics';
@@ -60,7 +60,13 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      let ids = guestIds;
+      const previewIds = guestIds.filter((id) => Boolean(findApartmentById(id)));
+      const previewApartments = previewIds.flatMap((id) => {
+        const apartment = findApartmentById(id);
+        return apartment ? [apartment] : [];
+      });
+      let listingIds = guestIds.filter(isListingId);
+
       if (userId) {
         const { data, error: savedError } = await supabase
           .from('saved_listings')
@@ -69,13 +75,13 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
           .order('created_at', { ascending: false });
 
         if (savedError) throw savedError;
-        ids = data.map((item) => item.listing_id);
+        listingIds = data.map((item) => item.listing_id);
       }
 
-      if (ids.length === 0) {
+      if (listingIds.length === 0) {
         if (request === requestId.current) {
-          setSavedIds([]);
-          setSavedApartments([]);
+          setSavedIds(previewIds);
+          setSavedApartments(previewApartments);
         }
         return;
       }
@@ -83,17 +89,20 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
       const { data: listings, error: listingsError } = await supabase
         .from('listings')
         .select('*')
-        .in('id', ids)
+        .in('id', listingIds)
         .eq('status', 'active');
 
       if (listingsError) throw listingsError;
       if (request === requestId.current) {
-        const orderedListings = ids.flatMap((id) => {
+        const orderedListings = listingIds.flatMap((id) => {
           const listing = listings.find((item) => item.id === id);
           return listing ? [listing] : [];
         });
-        setSavedIds(orderedListings.map((listing) => listing.id));
-        setSavedApartments(orderedListings.map(mapListingToApartment));
+        setSavedIds([...previewIds, ...orderedListings.map((listing) => listing.id)]);
+        setSavedApartments([
+          ...previewApartments,
+          ...orderedListings.map(mapListingToApartment),
+        ]);
       }
     } catch (caught) {
       if (request === requestId.current) setError(toError(caught));
@@ -150,15 +159,37 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
 
   const toggleSaved = useCallback(
     async (id: string) => {
-      if (!isListingId(id)) {
+      const previewApartment = findApartmentById(id);
+      if (!isListingId(id) && !previewApartment) {
         throw new Error('Bundled preview listings cannot be saved.');
       }
       if (pendingRef.current.has(id)) return;
+
+      hapticLight();
+      if (previewApartment) {
+        const wasSaved = guestIds.includes(id);
+        setGuestIds((current) =>
+          current.includes(id)
+            ? current.filter((savedId) => savedId !== id)
+            : [id, ...current],
+        );
+        setSavedIds((current) =>
+          wasSaved
+            ? current.filter((savedId) => savedId !== id)
+            : [id, ...current],
+        );
+        setSavedApartments((current) =>
+          wasSaved
+            ? current.filter((apartment) => apartment.id !== id)
+            : [previewApartment, ...current],
+        );
+        return;
+      }
+
       if (userId && loading) {
         throw new Error('Saved listings are still loading.');
       }
 
-      hapticLight();
       const wasSaved = savedIds.includes(id);
 
       if (!userId) {
@@ -212,7 +243,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
         setPendingIds((current) => current.filter((pendingId) => pendingId !== id));
       }
     },
-    [loading, savedIds, userId],
+    [guestIds, loading, savedIds, userId],
   );
 
   const isSaved = useCallback((id: string) => savedIds.includes(id), [savedIds]);

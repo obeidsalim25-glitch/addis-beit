@@ -8,7 +8,6 @@ import React, {
   useState,
 } from 'react';
 import { type TextStyle, type ViewStyle } from 'react-native';
-import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hapticSelection } from '@/utils/haptics';
 import { ADDIS_BEIT_SUPPORT_PHONE } from '@/constants/contact';
@@ -1161,12 +1160,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const languageChanged = useRef(false);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-  }, [language]);
-
-  useEffect(() => {
     let active = true;
     void AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)
       .then((storedLanguage) => {
@@ -1214,8 +1207,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       setLanguage,
       toggleLanguage,
       t: translations[language],
-      rowDirection: isRTL ? 'row-reverse' : 'row',
-      alignStart: isRTL ? 'flex-end' : 'flex-start',
+      rowDirection: 'row',
+      alignStart: 'flex-start',
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
     };
@@ -1231,6 +1224,8 @@ export function EnglishOnlyLanguageProvider({ children }: { children: React.Reac
       ...languageContext,
       language: 'en',
       isRTL: false,
+      setLanguage: () => {},
+      toggleLanguage: () => {},
       t: translations.en,
       rowDirection: 'row',
       alignStart: 'flex-start',

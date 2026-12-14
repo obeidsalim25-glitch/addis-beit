@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   View,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -13,6 +12,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { ChevronForwardIcon, CloseCircleIcon, HomeSmallIcon } from '@/components/DetailIcons';
 import { Header } from '@/components/Header';
+import { SafeText as Text } from '@/components/SafeText';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -60,7 +60,7 @@ export default function ProfileScreen() {
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 94 }]}>
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 }]}>
         {/* Overview Heading */}
         <View style={[styles.headingBlock, { alignItems: alignStart }]}>
           <Text
@@ -201,7 +201,7 @@ export default function ProfileScreen() {
                   {copy.languageTitle}
                 </Text>
                 <Text style={[styles.rowSubtitle, { textAlign, writingDirection }]}>
-                  English
+                  {language === 'ar' ? 'العربية' : 'English'}
                 </Text>
               </View>
             </View>
@@ -449,7 +449,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 18,
-    letterSpacing: 0.8,
     color: Palette.textSecondary,
   },
   guestModeEyebrow: {
@@ -563,14 +562,9 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.border,
   },
   listHomeWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     alignItems: 'center',
     paddingHorizontal: Spacing.base,
     paddingVertical: 12,
-    zIndex: 1,
   },
   listHomeBtn: {
     height: 46,

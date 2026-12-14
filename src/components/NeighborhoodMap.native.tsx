@@ -1,9 +1,10 @@
 import React from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle as SvgCircle, Path } from 'react-native-svg';
 
 import { AppMap } from '@/components/AppMap';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
+import { SafeText as Text } from '@/components/SafeText';
 import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
 import { NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';

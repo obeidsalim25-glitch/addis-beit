@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle as SvgCircle, Path } from 'react-native-svg';
 
 import { ExternalLink } from '@/components/external-link';
 import { AppMap } from '@/components/AppMap';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
 import { NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';

@@ -6,13 +6,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { Header } from '@/components/Header';
+import { SafeText as Text } from '@/components/SafeText';
 import { FullScreenDialog } from '@/components/SpringBottomSheet';
 import {
   computeNights,

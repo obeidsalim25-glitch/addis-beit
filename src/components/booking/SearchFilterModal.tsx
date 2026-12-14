@@ -6,14 +6,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseCircleIcon } from '@/components/DetailIcons';
 import { SearchIcon } from '@/components/Icons';
+import { SafeText as Text } from '@/components/SafeText';
+import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import {
   BookingDate,
   DateRangeCalendar,
@@ -26,6 +26,7 @@ import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/them
 import { NeighborhoodKey, useLanguage } from '@/context/LanguageContext';
 import { APARTMENTS, type Apartment } from '@/data/apartments';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
+import { getNeighborhoodLabel as formatNeighborhoodLabel } from '@/utils/neighborhoodLabels';
 
 export type FilterNeighborhood = 'all' | NeighborhoodKey;
 
@@ -103,7 +104,7 @@ export function SearchFilterModal({
   onApply,
 }: SearchFilterModalProps) {
   const insets = useSafeAreaInsets();
-  const { language, t, rowDirection, alignStart, textAlign, writingDirection } =
+  const { language, isRTL, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
 
   const [draft, setDraft] = useState<ExploreFilters>(filters);
@@ -121,10 +122,7 @@ export function SearchFilterModal({
 
   const getNeighborhoodLabel = (key: FilterNeighborhood): string => {
     if (key === 'all') return t.searchModal.allNeighborhoods;
-    const raw = t.neighborhoods[key];
-    return language === 'en' && raw === raw.toUpperCase()
-      ? raw.charAt(0) + raw.slice(1).toLowerCase()
-      : raw;
+    return formatNeighborhoodLabel(key, language, t.neighborhoods[key]);
   };
 
   const handleClearAll = () => {
@@ -146,7 +144,8 @@ export function SearchFilterModal({
       animationType="fade"
       presentationStyle="overFullScreen"
       onRequestClose={onClose}>
-      <View style={styles.overlayBackdrop}>
+      <View
+        style={[styles.overlayBackdrop, { direction: isRTL ? 'rtl' : 'ltr' }]}>
         <Pressable style={styles.topTapDismiss} onPress={onClose} />
         <KeyboardAvoidingView
           style={styles.sheetContainer}

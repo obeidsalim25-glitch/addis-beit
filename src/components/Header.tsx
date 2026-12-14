@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddisBeitLogoMark } from '@/components/Icons';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Spacing, Typography } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
   brandText: {
     ...Typography.brandTitle,
     minWidth: 0,
-    flexShrink: 1,
+    flexShrink: 0,
   },
   brandFirst: {
     fontFamily: FontFamilies.semiBold,

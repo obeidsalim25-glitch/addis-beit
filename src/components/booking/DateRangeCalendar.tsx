@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { BackArrowIcon } from '@/components/DetailIcons';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { hapticSelection } from '@/utils/haptics';
@@ -539,7 +540,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 15,
     color: Palette.textMuted,
-    letterSpacing: 0.4,
   },
   inputValue: {
     fontFamily: FontFamilies.medium,

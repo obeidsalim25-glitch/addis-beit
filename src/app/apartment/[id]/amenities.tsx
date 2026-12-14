@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -22,6 +22,7 @@ import {
   WaterIcon,
   WifiIcon,
 } from '@/components/DetailIcons';
+import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 

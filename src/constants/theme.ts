@@ -95,19 +95,19 @@ export const Typography = {
     fontFamily: FontFamilies.semiBold,
     fontSize: 17,
     lineHeight: 25,
-    letterSpacing: -0.17,
+    paddingRight: 3,
   },
   eyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 18,
-    letterSpacing: 1.92,
+    paddingRight: 3,
   },
   heroEyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 17,
-    letterSpacing: 1.07,
+    paddingRight: 3,
   },
   heroTitle: {
     fontFamily: FontFamilies.semiBold,
@@ -128,7 +128,6 @@ export const Typography = {
     fontFamily: FontFamilies.semiBold,
     fontSize: 20,
     lineHeight: 26,
-    letterSpacing: -0.3,
   },
   cardTitle: {
     fontFamily: FontFamilies.semiBold,
@@ -139,7 +138,6 @@ export const Typography = {
     fontFamily: FontFamilies.medium,
     fontSize: 11,
     lineHeight: 16,
-    letterSpacing: 0.8,
     paddingHorizontal: 2,
   },
   cardPriceValue: {
@@ -151,6 +149,7 @@ export const Typography = {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
     lineHeight: 17,
+    paddingRight: 3,
   },
   cardBadge: {
     fontFamily: FontFamilies.medium,
@@ -181,7 +180,6 @@ export const Typography = {
     fontFamily: FontFamilies.semiBold,
     fontSize: 22,
     lineHeight: 28,
-    letterSpacing: -0.44,
   },
   ownersDescription: {
     fontFamily: FontFamilies.regular,
@@ -212,6 +210,7 @@ export const Typography = {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
     lineHeight: 18,
+    paddingHorizontal: 2,
   },
   detailTitle: {
     fontFamily: FontFamilies.semiBold,
