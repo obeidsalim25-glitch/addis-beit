@@ -55,7 +55,8 @@
           "cameraPermission": "Addis Beit uses your camera to add photos to your property listing.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -70,6 +71,7 @@
     "updates": {
       "url": "https://u.expo.dev/6d318ae2-7864-4596-8b7b-f90735eedb4e"
     },
-    "runtimeVersion": "1.0.0"
+    "runtimeVersion": "1.0.0",
+    "owner": "ubbyboi"
   }
 }

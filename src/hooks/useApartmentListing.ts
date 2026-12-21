@@ -14,7 +14,7 @@ export function useApartmentListing(id: string | undefined) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (seededApartment || !id) return;
+    if (!id) return;
 
     let active = true;
     fetchApartmentById(id)
@@ -29,7 +29,7 @@ export function useApartmentListing(id: string | undefined) {
     return () => {
       active = false;
     };
-  }, [attempt, id, seededApartment]);
+  }, [attempt, id]);
 
   const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
   const currentResult =
@@ -38,9 +38,13 @@ export function useApartmentListing(id: string | undefined) {
       : undefined;
 
   return {
-    apartment: seededApartment ?? currentResult?.apartment,
-    loading: !seededApartment && Boolean(id) && !currentResult,
-    error: !seededApartment && currentResult?.error === true,
+    apartment: currentResult
+      ? currentResult.error
+        ? undefined
+        : currentResult.apartment ?? seededApartment
+      : undefined,
+    loading: Boolean(id) && !currentResult,
+    error: currentResult?.error === true,
     retry,
   };
 }

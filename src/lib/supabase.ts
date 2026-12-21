@@ -24,6 +24,14 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   },
 });
 
+const realtimeChannelInstanceId = Math.random().toString(36).slice(2);
+let realtimeChannelSequence = 0;
+
+export function createRealtimeChannel(topic: string) {
+  const uniqueTopic = `${topic}:${realtimeChannelInstanceId}:${++realtimeChannelSequence}`;
+  return supabase.channel(uniqueTopic);
+}
+
 if (Platform.OS !== 'web') {
   if (AppState.currentState === 'active') {
     void supabase.auth.startAutoRefresh();

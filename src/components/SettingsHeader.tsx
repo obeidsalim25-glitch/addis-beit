@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,9 +11,14 @@ import { hapticSelection } from '@/utils/haptics';
 interface SettingsHeaderProps {
   rightSlot?: React.ReactNode;
   onBack?: () => void;
+  fallbackHref?: Href;
 }
 
-export function SettingsHeader({ rightSlot, onBack }: SettingsHeaderProps) {
+export function SettingsHeader({
+  rightSlot,
+  onBack,
+  fallbackHref = '/(tabs)/profile',
+}: SettingsHeaderProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isRTL, rowDirection } = useLanguage();
@@ -22,8 +27,10 @@ export function SettingsHeader({ rightSlot, onBack }: SettingsHeaderProps) {
     hapticSelection();
     if (onBack) {
       onBack();
-    } else {
+    } else if (router.canGoBack()) {
       router.back();
+    } else {
+      router.replace(fallbackHref);
     }
   };
 

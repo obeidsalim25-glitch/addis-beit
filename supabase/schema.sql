@@ -72,8 +72,10 @@ create table if not exists public.bookings (
   adults integer not null default 1,
   children integer not null default 0,
   infants integer not null default 0,
+  guest_name text,
+  guest_phone text,
   status text not null default 'pending'
-    check (status in ('pending', 'confirmed', 'cancelled', 'completed')),
+    check (status in ('pending', 'confirmed', 'declined', 'cancelled', 'completed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (check_out > check_in)
@@ -82,10 +84,63 @@ create table if not exists public.bookings (
 alter table public.bookings
   add column if not exists adults integer not null default 1,
   add column if not exists children integer not null default 0,
-  add column if not exists infants integer not null default 0;
+  add column if not exists infants integer not null default 0,
+  add column if not exists guest_name text,
+  add column if not exists guest_phone text,
+  alter column status set default 'pending';
+
+alter table public.bookings
+  drop constraint if exists bookings_status_check;
+alter table public.bookings
+  add constraint bookings_status_check
+  check (status in ('pending', 'confirmed', 'declined', 'cancelled', 'completed'));
 
 create index if not exists bookings_guest_check_in_idx
   on public.bookings (guest_id, check_in);
+
+create index if not exists bookings_host_status_created_at_idx
+  on public.bookings (host_id, status, created_at desc);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  type text not null
+    check (type in ('booking_request', 'booking_confirmed', 'booking_declined')),
+  title text not null,
+  body text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint notifications_booking_user_type_key
+    unique (booking_id, user_id, type)
+);
+
+create index if not exists notifications_user_created_at_idx
+  on public.notifications (user_id, created_at desc);
+
+create table if not exists public.push_tokens (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  expo_push_token text not null,
+  platform text not null check (platform in ('ios', 'android')),
+  language text not null default 'en' check (language in ('en', 'ar')),
+  enabled boolean not null default true,
+  created_at timestamptz not null default now(),
+  constraint push_tokens_user_token_key unique (user_id, expo_push_token)
+);
+
+alter table public.push_tokens
+  add column if not exists enabled boolean not null default true;
+
+create index if not exists push_tokens_user_id_idx
+  on public.push_tokens (user_id);
+
+create table if not exists public.notification_preferences (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  booking_requests_enabled boolean not null default true,
+  booking_updates_enabled boolean not null default true,
+  updated_at timestamptz not null default now()
+);
 
 create table if not exists public.listing_access_details (
   listing_id uuid primary key references public.listings(id) on delete cascade,
@@ -200,16 +255,16 @@ begin
   end if;
 
   if new.status is distinct from old.status then
-    if auth.uid() = old.guest_id then
+    if auth.uid() = old.host_id then
+      if (old.status = 'pending' and new.status not in ('confirmed', 'declined', 'cancelled'))
+        or (old.status = 'confirmed' and new.status not in ('cancelled', 'completed'))
+        or old.status in ('declined', 'cancelled', 'completed') then
+        raise exception 'Hosts cannot set this booking status.';
+      end if;
+    elsif auth.uid() = old.guest_id then
       if old.status not in ('pending', 'confirmed')
         or new.status <> 'cancelled' then
         raise exception 'Guests can only cancel pending or confirmed bookings.';
-      end if;
-    elsif auth.uid() = old.host_id then
-      if (old.status = 'pending' and new.status not in ('confirmed', 'cancelled'))
-        or (old.status = 'confirmed' and new.status not in ('cancelled', 'completed'))
-        or old.status in ('cancelled', 'completed') then
-        raise exception 'Hosts cannot set this booking status.';
       end if;
     else
       raise exception 'Only booking participants can change booking status.';
@@ -244,12 +299,18 @@ alter table public.profiles enable row level security;
 alter table public.listings enable row level security;
 alter table public.saved_listings enable row level security;
 alter table public.bookings enable row level security;
+alter table public.notifications enable row level security;
+alter table public.push_tokens enable row level security;
+alter table public.notification_preferences enable row level security;
 alter table public.listing_access_details enable row level security;
 alter table public.reviews enable row level security;
 
 revoke all on public.profiles, public.listings, public.bookings,
-  public.saved_listings, public.listing_access_details, public.reviews
+  public.notifications, public.saved_listings, public.listing_access_details, public.reviews
   from anon, authenticated;
+revoke all on public.notifications from public;
+revoke all on public.push_tokens from public, anon, authenticated;
+revoke all on public.notification_preferences from public, anon, authenticated;
 
 grant select on public.profiles to authenticated;
 grant insert (id, full_name, date_of_birth, email, phone, whatsapp, role)
@@ -261,11 +322,18 @@ grant select, insert, delete on public.saved_listings to authenticated;
 grant select on public.bookings to authenticated;
 grant insert (
   listing_id, guest_id, host_id, check_in, check_out, total_amount,
-  adults, children, infants
+  adults, children, infants, guest_name, guest_phone
 )
   on public.bookings to authenticated;
 grant update (check_in, check_out, status)
   on public.bookings to authenticated;
+grant select on public.notifications to authenticated;
+grant update (is_read) on public.notifications to authenticated;
+grant all on public.notifications to service_role;
+grant select, insert, update, delete on public.push_tokens to authenticated;
+grant all on public.push_tokens to service_role;
+grant select, insert, update on public.notification_preferences to authenticated;
+grant all on public.notification_preferences to service_role;
 grant select, insert, update on public.listing_access_details to authenticated;
 grant select, insert, delete on public.reviews to authenticated;
 grant update (rating, comment, updated_at) on public.reviews to authenticated;
@@ -380,6 +448,63 @@ create policy "Guests and hosts can read their bookings"
     or host_id = (select auth.uid())
   );
 
+drop policy if exists "Users can read their own notifications"
+  on public.notifications;
+create policy "Users can read their own notifications"
+  on public.notifications for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Users can update their own notification read state"
+  on public.notifications;
+create policy "Users can update their own notification read state"
+  on public.notifications for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Users can read their own push tokens"
+  on public.push_tokens;
+create policy "Users can read their own push tokens"
+  on public.push_tokens for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Users can register their own push tokens"
+  on public.push_tokens;
+create policy "Users can register their own push tokens"
+  on public.push_tokens for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Users can update their own push tokens"
+  on public.push_tokens;
+create policy "Users can update their own push tokens"
+  on public.push_tokens for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Users can delete their own push tokens"
+  on public.push_tokens;
+create policy "Users can delete their own push tokens"
+  on public.push_tokens for delete to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Users can read their own notification preferences"
+  on public.notification_preferences;
+create policy "Users can read their own notification preferences"
+  on public.notification_preferences for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Users can create their own notification preferences"
+  on public.notification_preferences;
+create policy "Users can create their own notification preferences"
+  on public.notification_preferences for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Users can update their own notification preferences"
+  on public.notification_preferences;
+create policy "Users can update their own notification preferences"
+  on public.notification_preferences for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
 drop policy if exists "Hosts and confirmed guests can read listing access details"
   on public.listing_access_details;
 create policy "Hosts and confirmed guests can read listing access details"
@@ -434,18 +559,36 @@ create policy "Hosts can update their listing access details"
     )
   );
 
+create or replace function public.is_active_listing_owner(
+  p_listing_id uuid,
+  p_owner_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.listings as l
+    where l.id = p_listing_id
+      and l.owner_id = p_owner_id
+      and l.status = 'active'
+  );
+$$;
+
+revoke all on function public.is_active_listing_owner(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.is_active_listing_owner(uuid, uuid)
+  to authenticated;
+
 drop policy if exists "Guests can create bookings for active listings" on public.bookings;
 create policy "Guests can create bookings for active listings"
   on public.bookings for insert to authenticated
   with check (
     guest_id = (select auth.uid())
-    and exists (
-      select 1
-      from public.listings
-      where listings.id = listing_id
-        and listings.owner_id = host_id
-        and listings.status = 'active'
-    )
+    and public.is_active_listing_owner(listing_id, host_id)
   );
 
 drop policy if exists "Guests and hosts can update their bookings" on public.bookings;
@@ -511,6 +654,14 @@ create policy "Guests can delete their own reviews"
 do $$
 begin
   alter publication supabase_realtime add table public.bookings;
+exception
+  when duplicate_object then null;
+end;
+$$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.notifications;
 exception
   when duplicate_object then null;
 end;

@@ -10,6 +10,7 @@ import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
 import { NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
 import { getWebMapsUrl } from '@/utils/mapLinks';
+import type { MapCoordinate } from '@/components/AppMap';
 
 export interface NeighborhoodMapProps {
   neighborhood?: NeighborhoodKey;
@@ -19,6 +20,8 @@ export interface NeighborhoodMapProps {
   subtitle?: string;
   height?: number;
   showOpenButton?: boolean;
+  editable?: boolean;
+  onCoordinateChange?: (coordinate: MapCoordinate) => void;
   onMapGestureStart?: () => void;
   onMapGestureEnd?: () => void;
 }

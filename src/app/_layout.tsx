@@ -30,6 +30,7 @@ import { HostProvider } from '@/context/HostContext';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { SavedProvider } from '@/context/SavedContext';
 import { UserProvider, useUser } from '@/context/UserContext';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -67,6 +68,8 @@ function RootNavigator({
   const { profile, hydrated } = useUser();
   const { showAuthGate } = useAuthGate();
   const [splashVisible, setSplashVisible] = useState(true);
+
+  usePushNotifications();
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -138,14 +141,16 @@ function RootNavigator({
   return (
     <View style={[styles.navWrap, { direction: rootDirection }]}>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: Palette.background },
-        }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="apartment/[id]" />
-      </Stack>
+      {fontsReady && !fontError ? (
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: Palette.background },
+          }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="apartment/[id]" />
+        </Stack>
+      ) : null}
       {(fontsReady || Platform.OS === 'web') && !fontError && splashVisible ? (
         <AnimatedSplash ready={appReady} onComplete={finishSplash} />
       ) : null}

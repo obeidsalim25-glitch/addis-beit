@@ -32,10 +32,12 @@ import {
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import {
   AMENITY_SECTIONS,
+  type HostPhotoCategory,
   type HostListingPhoto,
   resolveHostListingPhotos,
   useHost,
 } from '@/context/HostContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { hapticLight } from '@/utils/haptics';
 
 const SPACE_HERO = require('../../../../assets/images/apartments/kazanchis.png');
@@ -244,17 +246,58 @@ export default function HostCreateShowcaseScreen() {
   const heroHeight = Math.min(510, Math.max(220, windowHeight * 0.52));
   const { step } = useLocalSearchParams<{ step?: string }>();
   const { draft, updateDraft } = useHost();
+  const { language, textAlign, writingDirection, t } = useLanguage();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 5 ? parsedStep : 0;
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Intro, 1: Comforts, 2: Photos, 3: Name, 4: Personality, 5: Story
+  const [isPhotoTour, setIsPhotoTour] = useState(false);
+  const [activePhotoCategory, setActivePhotoCategory] = useState<HostPhotoCategory | null>(null);
   const [busyAction, setBusyAction] = useState<'gallery' | 'camera' | null>(null);
   const [pickerError, setPickerError] = useState('');
   const selectedPhotos = resolveHostListingPhotos(draft);
   const remainingPhotoCount = Math.max(0, 12 - selectedPhotos.length);
+  const photoCounterLabel =
+    language === 'ar'
+      ? `${selectedPhotos.length} / 12 صور`
+      : `${selectedPhotos.length} / 12 Photos`;
+  const photoTourCopy =
+    language === 'ar'
+      ? {
+          subtitle: 'رتّب صورك حسب الغرفة. اختر فئة ثم أضف الصور المناسبة إليها.',
+          choosePhotos: 'اختر الصور لهذه الغرفة',
+          assigned: 'مضاف إلى هذه الغرفة',
+          add: 'إضافة إلى هذه الغرفة',
+          photo: 'الصورة',
+          continue: 'متابعة',
+        }
+      : {
+          subtitle: 'Organize your uploaded photos by room. Choose a category, then add the matching photos.',
+          choosePhotos: 'Choose photos for this room',
+          assigned: 'Added to this room',
+          add: 'Add to this room',
+          photo: 'Photo',
+          continue: 'Continue',
+        };
+  const photoCategories: { id: HostPhotoCategory; label: string }[] = [
+    { id: 'livingRoom', label: t.photoTour.sections.livingRoom },
+    { id: 'bedroom', label: t.photoTour.sections.bedroom },
+    { id: 'fullBathroom', label: t.photoTour.sections.fullBathroom },
+    { id: 'additionalPhotos', label: t.photoTour.sections.additionalPhotos },
+  ];
+
+  const getPhotoCategory = (uri: string): HostPhotoCategory =>
+    draft.photoCategories?.[uri] ?? 'additionalPhotos';
+  const getPhotosForCategory = (category: HostPhotoCategory) =>
+    selectedPhotos.filter((photo) => getPhotoCategory(photo.uri) === category);
 
   const handleBack = () => {
     hapticLight();
+    if (stepIndex === 2 && isPhotoTour) {
+      setIsPhotoTour(false);
+      setActivePhotoCategory(null);
+      return;
+    }
     if (stepIndex === 0) {
       router.back();
       return;
@@ -268,6 +311,11 @@ export default function HostCreateShowcaseScreen() {
   };
 
   const handleContinue = () => {
+    if (stepIndex === 2 && !isPhotoTour) {
+      setIsPhotoTour(true);
+      setActivePhotoCategory(null);
+      return;
+    }
     if (stepIndex < 5) {
       setStepIndex((prev) => prev + 1);
       return;
@@ -300,6 +348,11 @@ export default function HostCreateShowcaseScreen() {
       photoUris: photos.map((photo) => photo.uri),
       photoOrder: photos.map((photo) => photo.id),
       coverPhotoUri: photos[0]?.uri,
+      photoCategories: Object.fromEntries(
+        Object.entries(draft.photoCategories ?? {}).filter(([uri]) =>
+          photos.some((photo) => photo.uri === uri),
+        ),
+      ),
     });
   };
 
@@ -421,14 +474,14 @@ export default function HostCreateShowcaseScreen() {
   const stepLabels = [
     '07 / 15 · Details',
     '08 / 15 · Comforts',
-    '09 / 15 · Photos',
+    photoCounterLabel,
     '10 / 15 · The name',
     '11 / 15 · Personality',
     '12 / 15 · Your story',
   ];
 
   const isContinueDisabled =
-    (stepIndex === 2 && (draft.photoUris?.length ?? 0) < 5) ||
+    (stepIndex === 2 && selectedPhotos.length < 5) ||
     (stepIndex === 3 && draft.title.trim().length === 0) ||
     (stepIndex === 5 && draft.description.trim().length === 0);
 
@@ -592,7 +645,7 @@ export default function HostCreateShowcaseScreen() {
           </View>
         ) : null}
 
-        {stepIndex === 2 ? (
+        {stepIndex === 2 && !isPhotoTour ? (
           <View style={styles.section}>
             <Text style={styles.title}>
               Give guests a first look
@@ -655,7 +708,7 @@ export default function HostCreateShowcaseScreen() {
             ) : null}
             <View style={[styles.selectedHeader, { flexDirection: 'row' }]}>
               <Text style={styles.groupHeading}>
-                {`${selectedPhotos.length} / 12 Photos`}
+                {photoCounterLabel}
               </Text>
               <Text style={styles.photoHint}>
                 Drag/swipe to reorder · Tap for Cover
@@ -687,6 +740,151 @@ export default function HostCreateShowcaseScreen() {
                 );
               })}
             </View>
+          </View>
+        ) : null}
+
+        {stepIndex === 2 && isPhotoTour ? (
+          <View style={styles.section}>
+            <Text style={[styles.title, { textAlign, writingDirection }]}>
+              {t.photoTour.title}
+            </Text>
+            <Text style={[styles.subtitle, { textAlign, writingDirection }]}>
+              {photoTourCopy.subtitle}
+            </Text>
+
+            <View
+              style={[
+                styles.photoCategoryGrid,
+                {
+                  flexDirection: 'row',
+                  direction: language === 'ar' ? 'rtl' : 'ltr',
+                },
+              ]}>
+              {photoCategories.map((category) => {
+                const photos = getPhotosForCategory(category.id);
+                const isActive = activePhotoCategory === category.id;
+
+                return (
+                  <PressableScale
+                    key={category.id}
+                    containerStyle={styles.photoCategoryGridItem}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    onPress={() => {
+                      hapticLight();
+                      setActivePhotoCategory(category.id);
+                    }}
+                    style={[
+                      styles.photoCategoryCard,
+                      isActive && styles.photoCategoryCardActive,
+                    ]}>
+                    <View style={styles.photoCategoryPreview}>
+                      {photos[0] ? (
+                        <Image
+                          source={photos[0].source}
+                          style={styles.photoCategoryPreviewImage}
+                          contentFit="cover"
+                        />
+                      ) : (
+                        <View style={styles.photoCategoryPlaceholder}>
+                          <Svg width={25} height={25} viewBox="0 0 24 24" fill="none">
+                            <Path
+                              d="M4 8.5C4 7.67 4.67 7 5.5 7H8L9.5 5H14.5L16 7H18.5C19.33 7 20 7.67 20 8.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V8.5Z"
+                              stroke={Palette.primary}
+                              strokeWidth={1.6}
+                              strokeLinejoin="round"
+                            />
+                            <Path
+                              d="M12 15.5A3 3 0 1 0 12 9.5A3 3 0 0 0 12 15.5Z"
+                              stroke={Palette.primary}
+                              strokeWidth={1.6}
+                            />
+                          </Svg>
+                        </View>
+                      )}
+                    </View>
+                    <View style={styles.photoCategoryMeta}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.photoCategoryTitle, { textAlign, writingDirection }]}>
+                        {category.label}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.photoCategoryCount, { textAlign, writingDirection }]}>
+                        {t.photoTour.photoCount(photos.length)}
+                      </Text>
+                    </View>
+                  </PressableScale>
+                );
+              })}
+            </View>
+
+            {activePhotoCategory ? (
+              <View style={styles.photoAssignmentSection}>
+                <Text style={[styles.groupHeading, { textAlign, writingDirection }]}>
+                  {photoTourCopy.choosePhotos}
+                </Text>
+                <View
+                  style={[
+                    styles.photoAssignmentGrid,
+                    {
+                      flexDirection: 'row',
+                      direction: language === 'ar' ? 'rtl' : 'ltr',
+                    },
+                  ]}>
+                  {selectedPhotos.map((photo, index) => {
+                    const isAssigned = getPhotoCategory(photo.uri) === activePhotoCategory;
+
+                    return (
+                      <PressableScale
+                        key={photo.id}
+                        containerStyle={styles.photoAssignmentGridItem}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${isAssigned ? photoTourCopy.assigned : photoTourCopy.add}: ${photoTourCopy.photo} ${index + 1}`}
+                        accessibilityState={{ selected: isAssigned }}
+                        onPress={() => {
+                          if (isAssigned) return;
+                          hapticLight();
+                          updateDraft({
+                            photoCategories: {
+                              ...draft.photoCategories,
+                              [photo.uri]: activePhotoCategory,
+                            },
+                          });
+                        }}
+                        style={styles.photoAssignmentCard}>
+                        <View style={styles.photoAssignmentImageWrap}>
+                          <Image
+                            source={photo.source}
+                            style={styles.photoAssignmentImage}
+                            contentFit="cover"
+                          />
+                          {isAssigned ? (
+                            <View style={styles.photoAssignmentCheck}>
+                              <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
+                                <Path
+                                  d="M3 8.5L6.2 11.5L13 4.5"
+                                  stroke="#FFFFFF"
+                                  strokeWidth={2}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </Svg>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.photoAssignmentLabel, { textAlign, writingDirection }]}>
+                          {isAssigned ? photoTourCopy.assigned : photoTourCopy.add}
+                        </Text>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
           </View>
         ) : null}
 
@@ -832,6 +1030,7 @@ export default function HostCreateShowcaseScreen() {
 
       <HostStepFooter
         stepLabel={stepLabels[stepIndex]}
+        ctaLabel={stepIndex === 2 && isPhotoTour ? photoTourCopy.continue : undefined}
         disabled={isContinueDisabled}
         onContinue={handleContinue}
       />
@@ -1079,6 +1278,112 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     color: Palette.primary,
+  },
+  photoCategoryGrid: {
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  photoCategoryGridItem: {
+    width: '48%',
+    flexBasis: '48%',
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  photoCategoryCard: {
+    width: '100%',
+    borderRadius: 16,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    overflow: 'hidden',
+    ...Shadows.soft,
+  },
+  photoCategoryCardActive: {
+    borderColor: Palette.primary,
+  },
+  photoCategoryPreview: {
+    height: 104,
+    width: '100%',
+  },
+  photoCategoryPreviewImage: {
+    width: '100%',
+    height: '100%',
+  },
+  photoCategoryPlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Palette.primarySoft,
+  },
+  photoCategoryMeta: {
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    gap: 4,
+  },
+  photoCategoryTitle: {
+    minHeight: 19,
+    fontFamily: FontFamilies.medium,
+    fontSize: 14,
+    lineHeight: 19,
+    color: Palette.textPrimary,
+    flexShrink: 1,
+  },
+  photoCategoryCount: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    color: Palette.textSecondary,
+  },
+  photoAssignmentSection: {
+    gap: 12,
+    marginTop: 8,
+  },
+  photoAssignmentGrid: {
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  photoAssignmentGridItem: {
+    width: '48%',
+    flexBasis: '48%',
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  photoAssignmentCard: {
+    width: '100%',
+    borderRadius: 14,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    overflow: 'hidden',
+    ...Shadows.soft,
+  },
+  photoAssignmentImageWrap: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    position: 'relative',
+  },
+  photoAssignmentImage: {
+    width: '100%',
+    height: '100%',
+  },
+  photoAssignmentCheck: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Palette.primary,
+    borderWidth: 2,
+    borderColor: Palette.surface,
+  },
+  photoAssignmentLabel: {
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    fontFamily: FontFamilies.medium,
+    fontSize: 12,
+    color: Palette.textSecondary,
   },
   photoGrid: {
     flexDirection: 'row',

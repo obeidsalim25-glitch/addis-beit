@@ -6,9 +6,16 @@ export type ProfileRow = {
   phone: string | null;
   whatsapp: string | null;
   role: string;
+  is_admin: boolean;
   verified: boolean;
   updated_at: string;
 };
+
+export type NotificationType =
+  | 'booking_request'
+  | 'booking_confirmed'
+  | 'booking_declined'
+  | 'listing_approved';
 
 export interface Database {
   __InternalSupabase: {
@@ -27,7 +34,9 @@ export interface Database {
           whatsapp?: string | null;
           role?: string;
         };
-        Update: Partial<Omit<ProfileRow, 'id' | 'email' | 'verified'>>;
+        Update: Partial<
+          Omit<ProfileRow, 'id' | 'email' | 'is_admin' | 'verified'>
+        >;
         Relationships: [];
       };
       listings: {
@@ -128,7 +137,12 @@ export interface Database {
           adults: number;
           children: number;
           infants: number;
+          guest_name: string | null;
+          guest_phone: string | null;
+          guest_email: string | null;
           status: string;
+          deposit_status: string;
+          host_payout_status: string;
           created_at: string;
           updated_at: string;
         };
@@ -142,11 +156,18 @@ export interface Database {
           adults?: number;
           children?: number;
           infants?: number;
+          guest_name?: string | null;
+          guest_phone?: string | null;
+          guest_email?: string | null;
         };
         Update: Partial<
           Pick<
             Database['public']['Tables']['bookings']['Row'],
-            'check_in' | 'check_out' | 'status'
+            | 'check_in'
+            | 'check_out'
+            | 'status'
+            | 'deposit_status'
+            | 'host_payout_status'
           >
         >;
         Relationships: [
@@ -168,6 +189,120 @@ export interface Database {
             foreignKeyName: 'bookings_host_id_fkey';
             columns: ['host_id'];
             isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          booking_id: string | null;
+          listing_id: string | null;
+          type: NotificationType;
+          title: string;
+          body: string;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          booking_id?: string | null;
+          listing_id?: string | null;
+          type: NotificationType;
+          title: string;
+          body: string;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          is_read?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'bookings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'listings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      push_tokens: {
+        Row: {
+          id: string;
+          user_id: string;
+          expo_push_token: string;
+          platform: 'ios' | 'android';
+          language: 'en' | 'ar';
+          enabled: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          expo_push_token: string;
+          platform: 'ios' | 'android';
+          language?: 'en' | 'ar';
+          enabled?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<
+          Pick<
+            Database['public']['Tables']['push_tokens']['Row'],
+            'expo_push_token' | 'platform' | 'language' | 'enabled'
+          >
+        >;
+        Relationships: [
+          {
+            foreignKeyName: 'push_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          user_id: string;
+          booking_requests_enabled: boolean;
+          booking_updates_enabled: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          booking_requests_enabled?: boolean;
+          booking_updates_enabled?: boolean;
+          updated_at?: string;
+        };
+        Update: Partial<
+          Pick<
+            Database['public']['Tables']['notification_preferences']['Row'],
+            'booking_requests_enabled' | 'booking_updates_enabled' | 'updated_at'
+          >
+        >;
+        Relationships: [
+          {
+            foreignKeyName: 'notification_preferences_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
@@ -229,8 +364,48 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      host_booking_requests: {
+        Row: {
+          id: string;
+          host_id: string;
+          listing_id: string;
+          guest_name: string | null;
+          guest_phone: string | null;
+          guest_email: string | null;
+          check_in: string;
+          check_out: string;
+          total_amount: number;
+          adults: number;
+          children: number;
+          infants: number;
+          status: string;
+          deposit_status: string;
+          host_payout_status: string;
+          created_at: string;
+          listing_title: string | null;
+          neighborhood: string | null;
+          currency: string | null;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
+      create_booking_request: {
+        Args: {
+          p_listing_id: string;
+          p_check_in: string;
+          p_check_out: string;
+          p_total_amount: number;
+          p_adults: number;
+          p_children: number;
+          p_infants: number;
+          p_guest_name: string;
+          p_guest_phone: string;
+          p_guest_email: string;
+        };
+        Returns: string;
+      };
       delete_user_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;

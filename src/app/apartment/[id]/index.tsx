@@ -51,6 +51,7 @@ import {
   KeypadIcon,
   KitchenIcon,
   LogoutIcon,
+  ListingAmenityIcon,
   NoSmokingIcon,
   ParkingIcon,
   PowerLgIcon,
@@ -83,6 +84,7 @@ import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight } from '@/utils/haptics';
 import { useMapScrollLock } from '@/hooks/useMapScrollLock';
 import { useApartmentListing } from '@/hooks/useApartmentListing';
+import { localizeAmenityLabel } from '@/utils/amenityLocalization';
 
 function HeroPaginationDot({
   active,
@@ -336,6 +338,8 @@ export default function ApartmentDetailScreen() {
     );
   };
   const [aboutExpanded, setAboutExpanded] = useState(false);
+  const hasExpandableAbout =
+    apartment.aboutFull[language] !== apartment.aboutSummary[language];
   const [checkIn, setCheckIn] = useState<BookingDate | null>(() =>
     parseBookingDate(params.checkIn),
   );
@@ -440,14 +444,22 @@ export default function ApartmentDetailScreen() {
     router.push(`/apartment/${apartment.id}/checkout${qs ? `?${qs}` : ''}` as Href);
   };
 
-  const amenityLeft = apartment.amenities
-    ? apartment.amenities
+  const getAmenityIcon = (label: string) => {
+    return <ListingAmenityIcon label={label} size={21} />;
+  };
+
+  const previewAmenities = apartment.amenities?.slice(0, 5);
+  const amenityLeft = previewAmenities
+    ? previewAmenities
         .map((label, index) => ({ key: `listing-${index}`, label, index }))
         .filter((item) => item.index % 2 === 0)
         .map(({ key, label }) => ({
           key,
-          label,
-          icon: <CheckCircleIcon size={21} />,
+          label:
+            language === 'ar'
+              ? localizeAmenityLabel(label, t.amenitiesModal.items)
+              : label,
+          icon: getAmenityIcon(label),
         }))
     : [
       { key: 'wifi', icon: <WifiIcon size={21} />, label: t.details.amenityLabels.wifi },
@@ -456,14 +468,17 @@ export default function ApartmentDetailScreen() {
       { key: 'guard', icon: <ShieldIcon size={21} />, label: t.details.amenityLabels.securityGuard },
     ];
 
-  const amenityRight = apartment.amenities
-    ? apartment.amenities
+  const amenityRight = previewAmenities
+    ? previewAmenities
         .map((label, index) => ({ key: `listing-${index}`, label, index }))
         .filter((item) => item.index % 2 === 1)
         .map(({ key, label }) => ({
           key,
-          label,
-          icon: <CheckCircleIcon size={21} />,
+          label:
+            language === 'ar'
+              ? localizeAmenityLabel(label, t.amenitiesModal.items)
+              : label,
+          icon: getAmenityIcon(label),
         }))
     : [
       { key: 'kitchen', icon: <KitchenIcon size={21} />, label: t.details.amenityLabels.kitchen },
@@ -734,17 +749,19 @@ export default function ApartmentDetailScreen() {
             <Text style={[styles.bodyText, { textAlign, writingDirection }]}>
               {aboutExpanded ? apartment.aboutFull[language] : apartment.aboutSummary[language]}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                hapticLight();
-                setAboutExpanded((prev) => !prev);
-              }}
-              style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
-              <Text style={[styles.outlineButtonText, { writingDirection }]}>
-                {aboutExpanded ? t.details.showLess : t.details.showMore}
-              </Text>
-            </Pressable>
+            {hasExpandableAbout ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  hapticLight();
+                  setAboutExpanded((prev) => !prev);
+                }}
+                style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
+                <Text style={[styles.outlineButtonText, { writingDirection }]}>
+                  {aboutExpanded ? t.details.showLess : t.details.showMore}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
 
           {/* 05 · Where You'll Sleep */}
@@ -828,16 +845,14 @@ export default function ApartmentDetailScreen() {
                     ))}
                   </View>
                 </View>
-                {!apartment.amenities ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push(`/apartment/${apartment.id}/amenities` as Href)}
-                    style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
-                    <Text style={[styles.outlineButtonText, { writingDirection }]}>
-                      {t.details.showAllAmenities}
-                    </Text>
-                  </Pressable>
-                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/apartment/${apartment.id}/amenities` as Href)}
+                  style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
+                  <Text style={[styles.outlineButtonText, { writingDirection }]}>
+                    {t.details.showAllAmenities}
+                  </Text>
+                </Pressable>
               </>
             ) : (
               <Text style={[styles.amenityLabel, { textAlign, writingDirection }]}>

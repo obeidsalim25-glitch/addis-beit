@@ -1,7 +1,14 @@
 import { Image } from 'expo-image';
-import { type Href, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -35,9 +42,20 @@ import {
 import { useUser } from '@/context/UserContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
+import { useHostBookingRequests } from '@/hooks/useHostBookingRequests';
 import { hapticLight } from '@/utils/haptics';
 
 type HostTabKey = 'today' | 'listing' | 'calendar' | 'menu';
+
+function formatRequestDate(value: string): string {
+  const date = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
 
 function HostNavIcon({ name, active }: { name: HostTabKey; active: boolean }) {
   const color = active ? Palette.primary : Palette.textPrimary;
@@ -108,18 +126,37 @@ function HostNavIcon({ name, active }: { name: HostTabKey; active: boolean }) {
 
 export default function HostHubScreen() {
   const router = useRouter();
+  const routeParams = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
   const tabBarLayout = getTabBarLayout(insets.bottom);
   const accountCopy = SETTINGS_COPY.en.settings;
-  const { listings, deleteListing, resetDraft, loadListingIntoDraft } = useHost();
+  const {
+    listings,
+    listingsLoading,
+    listingsError,
+    reloadListings,
+    deleteListing,
+    resetDraft,
+  } = useHost();
   const { profile, updateProfile } = useUser();
   const { loading: authLoading, signOut, updateProfile: syncProfile } = useAuth();
   const { showAuthGate } = useAuthGate();
+  const {
+    requests,
+    loading: requestsLoading,
+    error: requestsError,
+    actionError: requestActionError,
+    updatingBookingId,
+    reload: reloadRequests,
+    respond: respondToRequest,
+  } = useHostBookingRequests();
   const isGuest = !profile.isSignedIn;
   const accountName = profile.preferredName.trim() || profile.legalName.trim();
   const accountInitial = Array.from(accountName)[0]?.toLocaleUpperCase() || '';
 
-  const [activeTab, setActiveTab] = useState<HostTabKey>('listing');
+  const [activeTab, setActiveTab] = useState<HostTabKey>(
+    routeParams.tab === 'today' ? 'today' : 'listing',
+  );
   const [selectedListing, setSelectedListing] = useState<HostListing | null>(null);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [createSheetVisible, setCreateSheetVisible] = useState(false);
@@ -333,6 +370,21 @@ export default function HostHubScreen() {
                   <Text style={styles.emptyBtnText}>List your home</Text>
                 </PressableScale>
               </View>
+            ) : listingsLoading ? (
+              <View style={styles.emptyCard}>
+                <ActivityIndicator color={Palette.primary} />
+                <Text style={styles.emptyBody}>Loading your listings…</Text>
+              </View>
+            ) : listingsError ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>Could not load your listings</Text>
+                <Text style={styles.emptyBody}>
+                  Check your connection and try again.
+                </Text>
+                <PressableScale onPress={() => void reloadListings()} style={styles.emptyBtn}>
+                  <Text style={styles.emptyBtnText}>Try again</Text>
+                </PressableScale>
+              </View>
             ) : listings.length === 0 ? (
               <View style={styles.emptyCard}>
                 <Text style={styles.emptyTitle}>No listings yet</Text>
@@ -367,7 +419,11 @@ export default function HostHubScreen() {
                           ]}
                         />
                         <Text style={styles.statusText}>
-                          {item.status === 'published' ? 'Listed' : 'In progress'}
+                          {item.status === 'pending_review'
+                            ? 'Pending review'
+                            : item.status === 'published'
+                              ? 'Listed'
+                              : 'In progress'}
                         </Text>
                       </View>
                       <PressableScale
@@ -395,28 +451,18 @@ export default function HostHubScreen() {
 
                       {(() => {
                         const readiness = computeListingReadiness(item);
-                        const firstMissing = readiness.checks.find((c) => !c.done);
                         return (
                           <PressableScale
                             accessibilityRole="button"
-                            onPress={() => {
-                              hapticLight();
-                              loadListingIntoDraft(item);
-                              if (readiness.firstMissingHref) {
-                                router.push(readiness.firstMissingHref as Href);
-                              } else {
-                                router.push('/host/create/pricing-publish?step=5' as Href);
-                              }
-                            }}
+                            accessibilityLabel={`Manage listing ${item.title}`}
+                            onPress={() => handleSelectListing(item)}
                             style={styles.readinessWrap}>
                             <View style={[styles.readinessTopRow, { flexDirection: 'row' }]}>
                               <Text style={styles.readinessCount}>
                                 {readiness.readyCount} / {readiness.total} ready
                               </Text>
                               <Text style={styles.readinessAction}>
-                                {firstMissing
-                                  ? `${'Fix:'} ${firstMissing.label} ${'→'}`
-                                  : `${'All checks ready'} ${'→'}`}
+                                {'Manage listing →'}
                               </Text>
                             </View>
                           </PressableScale>
@@ -476,6 +522,185 @@ export default function HostHubScreen() {
                   style={styles.outlineBtn}>
                   <Text style={styles.outlineBtnText}>Manage your listings</Text>
                 </PressableScale>
+              </View>
+
+              <View style={styles.requestsSection}>
+                <Text style={styles.cardHeading}>Booking requests</Text>
+                {requestActionError ? (
+                  <Text style={styles.requestError}>
+                    {requestActionError.message}
+                  </Text>
+                ) : null}
+                {requestsLoading ? (
+                  <Text style={styles.cardSub}>Loading requests…</Text>
+                ) : requestsError ? (
+                  <View style={styles.requestNotice}>
+                    <Text style={styles.cardSub}>Booking requests could not be loaded.</Text>
+                    <PressableScale onPress={() => void reloadRequests()}>
+                      <Text style={styles.requestRetry}>Try again</Text>
+                    </PressableScale>
+                  </View>
+                ) : requests.length === 0 ? (
+                  <View style={styles.requestNotice}>
+                    <Text style={styles.cardSub}>No booking requests yet.</Text>
+                  </View>
+                ) : (
+                  requests.map((request) => {
+                    const currency = request.listing?.currency ?? 'USD';
+                    const total = Number(request.total_amount);
+                    const guestCount = request.adults + request.children + request.infants;
+                    const isSaving = updatingBookingId === request.id;
+
+                    return (
+                      <View key={request.id} style={styles.requestCard}>
+                        <View style={styles.requestHeader}>
+                          <View style={styles.requestHeading}>
+                            <Text style={styles.requestTitle}>
+                              {request.listing?.title ?? 'Apartment booking'}
+                            </Text>
+                            <Text style={styles.requestSubtitle}>Booking request</Text>
+                          </View>
+                          <View style={styles.requestStatusBadge}>
+                            <Text style={styles.requestStatusText}>
+                              {request.status === 'pending' ? 'Pending' : 'Confirmed'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.requestDivider} />
+
+                        <View style={styles.requestDates}>
+                          <View style={styles.requestDateCell}>
+                            <Text style={styles.requestLabel}>Check-in</Text>
+                            <Text style={styles.requestDateValue}>
+                              {formatRequestDate(request.check_in)}
+                            </Text>
+                          </View>
+                          <View style={styles.requestDateDivider} />
+                          <View style={styles.requestDateCell}>
+                            <Text style={styles.requestLabel}>Check-out</Text>
+                            <Text style={styles.requestDateValue}>
+                              {formatRequestDate(request.check_out)}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.requestGuest}>
+                          <Text style={styles.requestGuestName}>
+                            {request.guest_name || 'Guest'}
+                          </Text>
+                          {request.deposit_status === 'received' ? (
+                            <Text style={styles.requestDetails}>
+                              {[request.guest_phone, request.guest_email]
+                                .filter((detail): detail is string => Boolean(detail))
+                                .join(' · ') || 'No contact provided'}
+                            </Text>
+                          ) : (
+                            <Text style={styles.requestDetails}>
+                              Contact shared after 30% deposit is confirmed
+                            </Text>
+                          )}
+                          <Text style={styles.requestDetails}>
+                            {guestCount} {guestCount === 1 ? 'guest' : 'guests'}
+                          </Text>
+                        </View>
+
+                        <View style={styles.requestPriceRow}>
+                          <View style={styles.requestPriceCell}>
+                            <Text style={styles.requestLabel}>Total</Text>
+                            <Text style={styles.requestAmount}>
+                              {currency} {total.toFixed(2)}
+                            </Text>
+                          </View>
+                          <View style={styles.requestPriceCell}>
+                            <Text style={styles.requestLabel}>30% deposit</Text>
+                            <Text style={styles.requestAmount}>
+                              {currency} {(total * 0.3).toFixed(2)}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {request.status === 'pending' ? (
+                          <View style={styles.requestActions}>
+                            <PressableScale
+                              containerStyle={styles.requestActionSlot}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Accept booking request for ${
+                                request.listing?.title ?? 'apartment'
+                              }`}
+                              disabled={updatingBookingId !== null}
+                              onPress={() => {
+                                hapticLight();
+                                void respondToRequest(request.id, 'confirmed');
+                              }}
+                              style={[
+                                styles.requestAccept,
+                                updatingBookingId !== null &&
+                                  styles.requestActionDisabled,
+                              ]}>
+                              {isSaving ? (
+                                <ActivityIndicator
+                                  color={Palette.textInverse}
+                                  size="small"
+                                />
+                              ) : (
+                                <Text style={styles.requestAcceptText}>
+                                  Accept
+                                </Text>
+                              )}
+                            </PressableScale>
+                            <PressableScale
+                              containerStyle={styles.requestActionSlot}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Decline booking request for ${
+                                request.listing?.title ?? 'apartment'
+                              }`}
+                              disabled={updatingBookingId !== null}
+                              onPress={() => {
+                                hapticLight();
+                                Alert.alert(
+                                  'Decline booking request?',
+                                  `Decline the request for ${
+                                    request.listing?.title ?? 'this apartment'
+                                  }?`,
+                                  [
+                                    { text: 'Keep request', style: 'cancel' },
+                                    {
+                                      text: 'Decline',
+                                      style: 'destructive',
+                                      onPress: () => {
+                                        void respondToRequest(
+                                          request.id,
+                                          'declined',
+                                        );
+                                      },
+                                    },
+                                  ],
+                                  { cancelable: true },
+                                );
+                              }}
+                              style={[
+                                styles.requestDecline,
+                                updatingBookingId !== null &&
+                                  styles.requestActionDisabled,
+                              ]}>
+                              {isSaving ? (
+                                <ActivityIndicator
+                                  color={Palette.textPrimary}
+                                  size="small"
+                                />
+                              ) : (
+                                <Text style={styles.requestDeclineText}>
+                                  Decline
+                                </Text>
+                              )}
+                            </PressableScale>
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })
+                )}
               </View>
             </View>
           )
@@ -1117,12 +1342,17 @@ const styles = StyleSheet.create({
   },
   listingSummaryAction: {
     alignSelf: 'stretch',
+    minWidth: 0,
     gap: 4,
   },
   listingTitle: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 18,
     color: Palette.textPrimary,
+    flexShrink: 1,
+    minWidth: 0,
+    paddingEnd: 4,
+    overflow: 'visible',
   },
   listingMeta: {
     fontFamily: FontFamilies.regular,
@@ -1301,6 +1531,180 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: Palette.textSecondary,
+  },
+  requestsSection: {
+    gap: 12,
+  },
+  requestNotice: {
+    backgroundColor: Palette.surface,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    gap: 8,
+  },
+  requestRetry: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    color: Palette.primary,
+  },
+  requestError: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Palette.textSecondary,
+    backgroundColor: Palette.surfaceMuted,
+    borderRadius: 12,
+    padding: 12,
+  },
+  requestCard: {
+    backgroundColor: Palette.surface,
+    borderRadius: 18,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: Palette.dividerLight,
+    gap: 14,
+    ...Shadows.card,
+  },
+  requestHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  requestHeading: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  requestTitle: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: Palette.textPrimary,
+  },
+  requestSubtitle: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Palette.textSecondary,
+  },
+  requestStatusBadge: {
+    backgroundColor: Palette.primarySoft,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  requestStatusText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 11,
+    lineHeight: 16,
+    color: Palette.primary,
+  },
+  requestDivider: {
+    height: 1,
+    backgroundColor: Palette.dividerLight,
+  },
+  requestDates: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  requestDateCell: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  requestDateDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: Palette.dividerLight,
+  },
+  requestLabel: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Palette.textSecondary,
+  },
+  requestDateValue: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Palette.textPrimary,
+  },
+  requestGuest: {
+    gap: 3,
+  },
+  requestGuestName: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Palette.textPrimary,
+  },
+  requestDetails: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Palette.textSecondary,
+  },
+  requestPriceRow: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: Palette.surfaceMuted,
+    borderRadius: 12,
+    padding: 12,
+  },
+  requestPriceCell: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  requestAmount: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Palette.textPrimary,
+  },
+  requestActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  requestActionSlot: {
+    flex: 1,
+    minWidth: 0,
+  },
+  requestAccept: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: Palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  requestAcceptText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    color: Palette.textInverse,
+  },
+  requestDecline: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  requestDeclineText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    color: Palette.textPrimary,
+  },
+  requestActionDisabled: {
+    opacity: 0.55,
   },
   calendarGrid: {
     flexDirection: 'row',
@@ -1623,7 +2027,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 14,
     lineHeight: 20,
-    color: Palette.textSecondary,
+    color: Palette.primary,
   },
   menuFooter: {
     alignItems: 'center',

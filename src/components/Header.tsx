@@ -50,11 +50,13 @@ const styles = StyleSheet.create({
   alignItems: 'center',
   gap: Spacing.sm,
   flexShrink: 0,
+  overflow: 'visible',
   },
   brandText: {
   ...Typography.brandTitle,
-  minWidth: 0,
-  flexShrink: 1,
+  flexShrink: 0,
+  paddingEnd: 6,
+  overflow: 'visible',
   },
   brandFirst: {
     fontFamily: FontFamilies.semiBold,

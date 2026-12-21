@@ -11,7 +11,7 @@ import React, {
 import { useAuth } from '@/context/AuthContext';
 import { findApartmentById, type Apartment } from '@/data/apartments';
 import { mapListingToApartment } from '@/data/listings';
-import { supabase } from '@/lib/supabase';
+import { createRealtimeChannel, supabase } from '@/lib/supabase';
 import { getErrorMessage, toError } from '@/utils/errors';
 import { hapticLight } from '@/utils/haptics';
 
@@ -87,7 +87,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
         .from('listings')
         .select('*')
         .in('id', listingIds)
-        .eq('status', 'active');
+        .in('status', ['active', 'listed']);
 
       if (listingsError) throw listingsError;
       if (request === requestId.current) {
@@ -139,8 +139,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!userId) return;
 
-    const channel = supabase
-      .channel(`saved-listings:${userId}`)
+    const channel = createRealtimeChannel(`saved-listings:${userId}`)
       .on(
         'postgres_changes',
         {
@@ -222,7 +221,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
             .from('listings')
             .select('*')
             .eq('id', id)
-            .eq('status', 'active')
+            .in('status', ['active', 'listed'])
             .maybeSingle();
           if (listingError) throw listingError;
           if (!listing) throw new Error('This listing is no longer available.');

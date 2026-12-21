@@ -24,21 +24,16 @@ import { SafeText as Text } from '@/components/SafeText';
 import {
   calculatePriceBreakdown,
   computeNights,
-  formatDateWithYear,
   formatShortDate,
   parseBookingDate,
 } from '@/components/booking/DateRangeCalendar';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
-import { useAuthGate } from '@/context/AuthGateContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { getApartmentById } from '@/data/apartments';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
-import {
-  buildWhatsAppContactUrl,
-  openWhatsAppBooking,
-} from '@/utils/whatsapp';
+import { buildWhatsAppContactUrl } from '@/utils/whatsapp';
 import { useApartmentListing } from '@/hooks/useApartmentListing';
 import { formatBookingReference } from '@/utils/bookingReference';
 
@@ -64,7 +59,6 @@ export default function BookingReservedScreen() {
   const { language, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
   const { profile, hydrated } = useUser();
-  const { showAuthGate } = useAuthGate();
   const bookingId = typeof params.bookingId === 'string' ? params.bookingId : '';
   const bookingReference = bookingId ? formatBookingReference(bookingId) : '';
 
@@ -114,32 +108,6 @@ export default function BookingReservedScreen() {
   const checkOutText = checkOut
     ? formatShortDate(checkOut, t.details.months.shortNames)
     : null;
-
-  const handleOpenPaymentWhatsApp = () => {
-    hapticLight();
-    if (!profile.isSignedIn) {
-      showAuthGate('booking');
-      return;
-    }
-    const checkInLabel = checkIn
-      ? formatDateWithYear(checkIn, t.details.months.shortNames)
-      : t.details.addDate;
-    const checkOutLabel = checkOut
-      ? formatDateWithYear(checkOut, t.details.months.shortNames)
-      : t.details.addDate;
-    void openWhatsAppBooking({
-      apartmentName: apartment.title[language],
-      checkInLabel,
-      checkOutLabel,
-      nights,
-      guestsCount: adults + children + infants,
-      totalUsd: nights > 0 ? breakdown.total : apartment.pricePerNight,
-      depositUsd:
-        nights > 0 ? breakdown.deposit30 : Math.round(apartment.pricePerNight * 0.3),
-      bookingReference,
-      language,
-    });
-  };
 
   if (!hydrated || !profile.isSignedIn || !bookingId) {
     return <View style={styles.screen} />;
@@ -333,16 +301,14 @@ export default function BookingReservedScreen() {
                 </View>
                 <View style={styles.timelineLine} />
               </View>
-              <Pressable
-                onPress={handleOpenPaymentWhatsApp}
-                style={[styles.timelineCopy, { alignItems: alignStart }]}>
+              <View style={[styles.timelineCopy, { alignItems: alignStart }]}>
                 <Text style={[styles.step1Title, { textAlign, writingDirection }]}>
                   {t.reserved.steps.step1Title}
                 </Text>
                 <Text style={[styles.step1Desc, { textAlign, writingDirection }]}>
                   {t.reserved.steps.step1Desc}
                 </Text>
-              </Pressable>
+              </View>
             </View>
 
             {/* Step 2 */}
@@ -404,10 +370,13 @@ export default function BookingReservedScreen() {
         <View style={styles.actionsBlock}>
           <PressableScale
             accessibilityRole="button"
-            onPress={handleOpenPaymentWhatsApp}
+            onPress={() => {
+              hapticLight();
+              router.replace('/(tabs)/trips' as Href);
+            }}
             style={styles.primaryActionBtn}>
             <Text style={[styles.primaryActionText, { writingDirection }]}>
-              {t.reserved.payOnWhatsApp}
+              {t.reserved.viewTripStatus}
             </Text>
           </PressableScale>
 

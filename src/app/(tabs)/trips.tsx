@@ -25,8 +25,10 @@ import {
 import { NavTripsIcon } from '@/components/Icons';
 import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
 import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
 import { APARTMENT_IMAGES } from '@/data/apartments';
 import { useUserBookings, type UserBooking } from '@/hooks/useUserBookings';
+import { supabase } from '@/lib/supabase';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
 import { formatBookingReference } from '@/utils/bookingReference';
 import { openWhatsAppBooking } from '@/utils/whatsapp';
@@ -50,6 +52,7 @@ function resolveNeighborhood(value: string | null): NeighborhoodKey | null {
 
 export default function TripsScreen() {
   const router = useRouter();
+  const { session } = useAuth();
   const { language, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
   const { bookings, loading, error, retry } = useUserBookings();
@@ -57,6 +60,9 @@ export default function TripsScreen() {
   const [selectedBooking, setSelectedBooking] = useState<UserBooking | null>(null);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [whatsAppError, setWhatsAppError] = useState(false);
+  const [bookingToCancel, setBookingToCancel] = useState<UserBooking | null>(null);
+  const [isCancellingBooking, setIsCancellingBooking] = useState(false);
+  const [cancelBookingError, setCancelBookingError] = useState(false);
 
   const groupedBookings = useMemo(() => {
     const today = serializeBookingDate(getTodayBookingDate());
@@ -113,6 +119,51 @@ export default function TripsScreen() {
     setShowWhatsAppModal(false);
     setSelectedBooking(null);
     setWhatsAppError(false);
+  };
+
+  const closeCancelDialog = () => {
+    if (isCancellingBooking) return;
+    setBookingToCancel(null);
+    setCancelBookingError(false);
+  };
+
+  const handleCancelBooking = async () => {
+    if (!bookingToCancel || isCancellingBooking) return;
+
+    const userId = session?.user.id;
+    if (!userId) {
+      setCancelBookingError(true);
+      return;
+    }
+
+    setIsCancellingBooking(true);
+    setCancelBookingError(false);
+    try {
+      const { data, error: updateError } = await supabase
+        .from('bookings')
+        .update({ status: 'cancelled' })
+        .eq('id', bookingToCancel.id)
+        .eq('guest_id', userId)
+        .in('status', ['pending', 'confirmed'])
+        .select('id')
+        .maybeSingle();
+
+      if (updateError) throw updateError;
+      if (!data) {
+        retry();
+        throw new Error('Booking is no longer cancellable.');
+      }
+
+      hapticLight();
+      setActiveTab('canceled');
+      setBookingToCancel(null);
+      retry();
+    } catch (cause) {
+      console.error('Unable to cancel booking.', cause);
+      setCancelBookingError(true);
+    } finally {
+      setIsCancellingBooking(false);
+    }
   };
 
   return (
@@ -195,7 +246,7 @@ export default function TripsScreen() {
                   ? t.tripsScreen.emptyPastTitle
                   : t.tripsScreen.canceledEmptyTitle}
             </Text>
-            <Text style={[styles.emptyBody, { textAlign, writingDirection }]}>
+            <Text style={[styles.emptyBody, { textAlign: 'center', writingDirection }]}>
               {activeTab === 'upcoming'
                 ? t.tripsScreen.emptyUpcomingBody
                 : activeTab === 'past'
@@ -231,20 +282,25 @@ export default function TripsScreen() {
                   ? `${formatShortDate(checkIn, t.details.months.shortNames)} – ${formatShortDate(checkOut, t.details.months.shortNames)}, ${checkOut.year}`
                   : `${booking.check_in} – ${booking.check_out}`;
               const statusLabel =
-                activeTab === 'canceled'
-                  ? t.tripsScreen.canceledBadge(reference)
-                  : activeTab === 'past'
-                    ? booking.status === 'completed'
-                      ? t.tripsScreen.completedBadge(reference)
-                      : t.tripsScreen.pastBadge(reference)
-                    : booking.status === 'confirmed'
-                      ? t.tripsScreen.confirmedBadge(reference)
-                      : t.tripsScreen.awaitingBadge(reference);
+                booking.status === 'pending'
+                  ? t.tripsScreen.pendingHostBadge(reference)
+                  : booking.status === 'confirmed'
+                    ? t.tripsScreen.confirmedBadge(reference)
+                    : booking.status === 'declined'
+                      ? t.tripsScreen.declinedBadge(reference)
+                      : booking.status === 'cancelled'
+                        ? t.tripsScreen.canceledBadge(reference)
+                        : booking.status === 'completed'
+                          ? t.tripsScreen.completedBadge(reference)
+                          : t.tripsScreen.pastBadge(reference);
               const total = Number(booking.total_amount);
               const canCompletePayment =
                 activeTab === 'upcoming' &&
-                booking.status === 'pending' &&
+                booking.status === 'confirmed' &&
                 Boolean(booking.listing);
+              const canCancel =
+                activeTab === 'upcoming' &&
+                (booking.status === 'pending' || booking.status === 'confirmed');
 
               return (
                 <Animated.View
@@ -355,6 +411,27 @@ export default function TripsScreen() {
                         </Text>
                       </PressableScale>
                     ) : null}
+                    {canCancel ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: isCancellingBooking }}
+                        disabled={isCancellingBooking}
+                        onPress={() => {
+                          hapticLight();
+                          setCancelBookingError(false);
+                          setBookingToCancel(booking);
+                        }}
+                        style={({ pressed }) => [
+                          styles.secondaryButton,
+                          pressed && styles.pressed,
+                        ]}>
+                        <Text style={[styles.cancelButtonText, { writingDirection }]}>
+                          {booking.status === 'pending'
+                            ? t.tripsScreen.cancelRequest
+                            : t.tripsScreen.cancelReservation}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !booking.listing }}
@@ -435,6 +512,60 @@ export default function TripsScreen() {
           </View>
         ) : null}
       </FullScreenDialog>
+
+      <FullScreenDialog
+        visible={bookingToCancel !== null}
+        onClose={closeCancelDialog}>
+        {bookingToCancel ? (
+          <View style={[styles.modalInner, { alignItems: alignStart }]}>
+            <View style={{ gap: 6, width: '100%' }}>
+              <Text style={[styles.modalTitle, { textAlign, writingDirection }]}>
+                {t.tripsScreen.cancelConfirmTitle}
+              </Text>
+              <Text style={[styles.modalBody, { textAlign, writingDirection }]}>
+                {t.tripsScreen.cancelConfirmBody}
+              </Text>
+            </View>
+
+            {cancelBookingError ? (
+              <Text style={[styles.errorText, { textAlign, writingDirection }]}>
+                {t.tripsScreen.cancelBookingError}
+              </Text>
+            ) : null}
+
+            <View style={[styles.actions, { flexDirection: rowDirection }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isCancellingBooking }}
+                disabled={isCancellingBooking}
+                onPress={closeCancelDialog}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                ]}>
+                <Text style={[styles.secondaryButtonText, { writingDirection }]}>
+                  {t.tripsScreen.keepBooking}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isCancellingBooking }}
+                disabled={isCancellingBooking}
+                onPress={() => void handleCancelBooking()}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                ]}>
+                <Text style={[styles.cancelButtonText, { writingDirection }]}>
+                  {isCancellingBooking
+                    ? t.tripsScreen.cancelingBooking
+                    : t.tripsScreen.cancelConfirmAction}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+      </FullScreenDialog>
     </View>
   );
 }
@@ -457,13 +588,13 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 28,
-    lineHeight: 38,
+    lineHeight: 36,
     color: Palette.textPrimary,
   },
   subtitle: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
     color: Palette.textSecondary,
   },
   emptyButton: {
@@ -499,7 +630,7 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     color: Palette.textSecondary,
     textAlign: 'center',
     width: '100%',
@@ -528,14 +659,14 @@ const styles = StyleSheet.create({
   feedbackText: {
     fontFamily: FontFamilies.regular,
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 20,
     color: Palette.textSecondary,
     textAlign: 'center',
   },
   feedbackTitle: {
     fontFamily: FontFamilies.medium,
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 21,
     color: Palette.textPrimary,
   },
   emptyState: {
@@ -558,14 +689,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 20,
-    lineHeight: 29,
+    lineHeight: 26,
     color: Palette.textPrimary,
   },
   emptyBody: {
     maxWidth: 380,
     fontFamily: FontFamilies.regular,
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 20,
     color: Palette.textSecondary,
   },
   sectionStack: {
@@ -607,6 +738,8 @@ const styles = StyleSheet.create({
     borderRadius: 88,
     paddingHorizontal: 14,
     paddingVertical: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusPillText: {
     fontFamily: FontFamilies.medium,
@@ -623,14 +756,14 @@ const styles = StyleSheet.create({
     width: '100%',
     fontFamily: FontFamilies.semiBold,
     fontSize: 18,
-    lineHeight: 25,
+    lineHeight: 24,
     color: Palette.textPrimary,
   },
   neighborhood: {
     width: '100%',
     fontFamily: FontFamilies.medium,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     color: Palette.primary,
   },
   metaRow: {
@@ -645,7 +778,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: FontFamilies.regular,
     fontSize: 12,
-    lineHeight: 19,
+    lineHeight: 17,
     color: Palette.textSecondary,
   },
   totalRow: {
@@ -659,7 +792,7 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     color: Palette.textPrimary,
   },
   totalAmount: {
@@ -672,7 +805,7 @@ const styles = StyleSheet.create({
   depositText: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
     color: Palette.primary,
   },
   instructions: {
@@ -686,7 +819,7 @@ const styles = StyleSheet.create({
     width: '100%',
     fontFamily: FontFamilies.semiBold,
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 18,
     color: Palette.textPrimary,
     marginTop: 2,
   },
@@ -694,7 +827,7 @@ const styles = StyleSheet.create({
     width: '100%',
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 21,
+    lineHeight: 18.5,
     color: Palette.textSecondary,
   },
   actions: {
@@ -742,8 +875,15 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     color: Palette.primary,
+    textAlign: 'center',
+  },
+  cancelButtonText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#B42318',
     textAlign: 'center',
   },
   pressed: {
@@ -759,14 +899,14 @@ const styles = StyleSheet.create({
     width: '100%',
     fontFamily: FontFamilies.semiBold,
     fontSize: 22,
-    lineHeight: 31,
+    lineHeight: 29,
     color: Palette.textPrimary,
   },
   modalBody: {
     width: '100%',
     fontFamily: FontFamilies.regular,
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 20,
     color: Palette.textSecondary,
   },
   depositBox: {
@@ -787,7 +927,7 @@ const styles = StyleSheet.create({
     width: '100%',
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
     color: '#B42318',
   },
 });

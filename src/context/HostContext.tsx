@@ -1,13 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   inferNeighborhoodFromAddress,
   NEIGHBORHOOD_LOCATIONS,
 } from '@/data/apartments';
+import { DEMO_LISTING_IDS } from '@/data/listings';
+import { useAuth } from '@/context/AuthContext';
+import type { ListingRow } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
 const HOST_STORAGE_KEY = '@addis_beit/host_state_v1';
+const DEMO_LISTING_ID_SET = new Set(Object.values(DEMO_LISTING_IDS));
 
 export interface HostAddisSpecs {
   backupPower: boolean;
@@ -36,6 +47,8 @@ export interface HostListingAddress {
   apt: string;
   city: string;
   postalCode: string;
+  latitude?: number;
+  longitude?: number;
   pinConfirmed: boolean;
 }
 
@@ -55,9 +68,11 @@ export interface HostVerificationStatus {
   dob: boolean;
 }
 
+export type HostPhotoCategory = 'livingRoom' | 'bedroom' | 'fullBathroom' | 'additionalPhotos';
+
 export interface HostListing {
   id: string;
-  status: 'in_progress' | 'published';
+  status: 'in_progress' | 'pending_review' | 'published';
   createdAtLabel: string;
   title: string;
   description: string;
@@ -73,6 +88,7 @@ export interface HostListing {
   addisSpecs: HostAddisSpecs;
   photoUris?: string[];
   photoOrder?: string[];
+  photoCategories?: Record<string, HostPhotoCategory>;
   coverPhotoUri?: string;
   bookingSetting: 'review_first_5' | 'instant';
   availabilityStatus: 'open' | 'full';
@@ -159,7 +175,15 @@ async function publishListingToSupabase(
   const neighborhood = inferNeighborhoodFromAddress(
     `${draft.address.street} ${draft.address.city}`,
   );
-  const coordinates = NEIGHBORHOOD_LOCATIONS[neighborhood];
+  const latitude = draft.address.latitude;
+  const longitude = draft.address.longitude;
+  const coordinates =
+    typeof latitude === 'number' &&
+    Number.isFinite(latitude) &&
+    typeof longitude === 'number' &&
+    Number.isFinite(longitude)
+      ? { latitude, longitude }
+      : NEIGHBORHOOD_LOCATIONS[neighborhood];
   const streetAddress = [
     draft.address.street,
     draft.address.apt,
@@ -233,7 +257,7 @@ async function publishListingToSupabase(
       .from('listings')
       .insert({
         owner_id: userData.user.id,
-        status: 'active',
+        status: 'pending_review',
         title,
         description,
         neighborhood,
@@ -284,6 +308,8 @@ export const DEFAULT_DRAFT_LISTING: HostListing = {
     apt: '',
     city: '',
     postalCode: '',
+    latitude: undefined,
+    longitude: undefined,
     pinConfirmed: false,
   },
   guests: 0,
@@ -300,6 +326,7 @@ export const DEFAULT_DRAFT_LISTING: HostListing = {
     elevatorFloor: '',
   },
   photoUris: [],
+  photoCategories: {},
   bookingSetting: 'review_first_5',
   availabilityStatus: 'open',
   nightlyRate: 0,
@@ -423,6 +450,7 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
           (id): id is string => typeof id === 'string' && id.startsWith('upload:'),
         )
       : [],
+    photoCategories: raw.photoCategories ?? {},
     coverPhotoUri: typeof raw.coverPhotoUri === 'string' ? raw.coverPhotoUri : undefined,
     availabilityStatus,
     availableFrom,
@@ -449,6 +477,52 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
     safety: { ...DEFAULT_DRAFT_LISTING.safety, ...(raw.safety ?? {}) },
     verification: { ...DEFAULT_DRAFT_LISTING.verification, ...(raw.verification ?? {}) },
   };
+}
+
+function mapSupabaseListingToHostListing(
+  row: ListingRow,
+  cachedListing?: HostListing,
+): HostListing {
+  const nightlyRate = Number(row.nightly_rate);
+  const weekendRate = Number(row.weekend_rate);
+  const cachedAddress = cachedListing?.address;
+
+  return normalizeHostListing({
+    ...(cachedListing ?? {}),
+    id: row.id,
+    status:
+      row.status === 'active' || row.status === 'listed'
+        ? 'published'
+        : row.status === 'pending_review'
+          ? 'pending_review'
+          : 'in_progress',
+    createdAtLabel:
+      cachedListing?.createdAtLabel ?? new Date(row.created_at).toLocaleDateString(),
+    title: row.title,
+    description: row.description,
+    spaceType: row.property_type,
+    address: {
+      ...DEFAULT_DRAFT_LISTING.address,
+      ...(cachedAddress ?? {}),
+      street: cachedAddress?.street || row.address || '',
+      city: row.neighborhood ?? cachedAddress?.city ?? 'Addis Ababa',
+      latitude: row.latitude ?? cachedAddress?.latitude,
+      longitude: row.longitude ?? cachedAddress?.longitude,
+      pinConfirmed: row.latitude !== null && row.longitude !== null,
+    },
+    guests: row.max_guests,
+    bedrooms: row.bedrooms,
+    beds: row.beds,
+    bathrooms: row.bathrooms,
+    amenities: row.amenities,
+    photoUris: row.images,
+    photoOrder: row.images.map((uri) => `upload:${uri}`),
+    coverPhotoUri: row.images[0],
+    nightlyRate,
+    weekendRateEnabled: weekendRate > 0 && weekendRate !== nightlyRate,
+    weekendPercent:
+      nightlyRate > 0 ? Math.round(((weekendRate - nightlyRate) / nightlyRate) * 100) : 0,
+  });
 }
 
 export function computeListingReadiness(listing: HostListing): ListingReadiness {
@@ -506,6 +580,9 @@ interface PersistedHostState {
 
 interface HostContextValue {
   listings: HostListing[];
+  listingsLoading: boolean;
+  listingsError: Error | null;
+  reloadListings: () => Promise<void>;
   draft: HostListing;
   updateDraft: (patch: Partial<HostListing>) => void;
   resetDraft: () => void;
@@ -519,9 +596,20 @@ interface HostContextValue {
 const HostContext = createContext<HostContextValue | null>(null);
 
 export function HostProvider({ children }: { children: React.ReactNode }) {
+  const { session, loading: authLoading } = useAuth();
   const [listings, setListings] = useState<HostListing[]>([]);
+  const [cachedListings, setCachedListings] = useState<HostListing[]>([]);
+  const cachedListingsRef = useRef<HostListing[]>([]);
+  const [listingsRefreshing, setListingsRefreshing] = useState(false);
+  const [listingsError, setListingsError] = useState<Error | null>(null);
+  const [listingsResolvedUserId, setListingsResolvedUserId] = useState<string | null>(null);
+  const [listingsFetched, setListingsFetched] = useState(false);
   const [draft, setDraft] = useState<HostListing>(DEFAULT_DRAFT_LISTING);
   const [hydrated, setHydrated] = useState(false);
+  const listingsLoading =
+    authLoading ||
+    listingsRefreshing ||
+    Boolean(session?.user.id && listingsResolvedUserId !== session.user.id);
 
   useEffect(() => {
     let active = true;
@@ -531,18 +619,20 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<PersistedHostState>;
           if (Array.isArray(parsed.listings)) {
-            setListings(
-              parsed.listings
-                .filter((item) => item.id !== 'host-bole-retreat')
-                .map((item) => normalizeHostListing(item)),
-            );
+            const cached = parsed.listings
+              .filter((item) => item.id !== 'host-bole-retreat')
+              .map((item) => normalizeHostListing(item));
+            cachedListingsRef.current = cached;
+            setCachedListings(cached);
           }
           if (parsed.draft && typeof parsed.draft === 'object') {
             setDraft(normalizeHostListing(parsed.draft));
           }
         }
       })
-      .catch(() => {})
+      .catch((error: unknown) => {
+        console.error('Could not load host state from local storage.', error);
+      })
       .finally(() => {
         if (active) setHydrated(true);
       });
@@ -551,10 +641,99 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const fetchOwnedListings = useCallback(async (ownerId: string) => {
+    const { data, error } = await supabase
+      .from('listings')
+      .select(
+        'id,owner_id,title,description,neighborhood,address,latitude,longitude,property_type,bedrooms,beds,bathrooms,max_guests,amenities,images,nightly_rate,weekend_rate,currency,status,created_at,updated_at',
+      )
+      .eq('owner_id', ownerId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    const cachedById = new Map(cachedListingsRef.current.map((item) => [item.id, item]));
+    return data
+      .filter((row) => !DEMO_LISTING_ID_SET.has(row.id))
+      .map((row) => mapSupabaseListingToHostListing(row, cachedById.get(row.id)));
+  }, []);
+
+  const reloadListings = useCallback(async () => {
+    if (authLoading) return;
+
+    const ownerId = session?.user.id;
+    if (!ownerId) {
+      setListings([]);
+      setListingsError(null);
+      setListingsFetched(false);
+      setListingsResolvedUserId(null);
+      return;
+    }
+
+    setListingsRefreshing(true);
+    setListingsError(null);
+    try {
+      const loadedListings = await fetchOwnedListings(ownerId);
+      setListings(loadedListings);
+      cachedListingsRef.current = loadedListings;
+      setCachedListings(loadedListings);
+      setListingsFetched(true);
+      setListingsResolvedUserId(ownerId);
+    } catch (error) {
+      const normalizedError =
+        error instanceof Error ? error : new Error(String(error));
+      console.error('Could not load listings owned by the signed-in user.', normalizedError);
+      setListings([]);
+      setListingsError(normalizedError);
+      setListingsFetched(false);
+      setListingsResolvedUserId(ownerId);
+    } finally {
+      setListingsRefreshing(false);
+    }
+  }, [authLoading, fetchOwnedListings, session?.user.id]);
+
+  useEffect(() => {
+    if (!hydrated || authLoading) return;
+    const ownerId = session?.user.id;
+    if (!ownerId) return;
+
+    let active = true;
+    fetchOwnedListings(ownerId)
+      .then((loadedListings) => {
+        if (!active) return;
+        setListings(loadedListings);
+        cachedListingsRef.current = loadedListings;
+        setCachedListings(loadedListings);
+        setListingsFetched(true);
+        setListingsError(null);
+        setListingsResolvedUserId(ownerId);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        const normalizedError =
+          error instanceof Error ? error : new Error(String(error));
+        console.error('Could not load listings owned by the signed-in user.', normalizedError);
+        setListings([]);
+        setListingsError(normalizedError);
+        setListingsFetched(false);
+        setListingsResolvedUserId(ownerId);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, fetchOwnedListings, hydrated, session?.user.id]);
+
   useEffect(() => {
     if (!hydrated) return;
-    AsyncStorage.setItem(HOST_STORAGE_KEY, JSON.stringify({ listings, draft })).catch(() => {});
-  }, [listings, draft, hydrated]);
+    const listingsToPersist = listingsFetched ? listings : cachedListings;
+    AsyncStorage.setItem(
+      HOST_STORAGE_KEY,
+      JSON.stringify({ listings: listingsToPersist, draft }),
+    ).catch((error: unknown) => {
+      console.error('Could not save host state to local storage.', error);
+    });
+  }, [cachedListings, draft, hydrated, listings, listingsFetched]);
 
   const updateDraft = useCallback((patch: Partial<HostListing>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -574,25 +753,46 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     const newListing: HostListing = {
       ...draft,
       id: published.id,
-      status: 'published',
+      status: 'pending_review',
       createdAtLabel: 'Today',
       title: published.title,
       description: published.description,
       photoUris: published.images,
       photoOrder: published.images.map((uri) => `upload:${uri}`),
+      photoCategories: Object.fromEntries(
+        photos.map((photo, index) => [
+          published.images[index],
+          draft.photoCategories?.[photo.uri] ?? 'additionalPhotos',
+        ]),
+      ),
       coverPhotoUri: published.images[0],
     };
-    setListings((prev) => [newListing, ...prev]);
+    setListings((prev) => [newListing, ...prev.filter((item) => item.id !== newListing.id)]);
+    const nextCachedListings = [
+      newListing,
+      ...cachedListingsRef.current.filter((item) => item.id !== newListing.id),
+    ];
+    cachedListingsRef.current = nextCachedListings;
+    setCachedListings(nextCachedListings);
+    setListingsFetched(true);
     setDraft(DEFAULT_DRAFT_LISTING);
     return newListing;
   }, [draft]);
 
   const updateListing = useCallback((id: string, patch: Partial<HostListing>) => {
     setListings((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    const nextCachedListings = cachedListingsRef.current.map((item) =>
+      item.id === id ? { ...item, ...patch } : item,
+    );
+    cachedListingsRef.current = nextCachedListings;
+    setCachedListings(nextCachedListings);
   }, []);
 
   const deleteListing = useCallback((id: string) => {
     setListings((prev) => prev.filter((item) => item.id !== id));
+    const nextCachedListings = cachedListingsRef.current.filter((item) => item.id !== id);
+    cachedListingsRef.current = nextCachedListings;
+    setCachedListings(nextCachedListings);
   }, []);
 
   const getListingById = useCallback(
@@ -604,6 +804,9 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     <HostContext.Provider
       value={{
         listings,
+        listingsLoading,
+        listingsError,
+        reloadListings,
         draft,
         updateDraft,
         resetDraft,

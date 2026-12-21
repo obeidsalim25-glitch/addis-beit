@@ -26,6 +26,18 @@ export interface SettingsCopy {
     currencyEtb: string;
     notificationsTitle: string;
     notificationsDesc: string;
+    pushNotificationsTitle: string;
+    back: string;
+    notifyMeAbout: string;
+    newBookingRequestsTitle: string;
+    newBookingRequestsDesc: string;
+    bookingUpdatesTitle: string;
+    bookingUpdatesDesc: string;
+    notificationPermissionDenied: string;
+    notificationPermissionError: string;
+    notificationPreferencesLoadError: string;
+    notificationPreferencesSaveError: string;
+    notificationPreferencesRetry: string;
     supportHeading: string;
     privacyTitle: string;
     privacyDesc: string;
@@ -156,6 +168,26 @@ export interface SettingsCopy {
     notFound: string;
     retry: string;
     noAmenities: string;
+    publishReview: {
+      checklistTitle: string;
+      checksComplete: (complete: number, total: number) => string;
+      listingReview: string;
+      reviewedBy: string;
+      reviewBody: string;
+      phoneTitle: string;
+      dateOfBirthTitle: string;
+      completed: string;
+      notStarted: string;
+      verify: string;
+      readyEyebrow: string;
+      readyTitle: string;
+      readySubtitle: string;
+      phoneConfirmed: string;
+      dateOfBirthConfirmed: string;
+      reviewReadiness: string;
+      publishing: string;
+      publish: string;
+    };
   };
   auth: {
     welcomeTagline: string;
@@ -249,7 +281,22 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       currencyUsd: 'USD · US Dollar',
       currencyEtb: 'ETB · Ethiopian Birr',
       notificationsTitle: 'Notifications',
-      notificationsDesc: 'Booking updates and offers',
+      notificationsDesc: 'Booking requests and status updates',
+      pushNotificationsTitle: 'Push Notifications',
+      back: 'Back',
+      notifyMeAbout: 'Notify me about…',
+      newBookingRequestsTitle: 'New booking requests',
+      newBookingRequestsDesc: 'When a guest requests a stay at your listing.',
+      bookingUpdatesTitle: 'Booking updates',
+      bookingUpdatesDesc: 'When a host confirms or declines your request.',
+      notificationPermissionDenied:
+        'Allow notifications in your device settings to receive booking alerts.',
+      notificationPermissionError: 'Could not enable push notifications.',
+      notificationPreferencesLoadError:
+        'Could not load your notification preferences.',
+      notificationPreferencesSaveError:
+        'Could not save your notification preferences.',
+      notificationPreferencesRetry: 'Try again',
       supportHeading: 'Privacy & support',
       privacyTitle: 'Privacy policy',
       privacyDesc: 'Read our privacy policy',
@@ -264,7 +311,8 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       notifModalTitle: 'Turn on notifications',
       notifModalSubtitle:
         'Don’t miss important messages like check-in details and account activity.',
-      notifToggleCopy: 'Get travel deals, personalized recommendations and more.',
+      notifToggleCopy:
+        'Get alerts for guest booking requests and updates to your trips.',
       notifButton: 'Notify me',
     },
     personalInfo: {
@@ -506,6 +554,29 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       notFound: 'This listing is not available.',
       retry: 'Try again',
       noAmenities: 'No amenities listed yet.',
+      publishReview: {
+        checklistTitle: 'Publishing checklist',
+        checksComplete: (complete, total) =>
+          `${complete} of ${total} checks complete`,
+        listingReview: 'Listing review',
+        reviewedBy: 'Reviewed by Addis Beit',
+        reviewBody:
+          "Your listing will be reviewed by the Addis Beit team before going live. We'll reach out on WhatsApp to confirm your details and availability.",
+        phoneTitle: 'Phone number confirmation',
+        dateOfBirthTitle: 'Date of birth confirmation',
+        completed: 'Completed',
+        notStarted: 'Not started',
+        verify: 'Verify',
+        readyEyebrow: 'YOUR CHECKS ARE COMPLETE',
+        readyTitle: 'Your listing is ready for review',
+        readySubtitle:
+          'Your phone number is confirmed. The Addis Beit team will review your listing before it goes live.',
+        phoneConfirmed: 'Phone number confirmed',
+        dateOfBirthConfirmed: 'Date of birth confirmed',
+        reviewReadiness: 'Review readiness',
+        publishing: 'Submitting for review…',
+        publish: 'Submit for review',
+      },
     },
     auth: {
       welcomeTagline: 'Serviced apartments in Addis Ababa, managed directly for peace of mind.',
@@ -602,7 +673,20 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       currencyUsd: 'USD · دولار أمريكي',
       currencyEtb: 'ETB · بير إثيوبي',
       notificationsTitle: 'الإشعارات',
-      notificationsDesc: 'تحديثات الحجز والعروض',
+      notificationsDesc: 'طلبات الحجز وتحديثات حالتها',
+      pushNotificationsTitle: 'الإشعارات الفورية',
+      back: 'رجوع',
+      notifyMeAbout: 'أعلمني عن…',
+      newBookingRequestsTitle: 'طلبات الحجز الجديدة',
+      newBookingRequestsDesc: 'عندما يطلب ضيف الإقامة في شقتك.',
+      bookingUpdatesTitle: 'تحديثات الحجز',
+      bookingUpdatesDesc: 'عندما يؤكد المضيف طلبك أو يرفضه.',
+      notificationPermissionDenied:
+        'اسمح بالإشعارات من إعدادات جهازك لتلقي تنبيهات الحجز.',
+      notificationPermissionError: 'تعذر تفعيل الإشعارات الفورية.',
+      notificationPreferencesLoadError: 'تعذر تحميل تفضيلات الإشعارات.',
+      notificationPreferencesSaveError: 'تعذر حفظ تفضيلات الإشعارات.',
+      notificationPreferencesRetry: 'حاول مرة أخرى',
       supportHeading: 'الخصوصية والدعم',
       privacyTitle: 'الخصوصية',
       privacyDesc: 'إدارة بياناتك وأذوناتك',
@@ -616,7 +700,7 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       legalLinks: 'شروط الخدمة  ·  سياسة الخصوصية',
       notifModalTitle: 'تفعيل الإشعارات',
       notifModalSubtitle: 'لا تفوّت الرسائل المهمة مثل تفاصيل تسجيل الوصول ونشاط الحساب.',
-      notifToggleCopy: 'احصل على عروض السفر والتوصيات المخصصة والمزيد.',
+      notifToggleCopy: 'احصل على تنبيهات بطلبات حجز الضيوف وتحديثات رحلاتك.',
       notifButton: 'أعلمني',
     },
     personalInfo: {
@@ -837,6 +921,29 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       notFound: 'هذا الإعلان غير متاح.',
       retry: 'حاول مرة أخرى',
       noAmenities: 'لم تُدرج أي وسائل راحة بعد.',
+      publishReview: {
+        checklistTitle: 'قائمة التحقق قبل النشر',
+        checksComplete: (complete, total) =>
+          `${complete} من أصل ${total} من عناصر التحقق مكتملة`,
+        listingReview: 'مراجعة الإعلان',
+        reviewedBy: 'مراجَع من فريق أديس بيت',
+        reviewBody:
+          'سيراجع فريق أديس بيت إعلانك قبل نشره. سنتواصل معك عبر واتساب لتأكيد التفاصيل ومدى التوفر.',
+        phoneTitle: 'تأكيد رقم الهاتف',
+        dateOfBirthTitle: 'تأكيد تاريخ الميلاد',
+        completed: 'مكتمل',
+        notStarted: 'لم يبدأ',
+        verify: 'تحقق',
+        readyEyebrow: 'اكتملت عناصر التحقق',
+        readyTitle: 'إعلانك جاهز للمراجعة',
+        readySubtitle:
+          'تم تأكيد رقم هاتفك. سيراجع فريق أديس بيت إعلانك قبل نشره.',
+        phoneConfirmed: 'تم تأكيد رقم الهاتف',
+        dateOfBirthConfirmed: 'تم تأكيد تاريخ الميلاد',
+        reviewReadiness: 'مراجعة الجاهزية',
+        publishing: 'جارٍ الإرسال للمراجعة…',
+        publish: 'إرسال للمراجعة',
+      },
     },
     auth: {
       welcomeTagline: 'شقق مخدومة في أديس أبابا تُدار مباشرة لراحة بالك.',

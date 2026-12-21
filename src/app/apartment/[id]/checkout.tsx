@@ -23,7 +23,6 @@ import {
   calculatePriceBreakdown,
   computeNights,
   DateRangeCalendar,
-  formatDateWithYear,
   formatShortDate,
   parseBookingDate,
   serializeBookingDate,
@@ -33,7 +32,6 @@ import {
   type GuestCounts,
 } from '@/components/booking/GuestCountersCard';
 import { BackArrowIcon, CloseCircleIcon } from '@/components/DetailIcons';
-import { PayWhatsAppIcon } from '@/components/Icons';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAuthGate } from '@/context/AuthGateContext';
@@ -43,10 +41,7 @@ import { getApartmentById } from '@/data/apartments';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { supabase } from '@/lib/supabase';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
-import {
-  buildWhatsAppContactUrl,
-  openWhatsAppBooking,
-} from '@/utils/whatsapp';
+import { buildWhatsAppContactUrl } from '@/utils/whatsapp';
 import { useApartmentListing } from '@/hooks/useApartmentListing';
 
 type ArrivalSlot = 'morning' | 'afternoon' | 'evening' | 'lateNight';
@@ -122,31 +117,6 @@ export default function CheckoutScreen() {
     ? formatShortDate(checkOut, t.details.months.shortNames)
     : null;
 
-  const handleOpenWhatsAppNow = () => {
-    hapticLight();
-    if (!profile.isSignedIn) {
-      showAuthGate('booking');
-      return;
-    }
-    const checkInLabel = checkIn
-      ? formatDateWithYear(checkIn, t.details.months.shortNames)
-      : t.details.addDate;
-    const checkOutLabel = checkOut
-      ? formatDateWithYear(checkOut, t.details.months.shortNames)
-      : t.details.addDate;
-    void openWhatsAppBooking({
-      apartmentName: apartment.title[language],
-      checkInLabel,
-      checkOutLabel,
-      nights,
-      guestsCount: guests.adults + guests.children + guests.infants,
-      totalUsd: nights > 0 ? breakdown.total : apartment.pricePerNight,
-      depositUsd:
-        nights > 0 ? breakdown.deposit30 : Math.round(apartment.pricePerNight * 0.3),
-      language,
-    });
-  };
-
   const handleNext = async () => {
     if (!canContinue || savingBooking) return;
     if (!profile.isSignedIn) {
@@ -166,27 +136,28 @@ export default function CheckoutScreen() {
     setBookingError(null);
     setSavingBooking(true);
     try {
-      const { data, error } = await supabase
-        .from('bookings')
-        .insert({
-          listing_id: apartment.id,
-          guest_id: session.user.id,
-          host_id: apartment.ownerId,
-          check_in: serializeBookingDate(checkIn),
-          check_out: serializeBookingDate(checkOut),
-          total_amount: breakdown.total,
-          adults: guests.adults,
-          children: guests.children,
-          infants: guests.infants,
-        })
-        .select('id')
-        .single();
+      const { data: bookingId, error } = await supabase.rpc(
+        'create_booking_request',
+        {
+          p_listing_id: apartment.id,
+          p_check_in: serializeBookingDate(checkIn),
+          p_check_out: serializeBookingDate(checkOut),
+          p_total_amount: breakdown.total,
+          p_adults: guests.adults,
+          p_children: guests.children,
+          p_infants: guests.infants,
+          p_guest_name: guestName.trim(),
+          p_guest_phone: phone.trim(),
+          p_guest_email: guestEmail.trim(),
+        },
+      );
 
       if (error) throw error;
+      if (!bookingId) throw new Error('Booking request was not created.');
 
       updateProfile({ phone: phone.trim() });
       const query = new URLSearchParams({
-        bookingId: data.id,
+        bookingId,
         checkIn: serializeBookingDate(checkIn),
         checkOut: serializeBookingDate(checkOut),
         adults: String(guests.adults),
@@ -495,26 +466,14 @@ export default function CheckoutScreen() {
           </Text>
         </PressableScale>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleOpenWhatsAppNow}
-          style={({ pressed }) => [
-            styles.whatsappFooterBtn,
-            { flexDirection: rowDirection },
-            pressed && styles.pressed,
-          ]}>
-          <PayWhatsAppIcon size={21} color={Palette.primary} />
-          <Text style={[styles.whatsappFooterText, { writingDirection }]}>
-            {t.reserved.payOnWhatsApp}
-          </Text>
-        </Pressable>
       </View>
 
       {/* Edit Dates & Guests Modal */}
       <SpringBottomSheet
         visible={showEditTripModal}
         onClose={() => setShowEditTripModal(false)}
-        sheetStyle={styles.modalSheet}>
+        sheetStyle={styles.modalSheet}
+        contentStyle={styles.modalContent}>
         <View style={[styles.modalHeader, { flexDirection: rowDirection }]}>
           <View style={{ width: 40 }} />
           <Text style={[styles.modalTitle, { writingDirection }]}>
@@ -526,6 +485,7 @@ export default function CheckoutScreen() {
         </View>
 
         <ScrollView
+          style={styles.modalScrollView}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.modalBody}>
           <DateRangeCalendar
@@ -832,7 +792,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   arrivalChip: {
-    flex: 1,
+    width: '47%',
     minWidth: 78,
     minHeight: 44,
     borderRadius: Radii.lg,
@@ -841,7 +801,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.border,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 6,
     paddingVertical: 10,
     ...Shadows.card,
   },
@@ -899,25 +859,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Palette.primary,
   },
-  whatsappFooterBtn: {
-    width: '100%',
-    minHeight: 46,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 23,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    backgroundColor: Palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  whatsappFooterText: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: Palette.primary,
-  },
   nextBtn: {
     minHeight: 52,
     paddingHorizontal: 16,
@@ -940,8 +881,17 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: Spacing.sm,
+    height: '88%',
     maxHeight: '88%',
     gap: Spacing.three,
+  },
+  modalContent: {
+    flex: 1,
+    minHeight: 0,
+  },
+  modalScrollView: {
+    flex: 1,
+    minHeight: 0,
   },
   modalHeader: {
     alignItems: 'center',

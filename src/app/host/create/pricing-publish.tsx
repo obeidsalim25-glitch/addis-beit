@@ -20,12 +20,12 @@ import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import {
   CheckCircleIcon,
   CloseCircleIcon,
-  IdCardIcon,
 } from '@/components/DetailIcons';
 import { HostCheckbox, HostHeader, HostStepFooter } from '@/components/host/HostChrome';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { TOUR_IMAGES } from '@/data/apartments';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
@@ -118,7 +118,8 @@ export default function HostCreatePricingPublishScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { step } = useLocalSearchParams<{ step?: string }>();
-  const listingCopy = SETTINGS_COPY.en.listings;
+  const { language, rowDirection, textAlign, writingDirection } = useLanguage();
+  const listingCopy = SETTINGS_COPY[language].listings;
   const { draft, updateDraft, publishDraft } = useHost();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
@@ -128,7 +129,6 @@ export default function HostCreatePricingPublishScreen() {
   const [rateModalMode, setRateModalMode] = useState<'nightly' | 'weekend' | null>(null);
   const [nightlyInput, setNightlyInput] = useState(String(draft.nightlyRate));
   const [cameraModalVisible, setCameraModalVisible] = useState(false);
-  const [idModalVisible, setIdModalVisible] = useState(false);
   const [phoneModalVisible, setPhoneModalVisible] = useState(false);
   const [phoneCodeInput, setPhoneCodeInput] = useState(draft.verification.phoneCode || '482910');
   const [isPublishing, setIsPublishing] = useState(false);
@@ -149,7 +149,6 @@ export default function HostCreatePricingPublishScreen() {
   };
 
   const completedChecksCount =
-    (draft.verification.identity ? 1 : 0) +
     (draft.verification.phone ? 1 : 0) +
     (draft.verification.dob ? 1 : 0);
 
@@ -170,18 +169,6 @@ export default function HostCreatePricingPublishScreen() {
       updateDraft({ nightlyRate: parsed });
     }
     setRateModalMode(null);
-  };
-
-  const handleCompleteIdentity = () => {
-    hapticSuccess();
-    updateDraft({
-      verification: {
-        ...draft.verification,
-        identity: true,
-        idType: draft.verification.idType || 'Passport',
-      },
-    });
-    setIdModalVisible(false);
   };
 
   const handleCompletePhone = () => {
@@ -225,7 +212,7 @@ export default function HostCreatePricingPublishScreen() {
           contentContainerStyle={styles.introBody}
           showsVerticalScrollIndicator={false}>
           <Text style={styles.eyebrow}>
-            13 · Final details
+            3 · Final details
           </Text>
           <Text style={styles.heroTitle}>
             The final touches
@@ -610,51 +597,28 @@ export default function HostCreatePricingPublishScreen() {
         {stepIndex === 4 ? (
           <View style={styles.section}>
             <View style={styles.checklistHead}>
-              <Text style={styles.checklistTitle}>
-                Publishing checklist
+              <Text style={[styles.checklistTitle, { textAlign, writingDirection }]}>
+                {listingCopy.publishReview.checklistTitle}
               </Text>
-              <Text style={styles.checklistCount}>
-                {`${completedChecksCount} of 3 checks complete`}
+              <Text style={[styles.checklistCount, { textAlign, writingDirection }]}>
+                {listingCopy.publishReview.checksComplete(completedChecksCount, 2)}
               </Text>
             </View>
 
             <View style={styles.checkCard}>
-              <View style={styles.checkTopRow}>
-                <View>
-                  <Text style={styles.checkCardTitle}>
-                    Identity verification
+              <View style={[styles.checkTopRow, { flexDirection: rowDirection }]}>
+                <View style={styles.checkTextCol}>
+                  <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
+                    {listingCopy.publishReview.listingReview}
                   </Text>
-                  <Text style={styles.checkCardSub}>
-                    {draft.verification.identity
-                      ? 'Completed'
-                      : 'Not started'}
+                  <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
+                    {listingCopy.publishReview.reviewedBy}
                   </Text>
                 </View>
-                {draft.verification.identity ? (
-                  <CheckCircleIcon size={22} color={Palette.primary} />
-                ) : null}
               </View>
-
-              {!draft.verification.identity ? (
-                <View style={styles.verifyBanner}>
-                  <Text style={styles.verifyBannerTitle}>
-                    Let’s verify it’s you
-                  </Text>
-                  <Text style={styles.verifyBannerSub}>
-                    A quick check helps keep every stay secure.
-                  </Text>
-                  <PressableScale
-                    onPress={() => {
-                      hapticLight();
-                      setIdModalVisible(true);
-                    }}
-                    style={styles.smallGreenBtn}>
-                    <Text style={styles.smallGreenBtnText}>
-                      Get started
-                    </Text>
-                  </PressableScale>
-                </View>
-              ) : null}
+              <Text style={[styles.reviewBody, { textAlign, writingDirection }]}>
+                {listingCopy.publishReview.reviewBody}
+              </Text>
             </View>
 
             <PressableScale
@@ -662,44 +626,48 @@ export default function HostCreatePricingPublishScreen() {
                 hapticLight();
                 setPhoneModalVisible(true);
               }}
-              style={styles.checkCardRow}>
+              style={[styles.checkCardRow, { flexDirection: rowDirection }]}>
               <View style={styles.checkTextCol}>
-                <Text style={styles.checkCardTitle}>
-                  Phone number confirmation
+                <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
+                  {listingCopy.publishReview.phoneTitle}
                 </Text>
-                <Text style={styles.checkCardSub}>
+                <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
                   {draft.verification.phone
-                    ? 'Completed'
-                    : 'Not started'}
+                    ? listingCopy.publishReview.completed
+                    : listingCopy.publishReview.notStarted}
                 </Text>
               </View>
               {draft.verification.phone ? (
                 <CheckCircleIcon size={22} color={Palette.primary} />
               ) : (
-                <Text style={styles.verifyLink}>
-                  Verify
+                <Text style={[styles.verifyLink, { writingDirection }]}>
+                  {listingCopy.publishReview.verify}
                 </Text>
               )}
             </PressableScale>
 
-            <View style={styles.checkCardRow}>
+            <View style={[styles.checkCardRow, { flexDirection: rowDirection }]}>
               <View style={styles.checkTextCol}>
-                <Text style={styles.checkCardTitle}>
-                  Date of birth confirmation
+                <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
+                  {listingCopy.publishReview.dateOfBirthTitle}
                 </Text>
-                <Text style={styles.checkCardSub}>
-                  Completed
+                <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
+                  {draft.verification.dob
+                    ? listingCopy.publishReview.completed
+                    : listingCopy.publishReview.notStarted}
                 </Text>
               </View>
-              <CheckCircleIcon size={22} color={Palette.primary} />
+              {draft.verification.dob ? (
+                <CheckCircleIcon size={22} color={Palette.primary} />
+              ) : null}
             </View>
           </View>
         ) : null}
 
         {stepIndex === 5 ? (
           <View style={styles.section}>
-            <Text style={styles.checksCompleteEyebrow}>
-              YOUR CHECKS ARE COMPLETE
+            <Text style={[styles.checksCompleteEyebrow, { textAlign, writingDirection }]}>
+              {listingCopy.publishReview.readyEyebrow}
             </Text>
 
             <View style={styles.verifiedBadgeCircle}>
@@ -714,22 +682,23 @@ export default function HostCreatePricingPublishScreen() {
               </Svg>
             </View>
 
-            <Text style={styles.readyTitle}>
-              You’re ready to publish
+            <Text style={[styles.readyTitle, { textAlign, writingDirection }]}>
+              {listingCopy.publishReview.readyTitle}
             </Text>
-            <Text style={styles.readySubtitle}>
-              Your identity and phone number are confirmed. Review your listing before you publish.
+            <Text style={[styles.readySubtitle, { textAlign, writingDirection }]}>
+              {listingCopy.publishReview.readySubtitle}
             </Text>
 
             <View style={styles.completedSummaryCard}>
               {[
-                'Identity verified',
-                'Phone number confirmed',
-                'Date of birth confirmed',
+                listingCopy.publishReview.phoneConfirmed,
+                listingCopy.publishReview.dateOfBirthConfirmed,
               ].map((line) => (
-                <View key={line} style={styles.completedLine}>
+                <View
+                  key={line}
+                  style={[styles.completedLine, { flexDirection: rowDirection }]}>
                   <CheckCircleIcon size={20} color={Palette.primary} />
-                  <Text style={styles.completedLineText}>
+                  <Text style={[styles.completedLineText, { textAlign, writingDirection }]}>
                     {line}
                   </Text>
                 </View>
@@ -767,10 +736,6 @@ export default function HostCreatePricingPublishScreen() {
             onPress={() => {
               if (stepIndex === 4) {
                 hapticLight();
-                if (!draft.verification.identity) {
-                  setIdModalVisible(true);
-                  return;
-                }
                 if (!draft.verification.phone) {
                   setPhoneModalVisible(true);
                   return;
@@ -786,10 +751,10 @@ export default function HostCreatePricingPublishScreen() {
             ]}>
             <Text style={styles.fullActionText}>
               {stepIndex === 4
-                ? 'Review readiness'
+                ? listingCopy.publishReview.reviewReadiness
                 : isPublishing
-                    ? 'Publishing listing…'
-                    : 'Publish listing'}
+                    ? listingCopy.publishReview.publishing
+                    : listingCopy.publishReview.publish}
             </Text>
           </PressableScale>
         </View>
@@ -801,22 +766,33 @@ export default function HostCreatePricingPublishScreen() {
         onClose={() => setRateModalMode(null)}
         avoidKeyboard>
         {rateModalMode === 'nightly' ? (
-          <View style={styles.sheetWrap}>
-            <View style={styles.sheetTopClose}>
-              <PressableScale onPress={() => setRateModalMode(null)}>
-                <CloseCircleIcon size={40} />
+          <View style={styles.rateSheet}>
+            <View style={styles.rateSheetHeader}>
+              <View style={styles.rateHeading}>
+                <Text style={styles.rateTitle}>Edit nightly rate</Text>
+                <Text style={styles.rateUnit}>USD per night</Text>
+              </View>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel="Close rate editor"
+                onPress={() => setRateModalMode(null)}
+                style={styles.rateCloseButton}>
+                <CloseCircleIcon size={32} />
               </PressableScale>
             </View>
-            <Text style={styles.title}>Edit nightly rate (USD)</Text>
             <TextInput
               value={nightlyInput}
               onChangeText={setNightlyInput}
               keyboardType="number-pad"
               placeholder="100"
               placeholderTextColor={Palette.textSecondary}
-              style={styles.priceInput}
+              accessibilityLabel="Nightly rate in U.S. dollars"
+              accessibilityHint="Enter the amount guests pay per night."
+              style={[styles.priceInput, styles.ratePriceInput]}
             />
-            <PressableScale onPress={handleSaveNightlyRate} style={styles.fullActionBtn}>
+            <PressableScale
+              onPress={handleSaveNightlyRate}
+              style={[styles.fullActionBtn, styles.rateSaveButton]}>
               <Text style={styles.fullActionText}>Save nightly rate</Text>
             </PressableScale>
           </View>
@@ -875,48 +851,6 @@ export default function HostCreatePricingPublishScreen() {
             onPress={() => setCameraModalVisible(false)}
             style={styles.fullActionBtn}>
             <Text style={styles.fullActionText}>Save disclosure</Text>
-          </PressableScale>
-        </View>
-      </SpringBottomSheet>
-
-      {/* Identity Document Sheet (`857:5782` + `861:3502`) */}
-      <SpringBottomSheet visible={idModalVisible} onClose={() => setIdModalVisible(false)}>
-        <View style={styles.sheetWrap}>
-          <View style={styles.sheetTopClose}>
-            <PressableScale onPress={() => setIdModalVisible(false)}>
-              <CloseCircleIcon size={40} />
-            </PressableScale>
-          </View>
-          <Text style={styles.title}>Choose your identity document</Text>
-          <Text style={styles.subtitle}>
-            Your ID details won’t be shared with hosts or guests.
-          </Text>
-
-          <View style={styles.idRowCard}>
-            <Text style={styles.rateLabel}>Issuing country/region</Text>
-            <Text style={styles.idCountry}>{draft.verification.idCountry || 'Ethiopia'}</Text>
-          </View>
-
-          {(['Passport', 'Identity card', 'Other'] as const).map((docType) => {
-            const active = draft.verification.idType === docType;
-            return (
-              <PressableScale
-                key={docType}
-                onPress={() => {
-                  hapticLight();
-                  updateDraft({ verification: { ...draft.verification, idType: docType } });
-                }}
-                style={[styles.idOptionRow, active && styles.cardSelected]}>
-                <IdCardIcon size={20} color={Palette.primary} />
-                <Text style={styles.idOptionLabel}>
-                  {docType === 'Other' ? 'My ID type isn’t listed' : docType}
-                </Text>
-              </PressableScale>
-            );
-          })}
-
-          <PressableScale onPress={handleCompleteIdentity} style={styles.fullActionBtn}>
-            <Text style={styles.fullActionText}>Confirm ID</Text>
           </PressableScale>
         </View>
       </SpringBottomSheet>
@@ -1422,38 +1356,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Palette.textSecondary,
   },
-  verifyBanner: {
-    backgroundColor: 'rgba(11, 79, 50, 0.08)',
-    borderRadius: 12,
-    padding: 18,
-    alignItems: 'center',
-    gap: 8,
-  },
-  verifyBannerTitle: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 19,
-    color: Palette.textPrimary,
-    textAlign: 'center',
-  },
-  verifyBannerSub: {
+  reviewBody: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
+    lineHeight: 20,
     color: Palette.textSecondary,
-    textAlign: 'center',
-  },
-  smallGreenBtn: {
-    marginTop: 6,
-    paddingHorizontal: 20,
-    height: 38,
-    borderRadius: 6,
-    backgroundColor: Palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  smallGreenBtnText: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 13,
-    color: Palette.textInverse,
   },
   verifyLink: {
     fontFamily: FontFamilies.medium,
@@ -1541,6 +1448,44 @@ const styles = StyleSheet.create({
   sheetTopClose: {
     alignItems: 'flex-end',
   },
+  rateSheet: {
+    gap: 12,
+  },
+  rateSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  rateHeading: {
+    flex: 1,
+    gap: 2,
+  },
+  rateTitle: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 18,
+    lineHeight: 24,
+    color: Palette.primary,
+  },
+  rateUnit: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: Palette.textSecondary,
+  },
+  rateCloseButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratePriceInput: {
+    height: 52,
+    fontSize: 20,
+  },
+  rateSaveButton: {
+    height: 48,
+  },
   priceInput: {
     height: 58,
     borderRadius: 12,
@@ -1586,37 +1531,5 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     backgroundColor: Palette.surface,
     ...Shadows.card,
-  },
-  idRowCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 2,
-    backgroundColor: Palette.surface,
-    ...Shadows.card,
-  },
-  idCountry: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 15,
-    color: Palette.textPrimary,
-  },
-  idOptionRow: {
-    height: 58,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: Palette.surface,
-    ...Shadows.card,
-  },
-  idOptionLabel: {
-    fontFamily: FontFamilies.medium,
-    fontSize: 15,
-    color: Palette.textPrimary,
   },
 });

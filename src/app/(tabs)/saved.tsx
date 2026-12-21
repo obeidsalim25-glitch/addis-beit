@@ -214,13 +214,13 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 28,
-    lineHeight: 38,
+    lineHeight: 36,
     color: Palette.textPrimary,
   },
   subtitle: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 18.5,
     color: Palette.textSecondary,
   },
   filtersList: {
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   filterPillText: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     color: Palette.textSecondary,
     textAlign: 'center',
     flexShrink: 0,
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   feedbackText: {
     fontFamily: FontFamilies.regular,
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 20,
     color: Palette.textSecondary,
     textAlign: 'center',
   },
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
     color: Palette.primary,
   },
   emptyWrapper: {
@@ -318,14 +318,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: FontFamilies.medium,
     fontSize: 16,
-    lineHeight: 26,
+    lineHeight: 21,
     color: Palette.textPrimary,
     textAlign: 'center',
   },
   emptyBody: {
     fontFamily: FontFamilies.regular,
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 20,
     color: Palette.textSecondary,
     textAlign: 'center',
   },

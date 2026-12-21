@@ -24,6 +24,7 @@ export default function HostingResourcesScreen() {
   return (
     <View style={styles.screen}>
       <SettingsHeader
+        fallbackHref="/host"
         rightSlot={
           <Text style={styles.headerBrand}>{copy.brand}</Text>
         }

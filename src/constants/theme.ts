@@ -92,14 +92,14 @@ export const Fonts = Platform.select({
 
 export const Typography = {
   brandTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 17,
-    lineHeight: 25,
+    lineHeight: 22,
   },
   eyebrow: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   heroEyebrow: {
     fontFamily: FontFamilies.medium,
@@ -107,34 +107,34 @@ export const Typography = {
     lineHeight: 17,
   },
   heroTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 27,
-    lineHeight: 33,
+    lineHeight: 35,
   },
   heroSubtitle: {
-    fontFamily: FontFamilies.regular,
+    fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 18.5,
   },
   searchLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   sectionTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 20,
     lineHeight: 26,
   },
   cardTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 18,
-    lineHeight: 26,
+    lineHeight: 24,
   },
   cardNeighborhood: {
     fontFamily: FontFamilies.medium,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 15.5,
     paddingHorizontal: 2,
   },
   cardPriceValue: {
@@ -150,17 +150,17 @@ export const Typography = {
   cardBadge: {
     fontFamily: FontFamilies.medium,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 15.5,
   },
   cardAmenity: {
-    fontFamily: FontFamilies.regular,
+    fontFamily: FontFamilies.medium,
     fontSize: 12,
     lineHeight: 17,
   },
   featureTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 20,
   },
   featureDescription: {
     fontFamily: FontFamilies.regular,
@@ -170,73 +170,73 @@ export const Typography = {
   paymentLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 16,
+    lineHeight: 18.5,
   },
   ownersTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 22,
-    lineHeight: 28,
+    lineHeight: 29,
   },
   ownersDescription: {
     fontFamily: FontFamilies.regular,
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 21.5,
   },
   ctaButton: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 21,
   },
   whatsappLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
   },
   copyright: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   tabLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 15.5,
   },
   toggleLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 18.5,
     paddingHorizontal: 2,
   },
   detailTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 24,
-    lineHeight: 32,
+    lineHeight: 31,
   },
   detailHeading: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 19,
-    lineHeight: 28,
+    lineHeight: 25,
   },
   pageTitle: {
-    fontFamily: FontFamilies.semiBold,
+    fontFamily: FontFamilies.bold,
     fontSize: 28,
-    lineHeight: 40,
+    lineHeight: 36,
   },
   body: {
     fontFamily: FontFamilies.regular,
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 21.5,
   },
   bodySmall: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
   },
   caption: {
     fontFamily: FontFamilies.regular,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 15.5,
   },
   microLabel: {
     fontFamily: FontFamilies.medium,
@@ -253,6 +253,7 @@ export const Spacing = {
   sm: 12,
   md: 12,
   three: 16,
+  screenGutter: 16,
   base: 20,
   four: 24,
   lg: 24,

@@ -395,7 +395,9 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
     borderRadius: Radii.pill,
     paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...Shadows.card,
   },
   chipSelected: {
@@ -405,7 +407,7 @@ const styles = StyleSheet.create({
   chipLabel: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 18.5,
     color: Palette.textPrimary,
   },
   chipLabelSelected: {

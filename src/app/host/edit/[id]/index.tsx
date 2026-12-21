@@ -1011,7 +1011,6 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 8,
     borderRadius: 10,
-    backgroundColor: Palette.primarySoft,
   },
   amenityHighlightText: {
     flex: 1,

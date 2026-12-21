@@ -16,7 +16,7 @@ import { hapticSelection } from '@/utils/haptics';
 
 export default function PrivacyPolicyScreen() {
   const insets = useSafeAreaInsets();
-  const { language, rowDirection, textAlign, writingDirection } = useLanguage();
+  const { language, isRTL, rowDirection, textAlign, writingDirection } = useLanguage();
   const copy = SETTINGS_COPY[language].privacy;
 
   const [activeTabId, setActiveTabId] = useState(copy.tabs[0].id);
@@ -36,7 +36,7 @@ export default function PrivacyPolicyScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={[styles.tabsContent, { flexDirection: rowDirection }]}>
-          {copy.tabs.map((item) => {
+          {copy.tabs.map((item, index) => {
             const isActive = item.id === activeTab.id;
             return (
               <Pressable
@@ -47,7 +47,13 @@ export default function PrivacyPolicyScreen() {
                   hapticSelection();
                   setActiveTabId(item.id);
                 }}
-                style={styles.tabItem}>
+                style={[
+                  styles.tabItem,
+                  index === 0 &&
+                    (isRTL ? styles.tabItemFirstRtl : styles.tabItemFirst),
+                  index === copy.tabs.length - 1 &&
+                    (isRTL ? styles.tabItemLastRtl : styles.tabItemLast),
+                ]}>
                 <Text
                   style={[
                     styles.tabText,
@@ -125,6 +131,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+  },
+  tabItemFirst: {
+    paddingLeft: 0,
+  },
+  tabItemLast: {
+    paddingRight: 0,
+  },
+  tabItemFirstRtl: {
+    paddingRight: 0,
+  },
+  tabItemLastRtl: {
+    paddingLeft: 0,
   },
   tabText: {
     fontFamily: FontFamilies.medium,

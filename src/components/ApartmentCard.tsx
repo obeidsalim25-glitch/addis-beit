@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -29,6 +29,11 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
   const saving = isSaving(apartment.id);
   const canSave = Boolean(apartment.ownerId) || Boolean(findApartmentById(apartment.id));
   const [saveError, setSaveError] = useState(false);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const gallery = apartment.heroGallery.length > 0
+    ? apartment.heroGallery
+    : [apartment.image];
+  const galleryImageWidth = Math.max(1, width - 16);
 
   const scale = useSharedValue(1);
   const animatedCardStyle = useAnimatedStyle(() => ({
@@ -55,7 +60,37 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
           }}
           style={styles.cardContent}>
           <View style={styles.photoWrapper}>
-            <Image source={apartment.image} style={styles.photo} contentFit="cover" transition={200} />
+            <ScrollView
+              horizontal
+              nestedScrollEnabled
+              pagingEnabled
+              directionalLockEnabled
+              scrollEnabled={gallery.length > 1}
+              showsHorizontalScrollIndicator={false}
+              style={styles.photoGallery}
+              onMomentumScrollEnd={(event) => {
+                const nextIndex = Math.round(
+                  event.nativeEvent.contentOffset.x / galleryImageWidth,
+                );
+                setActivePhotoIndex(Math.max(0, Math.min(gallery.length - 1, nextIndex)));
+              }}>
+              {gallery.map((image, index) => (
+                <Image
+                  key={`${apartment.id}-photo-${index}`}
+                  source={image}
+                  style={[styles.galleryImage, { width: galleryImageWidth }]}
+                  contentFit="cover"
+                  transition={200}
+                />
+              ))}
+            </ScrollView>
+            {gallery.length > 1 ? (
+              <View pointerEvents="none" style={styles.galleryCount}>
+                <Text style={styles.galleryCountText}>
+                  {activePhotoIndex + 1} / {gallery.length}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.body}>
@@ -175,12 +210,28 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: Palette.surfaceMuted,
   },
-  photo: {
+  photoGallery: {
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
+  },
+  galleryImage: {
+    height: '100%',
+  },
+  galleryCount: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: Radii.pill,
+    backgroundColor: 'rgba(0, 0, 0, 0.62)',
+  },
+  galleryCountText: {
+    ...Typography.cardBadge,
+    color: Palette.surface,
   },
   photoOverlayRow: {
     position: 'absolute',
@@ -200,6 +251,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: Spacing.xs,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 5,
     flexShrink: 1,
     maxWidth: '80%',
@@ -222,7 +274,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.one,
     fontFamily: Typography.caption.fontFamily,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     color: Palette.textSecondary,
   },
   body: {
@@ -254,14 +306,14 @@ const styles = StyleSheet.create({
   priceValue: {
     ...Typography.cardPriceValue,
     color: Palette.textPrimary,
-    lineHeight: 20,
+    lineHeight: 17,
     flexShrink: 0,
   },
   priceSuffix: {
     ...Typography.cardPriceSuffix,
     color: Palette.textSecondary,
     flexShrink: 0,
-    lineHeight: 20,
+    lineHeight: 17,
   },
   neighborhood: {
     ...Typography.cardNeighborhood,

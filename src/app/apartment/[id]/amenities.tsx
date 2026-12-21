@@ -1,10 +1,11 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AcOffIcon,
+  AddedAmenityIcon,
   BackArrowIcon,
   BedLinenIcon,
   CctvIcon,
@@ -15,7 +16,9 @@ import {
   EssentialsIcon,
   FridgeIcon,
   HangersIcon,
+  HomeSmallIcon,
   IronIcon,
+  ListingAmenityIcon,
   MiniFridgeIcon,
   TvIcon,
   WasherIcon,
@@ -25,18 +28,185 @@ import {
 import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
+import { useApartmentListing } from '@/hooks/useApartmentListing';
+import { SETTINGS_COPY } from '@/data/settingsCopy';
+import { localizeAmenityLabel } from '@/utils/amenityLocalization';
+
+type AmenityCategoryKey =
+  | 'scenic'
+  | 'bathroom'
+  | 'bedroom'
+  | 'safety'
+  | 'internet'
+  | 'kitchen'
+  | 'utilities'
+  | 'services'
+  | 'notIncluded'
+  | 'outdoor'
+  | 'other';
+
+type AmenityItem = {
+  key: string;
+  icon: React.ReactNode;
+  label: string;
+  muted?: boolean;
+};
+
+type AmenityCategory = {
+  key: string;
+  title: string;
+  items: AmenityItem[];
+};
+
+const amenityCategoryOrder: AmenityCategoryKey[] = [
+  'internet',
+  'kitchen',
+  'bedroom',
+  'bathroom',
+  'utilities',
+  'services',
+  'safety',
+  'outdoor',
+  'scenic',
+  'other',
+  'notIncluded',
+];
+const fallbackCategoryOrder: string[] = amenityCategoryOrder;
+
+function getListingAmenityCategory(label: string): AmenityCategoryKey {
+  const normalized = label.toLowerCase();
+  if (normalized.includes('support')) return 'services';
+  if (normalized.includes('air conditioning')) return 'notIncluded';
+  if (
+    normalized.includes('wi-fi') ||
+    normalized.includes('wifi') ||
+    normalized.includes('internet') ||
+    normalized.includes('workspace') ||
+    normalized.includes('desk')
+  ) {
+    return 'internet';
+  }
+  if (
+    normalized.includes('kitchen') ||
+    normalized.includes('fridge') ||
+    normalized.includes('coffee') ||
+    normalized.includes('microwave') ||
+    normalized.includes('cooking basics') ||
+    normalized.includes('dishes') ||
+    normalized.includes('cutlery')
+  ) {
+    return 'kitchen';
+  }
+  if (
+    normalized.includes('secure') ||
+    normalized.includes('security') ||
+    normalized.includes('keypad') ||
+    normalized.includes('check-in') ||
+    normalized.includes('lock') ||
+    normalized.includes('cctv') ||
+    normalized.includes('access')
+  ) {
+    return 'safety';
+  }
+  if (
+    normalized.includes('hot water') ||
+    normalized.includes('washing machine') ||
+    normalized.includes('washer') ||
+    normalized.includes('bath') ||
+    normalized.includes('essentials') ||
+    normalized.includes('towel') ||
+    normalized.includes('hair dryer')
+  ) {
+    return 'bathroom';
+  }
+  if (
+    normalized.includes('utilities') ||
+    normalized.includes('generator') ||
+    normalized.includes('power') ||
+    normalized.includes('water')
+  ) {
+    return 'utilities';
+  }
+  if (
+    normalized.includes('tv') ||
+    normalized.includes('iron') ||
+    normalized.includes('linen') ||
+    normalized.includes('hanger') ||
+    normalized.includes('bedding')
+  ) {
+    return 'bedroom';
+  }
+  if (
+    normalized.includes('parking') ||
+    normalized.includes('balcony') ||
+    normalized.includes('garden') ||
+    normalized.includes('outdoor')
+  ) {
+    return 'outdoor';
+  }
+  if (
+    normalized.includes('view') ||
+    normalized.includes('panorama') ||
+    normalized.includes('city')
+  ) {
+    return 'scenic';
+  }
+  return 'other';
+}
 
 export default function AmenitiesScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isRTL, t, rowDirection, alignStart, textAlign, writingDirection } =
+  const { language, isRTL, t, rowDirection, alignStart, textAlign, writingDirection } =
     useLanguage();
+  const { apartment, loading, error, retry } = useApartmentListing(id);
+  const listingCopy = SETTINGS_COPY[language].listings;
 
-  const categories: {
-    key: string;
-    title: string;
-    items: { key: string; icon: React.ReactNode; label: string; muted?: boolean }[];
-  }[] = [
+  const header = (
+    <View style={[styles.topSafeArea, { paddingTop: insets.top }]}>
+      <View style={[styles.header, { flexDirection: rowDirection }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+              return;
+            }
+            router.replace(`/apartment/${id}`);
+          }}
+          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}>
+          <BackArrowIcon size={20} color={Palette.textPrimary} mirrored={isRTL} />
+        </Pressable>
+      </View>
+      <View style={styles.headerDivider} />
+    </View>
+  );
+
+  if (!apartment) {
+    return (
+      <View style={styles.screen}>
+        {header}
+        <View style={styles.statusContent}>
+          {loading ? <ActivityIndicator size="small" color={Palette.primary} /> : null}
+          <Text style={[styles.statusMessage, { textAlign, writingDirection }]}>
+            {loading ? listingCopy.loading : error ? listingCopy.loadError : listingCopy.notFound}
+          </Text>
+          {error ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={retry}
+              style={({ pressed }) => [styles.retry, pressed && styles.pressed]}>
+              <Text style={styles.retryText}>{listingCopy.retry}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
+
+  const categories: AmenityCategory[] = [
     {
       key: 'scenic',
       title: t.amenitiesModal.categories.scenic,
@@ -139,12 +309,12 @@ export default function AmenitiesScreen() {
       items: [
         {
           key: 'balcony',
-          icon: <DoorLockIcon size={20} />,
+          icon: <AddedAmenityIcon name="Balcony" size={20} />,
           label: t.amenitiesModal.items.balcony,
         },
         {
           key: 'garden',
-          icon: <MiniFridgeIcon size={19} />,
+          icon: <HomeSmallIcon size={20} />,
           label: t.amenitiesModal.items.backGarden,
         },
       ],
@@ -163,20 +333,45 @@ export default function AmenitiesScreen() {
     },
   ];
 
+  const amenityItemsByCategory: Partial<Record<AmenityCategoryKey, AmenityItem[]>> = {};
+  apartment.amenities?.forEach((label, index) => {
+    const categoryKey = getListingAmenityCategory(label);
+    const items = amenityItemsByCategory[categoryKey] ?? [];
+    const muted = categoryKey === 'notIncluded';
+    items.push({
+      key: `${categoryKey}-${index}`,
+      icon:
+        muted && label.toLowerCase().includes('air conditioning') ? (
+          <AcOffIcon size={21} color={Palette.textSecondary} />
+        ) : (
+          <ListingAmenityIcon label={label} size={21} />
+        ),
+      label:
+        language === 'ar'
+          ? localizeAmenityLabel(label, t.amenitiesModal.items)
+          : label,
+      muted,
+    });
+    amenityItemsByCategory[categoryKey] = items;
+  });
+  const listingCategories = amenityCategoryOrder.flatMap((key) => {
+    const items = amenityItemsByCategory[key];
+    return items?.length
+      ? [{ key, title: t.amenitiesModal.categories[key], items }]
+      : [];
+  });
+  const displayedCategories =
+    apartment.amenities === undefined
+      ? [...categories].sort(
+          (left, right) =>
+            fallbackCategoryOrder.indexOf(left.key) -
+            fallbackCategoryOrder.indexOf(right.key),
+        )
+      : listingCategories;
+
   return (
     <View style={styles.screen}>
-      <View style={[styles.topSafeArea, { paddingTop: insets.top }]}>
-        <View style={[styles.header, { flexDirection: rowDirection }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}>
-            <BackArrowIcon size={20} color={Palette.textPrimary} mirrored={isRTL} />
-          </Pressable>
-        </View>
-        <View style={styles.headerDivider} />
-      </View>
+      {header}
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -188,8 +383,9 @@ export default function AmenitiesScreen() {
           {t.amenitiesModal.title}
         </Text>
 
-        <View style={styles.categoriesStack}>
-          {categories.map((category) => (
+        {displayedCategories.length ? (
+          <View style={styles.categoriesStack}>
+            {displayedCategories.map((category) => (
             <View
               key={category.key}
               style={[styles.categoryBlock, { alignItems: alignStart }]}>
@@ -216,8 +412,13 @@ export default function AmenitiesScreen() {
                 ))}
               </View>
             </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={[styles.statusMessage, { textAlign, writingDirection }]}>
+            {listingCopy.noAmenities}
+          </Text>
+        )}
       </ScrollView>
     </View>
   );
@@ -260,6 +461,29 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 30,
     color: Palette.textPrimary,
+  },
+  statusContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.base,
+    gap: Spacing.md,
+  },
+  statusMessage: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 15,
+    lineHeight: 23,
+    color: Palette.textSecondary,
+  },
+  retry: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+  },
+  retryText: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 14,
+    color: Palette.primary,
   },
   categoriesStack: {
     gap: 32,

@@ -27,6 +27,8 @@ export function AppMap({
   showAreaCircle = false,
   showOpenButton = true,
   openMapsLabel = 'Open in Maps',
+  editable = false,
+  onCoordinateChange,
   onGestureStart,
   onGestureEnd,
   direction = 'ltr',
@@ -51,6 +53,16 @@ export function AppMap({
     });
   };
 
+  const handleMapPress = (event: Parameters<NonNullable<React.ComponentProps<typeof MapView>['onPress']>>[0]) => {
+    onCoordinateChange?.(event.nativeEvent.coordinate);
+  };
+
+  const handleMarkerDragEnd = (
+    event: Parameters<NonNullable<React.ComponentProps<typeof Marker>['onDragEnd']>>[0],
+  ) => {
+    onCoordinateChange?.(event.nativeEvent.coordinate);
+  };
+
   return (
     <View pointerEvents="box-none" style={[styles.root, style]}>
       <MapView
@@ -69,7 +81,11 @@ export function AppMap({
         onTouchStart={onGestureStart}
         onTouchEnd={onGestureEnd}
         onTouchCancel={onGestureEnd}
-        onRegionChangeComplete={onGestureEnd}>
+        onRegionChangeComplete={onGestureEnd}
+        onPress={editable ? handleMapPress : undefined}
+        accessibilityLabel={editable ? 'Tap the map to move the location pin' : undefined}
+        accessibilityRole={editable ? 'adjustable' : undefined}
+      >
         {isAndroid ? (
           <UrlTile
             urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -91,6 +107,8 @@ export function AppMap({
           title={title}
           description={description}
           pinColor={Palette.primary}
+          draggable={editable}
+          onDragEnd={editable ? handleMarkerDragEnd : undefined}
         />
       </MapView>
 

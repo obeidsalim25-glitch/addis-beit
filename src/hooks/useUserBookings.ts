@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
 import type { Database } from '@/lib/database.types';
-import { supabase } from '@/lib/supabase';
+import { createRealtimeChannel, supabase } from '@/lib/supabase';
 import { getErrorMessage, toError } from '@/utils/errors';
 
 type BookingRow = Database['public']['Tables']['bookings']['Row'];
@@ -15,7 +15,8 @@ type ListingAccessDetails = Pick<
   'listing_id' | 'check_in_instructions' | 'check_out_instructions'
 >;
 
-export interface UserBooking extends BookingRow {
+export interface UserBooking
+  extends Omit<BookingRow, 'guest_phone' | 'guest_email'> {
   listing: BookingListing | null;
   accessDetails: ListingAccessDetails | null;
 }
@@ -51,7 +52,7 @@ export function useUserBookings() {
         const { data, error: bookingsError } = await supabase
           .from('bookings')
           .select(
-            'id, listing_id, guest_id, host_id, check_in, check_out, total_amount, adults, children, infants, status, created_at, updated_at, listing:listings!bookings_listing_id_fkey(id, title, neighborhood, images)',
+            'id, listing_id, guest_id, host_id, check_in, check_out, total_amount, adults, children, infants, guest_name, status, deposit_status, host_payout_status, created_at, updated_at, listing:listings!bookings_listing_id_fkey(id, title, neighborhood, images)',
           )
           .eq('guest_id', userId)
           .order('check_in', { ascending: true });
@@ -112,8 +113,7 @@ export function useUserBookings() {
 
     void loadBookings();
 
-    const channel = supabase
-      .channel(`guest-bookings-${userId}`)
+    const channel = createRealtimeChannel(`guest-bookings-${userId}`)
       .on(
         'postgres_changes',
         {

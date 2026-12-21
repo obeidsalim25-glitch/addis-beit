@@ -8,7 +8,15 @@ export interface TourCategory {
 }
 
 export interface TourSection {
-  key: 'bedroom' | 'livingRoom' | 'fullBathroom' | 'kitchen' | 'diningArea' | 'exterior' | 'additionalPhotos';
+  key:
+    | 'bedroom'
+    | 'livingRoom'
+    | 'fullBathroom'
+    | 'kitchen'
+    | 'diningArea'
+    | 'balcony'
+    | 'exterior'
+    | 'additionalPhotos';
   subtitle?: { en: string; ar: string };
   photos: ImageProps['source'][];
 }
@@ -215,6 +223,10 @@ export const PHOTO_TOUR_SECTIONS: TourSection[] = [
     photos: [TOUR_IMAGES.dining1],
   },
   {
+    key: 'balcony',
+    photos: [TOUR_IMAGES.balcony1],
+  },
+  {
     key: 'exterior',
     photos: [TOUR_IMAGES.exterior1],
   },
@@ -270,6 +282,26 @@ export const APARTMENTS: Apartment[] = [
       livingDesc: { en: '1 sofa', ar: 'أريكة 1' },
     },
     mapImage: TOUR_IMAGES.mapBole,
+    amenities: [
+      'Wi-Fi',
+      'Fully equipped kitchen',
+      'Secure access',
+      'Reliable utilities',
+      '24/7 support',
+      'Hot water',
+      'Bed linen',
+      'Coffee maker',
+      'Fridge',
+      'TV',
+      'Towels',
+      'Hair dryer',
+      'Air conditioning',
+      'Microwave',
+      'Cooking basics',
+      'Dishes & cutlery',
+      'Washing machine',
+      'Hangers',
+    ],
     categories: ['relevant', 'bole'],
   },
   {
@@ -317,6 +349,26 @@ export const APARTMENTS: Apartment[] = [
       livingDesc: { en: '1 sofa', ar: 'أريكة 1' },
     },
     mapImage: TOUR_IMAGES.mapBole,
+    amenities: [
+      'Backup generator',
+      'Reserve water tanks',
+      'High-speed fiber Wi-Fi',
+      '24/7 Addis Beit support',
+      'Hot water',
+      'Bed linen',
+      'Coffee maker',
+      'Mini fridge',
+      'TV',
+      'Towels',
+      'Hair dryer',
+      'Air conditioning',
+      'Microwave',
+      'Cooking basics',
+      'Dishes & cutlery',
+      'Essentials',
+      'Hangers',
+      'Washing machine',
+    ],
     categories: ['relevant', 'kazanchis', 'bole'],
   },
   {
@@ -364,6 +416,26 @@ export const APARTMENTS: Apartment[] = [
       livingDesc: { en: '1 sofa', ar: 'أريكة 1' },
     },
     mapImage: TOUR_IMAGES.mapBole,
+    amenities: [
+      'Private balcony',
+      'Modern kitchen',
+      'Dedicated workspace',
+      '24/7 security',
+      'Reserved parking',
+      'Hot water',
+      'Bed linen',
+      'Coffee maker',
+      'Fridge',
+      'TV',
+      'Towels',
+      'Hair dryer',
+      'Air conditioning',
+      'Microwave',
+      'Cooking basics',
+      'Dishes & cutlery',
+      'Essentials',
+      'Washing machine',
+    ],
     categories: ['relevant', 'bole', 'kazanchis'],
   },
   {
@@ -411,6 +483,23 @@ export const APARTMENTS: Apartment[] = [
       livingDesc: { en: '1 sofa', ar: 'أريكة 1' },
     },
     mapImage: TOUR_IMAGES.mapBole,
+    amenities: [
+      'Keypad self check-in',
+      'Backup utilities',
+      'Garden',
+      'Hot water',
+      'Bed linen',
+      'Coffee maker',
+      'Mini fridge',
+      'TV',
+      'Towels',
+      'Hair dryer',
+      'Microwave',
+      'Cooking basics',
+      'Dishes & cutlery',
+      'Essentials',
+      'Hangers',
+    ],
     categories: ['relevant', 'bole', 'kazanchis'],
   },
   {
@@ -458,6 +547,25 @@ export const APARTMENTS: Apartment[] = [
       livingDesc: { en: '1 sofa', ar: 'أريكة 1' },
     },
     mapImage: TOUR_IMAGES.mapBole,
+    amenities: [
+      'Smart keypad entry',
+      'Dedicated work desk',
+      'Backup power',
+      'Backup water',
+      'Wi-Fi',
+      'Hot water',
+      'Bed linen',
+      'Coffee maker',
+      'Fridge',
+      'TV',
+      'Towels',
+      'Hair dryer',
+      'Air conditioning',
+      'Microwave',
+      'Cooking basics',
+      'Dishes & cutlery',
+      'Essentials',
+    ],
     categories: ['bole'],
   },
   {
@@ -505,6 +613,23 @@ export const APARTMENTS: Apartment[] = [
       livingDesc: { en: '1 sofa', ar: 'أريكة 1' },
     },
     mapImage: TOUR_IMAGES.mapBole,
+    amenities: [
+      'Panoramic city views',
+      '24/7 security',
+      'High-speed Wi-Fi',
+      'Hot water',
+      'Bed linen',
+      'Coffee maker',
+      'Fridge',
+      'TV',
+      'Towels',
+      'Hair dryer',
+      'Air conditioning',
+      'Microwave',
+      'Cooking basics',
+      'Dishes & cutlery',
+      'Essentials',
+    ],
     categories: ['kazanchis'],
   },
 ];

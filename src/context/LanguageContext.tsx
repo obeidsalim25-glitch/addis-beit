@@ -11,6 +11,7 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hapticSelection } from '@/utils/haptics';
 import { ADDIS_BEIT_SUPPORT_PHONE } from '@/constants/contact';
+import { type AmenityTranslations } from '@/utils/amenityLocalization';
 
 const LANGUAGE_STORAGE_KEY = '@addis_beit/language';
 
@@ -83,6 +84,16 @@ interface Translations {
     saved: string;
     trips: string;
     profile: string;
+  };
+  notifications: {
+    bookingUpdates: string;
+    unreadCount: (count: number) => string;
+    loading: string;
+    error: string;
+    empty: string;
+    retry: string;
+    openHint: string;
+    markReadError: string;
   };
   details: {
     guestsPill: (count: number) => string;
@@ -191,33 +202,22 @@ interface Translations {
       safety: string;
       internet: string;
       kitchen: string;
+      utilities: string;
+      services: string;
       outdoor: string;
+      other: string;
       notIncluded: string;
     };
-    items: {
-      cityView: string;
-      hotWater: string;
-      washer: string;
-      essentials: string;
-      tv: string;
-      iron: string;
-      bedLinen: string;
-      hangers: string;
-      doorLock: string;
-      cctv: string;
-      wifi: string;
-      workspace: string;
-      fridge: string;
-      miniFridge: string;
-      coffeeMaker: string;
-      balcony: string;
-      backGarden: string;
-      airConditioning: string;
-    };
+    items: AmenityTranslations;
   };
   photoTour: {
     title: string;
     checkAvailability: string;
+    allPhotos: string;
+    kitchenAndDining: string;
+    photoCount: (count: number) => string;
+    previousPhoto: string;
+    nextPhoto: string;
     sections: {
       bedroom: string;
       livingRoom: string;
@@ -307,7 +307,7 @@ interface Translations {
     };
     freeCancellationTitle: string;
     freeCancellationDesc: string;
-    payOnWhatsApp: string;
+    viewTripStatus: string;
     backToHome: string;
     helpFooter: string;
   };
@@ -354,11 +354,20 @@ interface Translations {
     checkOutInstructionsPending: string;
     checkInInstructionsTitle: string;
     checkOutInstructionsTitle: string;
-    awaitingBadge: (ref: string) => string;
+    pendingHostBadge: (ref: string) => string;
     confirmedBadge: (ref: string) => string;
+    declinedBadge: (ref: string) => string;
     pastBadge: (ref: string) => string;
     completedBadge: (ref: string) => string;
     canceledBadge: (ref: string) => string;
+    cancelRequest: string;
+    cancelReservation: string;
+    cancelConfirmTitle: string;
+    cancelConfirmBody: string;
+    cancelConfirmAction: string;
+    cancelingBooking: string;
+    keepBooking: string;
+    cancelBookingError: string;
     depositDue: (amount: number) => string;
     completePaymentCta: string;
     viewListingCta: string;
@@ -443,6 +452,16 @@ const translations: Record<Language, Translations> = {
       saved: 'Saved',
       trips: 'Trips',
       profile: 'Profile',
+    },
+    notifications: {
+      bookingUpdates: 'Booking updates',
+      unreadCount: (count) => `${count} unread`,
+      loading: 'Loading booking updates…',
+      error: 'Booking updates could not be loaded.',
+      empty: 'You have no booking updates yet.',
+      retry: 'Try again',
+      openHint: 'Marks this update as read and opens the related page.',
+      markReadError: 'This update could not be marked as read. Try again.',
     },
     details: {
       guestsPill: (count) => `${count} Guests`,
@@ -565,7 +584,10 @@ const translations: Record<Language, Translations> = {
         safety: 'Privacy and safety',
         internet: 'Internet and office',
         kitchen: 'Kitchen and dining',
+        utilities: 'Utilities',
+        services: 'Services and support',
         outdoor: 'Outdoor',
+        other: 'Other amenities',
         notIncluded: 'Not Included',
       },
       items: {
@@ -587,11 +609,38 @@ const translations: Record<Language, Translations> = {
         balcony: 'Balcony',
         backGarden: 'Back garden',
         airConditioning: 'Air conditioning',
+        fullyEquippedKitchen: 'Fully equipped kitchen',
+        secureAccess: 'Secure access',
+        reliableUtilities: 'Reliable utilities',
+        support: '24/7 support',
+        addisBeitSupport: '24/7 Addis Beit support',
+        towels: 'Towels',
+        hairDryer: 'Hair dryer',
+        microwave: 'Microwave',
+        cookingBasics: 'Cooking basics',
+        dishesCutlery: 'Dishes & cutlery',
+        backupGenerator: 'Backup generator',
+        reserveWaterTanks: 'Reserve water tanks',
+        securityGuard: '24/7 security',
+        reservedParking: 'Reserved parking',
+        privateBalcony: 'Private balcony',
+        modernKitchen: 'Modern kitchen',
+        keypadCheckIn: 'Keypad self check-in',
+        backupUtilities: 'Backup utilities',
+        smartKeypadEntry: 'Smart keypad entry',
+        backupPower: 'Backup power',
+        backupWater: 'Backup water',
+        garden: 'Garden',
       },
     },
     photoTour: {
       title: 'Photo tour',
       checkAvailability: 'Check availability',
+      allPhotos: 'All photos',
+      kitchenAndDining: 'Kitchen & dining',
+      photoCount: (count) => `${count} ${count === 1 ? 'photo' : 'photos'}`,
+      previousPhoto: 'Previous photo',
+      nextPhoto: 'Next photo',
       sections: {
         bedroom: 'Bedroom',
         livingRoom: 'Living room',
@@ -662,28 +711,29 @@ const translations: Record<Language, Translations> = {
       nextButton: 'Next',
       creatingBooking: 'Creating booking…',
       bookingCreateError: 'We could not save your booking. Please try again.',
-      listingUnavailable: 'This apartment is not available for online booking yet.',
+      listingUnavailable:
+        "This demo apartment isn't in Supabase yet, so it can't be booked online.",
       specSummary: (bedrooms, beds, baths) =>
         `${bedrooms} bedrooms · ${beds} beds · ${baths} baths`,
     },
     reserved: {
-      badge: (ref) => `Awaiting Payment • Ref: ${ref}`,
-      title: 'Your dates are reserved!',
-      subtitle: 'Complete your local payment via WhatsApp to lock in your booking.',
+      badge: (ref) => `Pending host approval • Ref: ${ref}`,
+        title: 'Request sent to host',
+        subtitle: 'Your booking is pending host approval. You can pay after the host confirms.',
       bookingSummary: 'Booking summary',
       leadGuest: 'LEAD GUEST',
       includesCleaning: (fee) => `Includes $${fee} cleaning fee`,
       whatHappensNext: 'What happens next',
       steps: {
-        step1Title: 'Now — Complete Payment on WhatsApp',
-        step1Desc: 'Tap below to receive our Telebirr or local bank account details.',
-        step2Title: '1 Day Before Arrival — Door Code',
-        step3Title: 'Check-in Day — Self Check-in',
-        step4Title: 'After Check-out — Leave a Review',
+        step1Title: 'Now — Waiting for host approval',
+        step1Desc: 'We will notify you when the host responds. Payment comes after approval.',
+        step2Title: 'After approval — Complete payment',
+        step3Title: 'After payment — Receive check-in details',
+        step4Title: 'After check-out — Leave a review',
       },
       freeCancellationTitle: 'Free cancellation',
       freeCancellationDesc: 'Cancel up to 48 hours before check-in.',
-      payOnWhatsApp: 'Complete Payment on WhatsApp',
+      viewTripStatus: 'View booking status',
       backToHome: 'Back to Home',
       helpFooter: 'Need a hand? Tap Help above.',
     },
@@ -731,11 +781,21 @@ const translations: Record<Language, Translations> = {
       checkOutInstructionsPending: 'Your host will share check-out instructions before departure.',
       checkInInstructionsTitle: 'Check-in instructions',
       checkOutInstructionsTitle: 'Check-out instructions',
-      awaitingBadge: (ref) => `Awaiting WhatsApp Payment • Ref: ${ref}`,
+      pendingHostBadge: (ref) => `Pending host approval • Ref: ${ref}`,
       confirmedBadge: (ref) => `Confirmed • Ref: ${ref}`,
+      declinedBadge: (ref) => `Declined • Ref: ${ref}`,
       pastBadge: (ref) => `Past trip • Ref: ${ref}`,
       completedBadge: (ref) => `Completed • Ref: ${ref}`,
       canceledBadge: (ref) => `Canceled • Ref: ${ref}`,
+      cancelRequest: 'Cancel request',
+      cancelReservation: 'Cancel reservation',
+      cancelConfirmTitle: 'Cancel this booking?',
+      cancelConfirmBody:
+        'This will cancel the booking and release the dates. You cannot undo this action.',
+      cancelConfirmAction: 'Confirm cancellation',
+      cancelingBooking: 'Canceling…',
+      keepBooking: 'Keep booking',
+      cancelBookingError: 'Could not cancel this booking. Please try again.',
       depositDue: (amount) => `30% Deposit Due: $${amount}`,
       completePaymentCta: 'Complete payment on WhatsApp',
       viewListingCta: 'View apartment',
@@ -819,6 +879,16 @@ const translations: Record<Language, Translations> = {
       saved: 'المحفوظات',
       trips: 'رحلاتي',
       profile: 'حسابي',
+    },
+    notifications: {
+      bookingUpdates: 'تحديثات الحجوزات',
+      unreadCount: (count) => `${count} غير مقروء`,
+      loading: 'جارٍ تحميل تحديثات الحجوزات…',
+      error: 'تعذر تحميل تحديثات الحجوزات.',
+      empty: 'لا توجد تحديثات للحجوزات حالياً.',
+      retry: 'حاول مرة أخرى',
+      openHint: 'يُعلّم التحديث كمقروء ويفتح الصفحة المرتبطة به.',
+      markReadError: 'تعذر تعليم التحديث كمقروء. حاول مرة أخرى.',
     },
     details: {
       guestsPill: (count) => `${count} ضيوف`,
@@ -956,7 +1026,10 @@ const translations: Record<Language, Translations> = {
         safety: 'الخصوصية والأمان',
         internet: 'الإنترنت والمكتب',
         kitchen: 'المطبخ والطعام',
+        utilities: 'المرافق الأساسية',
+        services: 'الخدمات والدعم',
         outdoor: 'المساحات الخارجية',
+        other: 'مرافق أخرى',
         notIncluded: 'غير مشمول',
       },
       items: {
@@ -978,11 +1051,38 @@ const translations: Record<Language, Translations> = {
         balcony: 'شرفة',
         backGarden: 'حديقة خلفية',
         airConditioning: 'تكييف هواء',
+        fullyEquippedKitchen: 'مطبخ مجهز بالكامل',
+        secureAccess: 'دخول آمن',
+        reliableUtilities: 'خدمات موثوقة',
+        support: 'دعم على مدار الساعة',
+        addisBeitSupport: 'دعم أديس بيت على مدار الساعة',
+        towels: 'مناشف',
+        hairDryer: 'مجفف شعر',
+        microwave: 'ميكروويف',
+        cookingBasics: 'أساسيات الطهي',
+        dishesCutlery: 'أطباق وأدوات مائدة',
+        backupGenerator: 'مولد كهرباء احتياطي',
+        reserveWaterTanks: 'خزانات مياه احتياطية',
+        securityGuard: 'حراسة أمنية على مدار الساعة',
+        reservedParking: 'موقف سيارات مخصص',
+        privateBalcony: 'شرفة خاصة',
+        modernKitchen: 'مطبخ حديث',
+        keypadCheckIn: 'تسجيل دخول ذاتي بلوحة مفاتيح',
+        backupUtilities: 'خدمات أساسية احتياطية',
+        smartKeypadEntry: 'دخول ذكي بلوحة مفاتيح',
+        backupPower: 'كهرباء احتياطية',
+        backupWater: 'مياه احتياطية',
+        garden: 'حديقة',
       },
     },
     photoTour: {
       title: 'جولة الصور',
       checkAvailability: 'تحقق من التوفر',
+      allPhotos: 'كل الصور',
+      kitchenAndDining: 'المطبخ والطعام',
+      photoCount: (count) => (count === 1 ? 'صورة واحدة' : `${count} صورة`),
+      previousPhoto: 'الصورة السابقة',
+      nextPhoto: 'الصورة التالية',
       sections: {
         bedroom: 'غرفة النوم',
         livingRoom: 'غرفة المعيشة',
@@ -1053,28 +1153,29 @@ const translations: Record<Language, Translations> = {
       nextButton: 'التالي',
       creatingBooking: 'جارٍ إنشاء الحجز…',
       bookingCreateError: 'تعذر حفظ حجزك. حاول مرة أخرى.',
-      listingUnavailable: 'هذا العقار غير متاح للحجز عبر الإنترنت بعد.',
+      listingUnavailable:
+        'هذه الشقة التجريبية غير موجودة في قاعدة البيانات بعد، لذلك لا يمكن حجزها عبر الإنترنت.',
       specSummary: (bedrooms, beds, baths) =>
         `${bedrooms} غرف نوم · ${beds} أسرّة · ${baths} حمامات`,
     },
     reserved: {
-      badge: (ref) => `بانتظار الدفع • المرجع: ${ref}`,
-      title: 'تم حجز تواريخك!',
-      subtitle: 'أكمل الدفع المحلي عبر واتساب لتثبيت حجزك.',
+      badge: (ref) => `بانتظار موافقة المضيف • المرجع: ${ref}`,
+      title: 'تم إرسال طلب الحجز للمضيف',
+      subtitle: 'طلبك بانتظار موافقة المضيف. يمكنك الدفع بعد تأكيد المضيف.',
       bookingSummary: 'ملخص الحجز',
       leadGuest: 'الضيف الرئيسي',
       includesCleaning: (fee) => `يشمل رسوم تنظيف $${fee}`,
       whatHappensNext: 'الخطوات التالية',
       steps: {
-        step1Title: 'الآن — أكمل الدفع عبر واتساب',
-        step1Desc: 'اضغط أدناه لاستلام تفاصيل تيليبير أو الحساب البنكي المحلي.',
-        step2Title: 'قبل الوصول بيوم — رمز الباب',
-        step3Title: 'يوم الوصول — تسجيل دخول ذاتي',
-        step4Title: 'بعد المغادرة — أضف تقييمك',
+        step1Title: 'الآن — بانتظار موافقة المضيف',
+        step1Desc: 'سنبلغك عند رد المضيف. يتم الدفع بعد الموافقة.',
+        step2Title: 'بعد الموافقة — أكمل الدفع',
+        step3Title: 'بعد الدفع — استلم تعليمات الدخول',
+        step4Title: 'بعد المغادرة — أضف تقييماً',
       },
       freeCancellationTitle: 'إلغاء مجاني',
       freeCancellationDesc: 'يمكنك الإلغاء مجاناً حتى 48 ساعة قبل تسجيل الوصول.',
-      payOnWhatsApp: 'إتمام الدفع عبر واتساب',
+      viewTripStatus: 'عرض حالة الحجز',
       backToHome: 'العودة للرئيسية',
       helpFooter: 'هل تحتاج مساعدة؟ اضغط على مساعدة أعلاه.',
     },
@@ -1122,11 +1223,21 @@ const translations: Record<Language, Translations> = {
       checkOutInstructionsPending: 'سيشاركك المضيف تعليمات المغادرة قبل موعدها.',
       checkInInstructionsTitle: 'تعليمات تسجيل الوصول',
       checkOutInstructionsTitle: 'تعليمات تسجيل المغادرة',
-      awaitingBadge: (ref) => `بانتظار الدفع عبر واتساب • المرجع: ${ref}`,
+      pendingHostBadge: (ref) => `بانتظار موافقة المضيف • المرجع: ${ref}`,
       confirmedBadge: (ref) => `مؤكد • المرجع: ${ref}`,
+      declinedBadge: (ref) => `مرفوض • المرجع: ${ref}`,
       pastBadge: (ref) => `رحلة سابقة • المرجع: ${ref}`,
       completedBadge: (ref) => `مكتملة • المرجع: ${ref}`,
       canceledBadge: (ref) => `ملغاة • المرجع: ${ref}`,
+      cancelRequest: 'إلغاء الطلب',
+      cancelReservation: 'إلغاء الحجز',
+      cancelConfirmTitle: 'هل تريد إلغاء هذا الحجز؟',
+      cancelConfirmBody:
+        'سيتم إلغاء الحجز وإتاحة التواريخ مجدداً. لا يمكن التراجع عن هذا الإجراء.',
+      cancelConfirmAction: 'تأكيد الإلغاء',
+      cancelingBooking: 'جارٍ إلغاء الحجز…',
+      keepBooking: 'الاحتفاظ بالحجز',
+      cancelBookingError: 'تعذر إلغاء هذا الحجز. حاول مرة أخرى.',
       depositDue: (amount) => `عربون 30% مستحق: $${amount}`,
       completePaymentCta: 'إتمام الدفع عبر واتساب',
       viewListingCta: 'عرض الشقة',

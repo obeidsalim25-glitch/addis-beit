@@ -26,6 +26,7 @@ interface SpringBottomSheetProps {
   onClose: () => void;
   children: React.ReactNode;
   sheetStyle?: ViewStyle;
+  contentStyle?: ViewStyle;
   avoidKeyboard?: boolean;
 }
 
@@ -38,6 +39,7 @@ export function SpringBottomSheet({
   onClose,
   children,
   sheetStyle,
+  contentStyle,
   avoidKeyboard = false,
 }: SpringBottomSheetProps) {
   const insets = useSafeAreaInsets();
@@ -118,7 +120,7 @@ export function SpringBottomSheet({
           sheetStyle,
           sheetAnimStyle,
         ]}>
-        <View style={styles.innerPressable}>
+        <View style={[styles.innerPressable, contentStyle]}>
           {children}
         </View>
       </Animated.View>

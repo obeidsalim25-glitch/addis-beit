@@ -233,11 +233,13 @@ export default function ExploreScreen() {
     }, [reloadActiveListings]),
   );
 
-  const cardWidth = Math.min(360, Math.max(240, screenWidth - Spacing.base * 2 - 24));
+  const cardWidth = Math.min(
+    360,
+    Math.max(240, screenWidth - Spacing.screenGutter * 2 - 24),
+  );
 
   const allApartments = useMemo(() => {
-    const seedIds = new Set(APARTMENTS.map((apartment) => apartment.id));
-    return [...remoteListings.filter((apartment) => !seedIds.has(apartment.id)), ...APARTMENTS];
+    return remoteListings.length > 0 ? remoteListings : APARTMENTS;
   }, [remoteListings]);
   const relevantApartments = useMemo(
     () => getApartmentsByCategory('relevant', allApartments),
@@ -823,7 +825,7 @@ const styles = StyleSheet.create({
   listingLoadErrorText: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
     color: Palette.textSecondary,
   },
   listingRetryButton: {
@@ -853,14 +855,14 @@ const styles = StyleSheet.create({
   onboardingNotifTitle: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 23,
-    lineHeight: 32,
+    lineHeight: 30,
     color: Palette.textPrimary,
     textAlign: 'center',
   },
   onboardingNotifSubtitle: {
     fontFamily: FontFamilies.regular,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 21.5,
     color: Palette.textSecondary,
     textAlign: 'center',
   },
@@ -914,7 +916,7 @@ const styles = StyleSheet.create({
     color: Palette.textSecondary,
   },
   heroSection: {
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.screenGutter,
     gap: Spacing.four,
   },
   heroTextGroup: {
@@ -936,7 +938,6 @@ const styles = StyleSheet.create({
     ...Typography.heroEyebrow,
     color: Palette.primary,
     textTransform: 'uppercase',
-    lineHeight: 22,
     minWidth: 0,
     flexShrink: 0,
     paddingHorizontal: 0,
@@ -944,7 +945,6 @@ const styles = StyleSheet.create({
   heroTitle: {
     ...Typography.heroTitle,
     color: Palette.textPrimary,
-    lineHeight: 40,
     paddingHorizontal: 0,
   },
   heroSubtitle: {
@@ -987,7 +987,7 @@ const styles = StyleSheet.create({
     color: Palette.primary,
   },
   quickChipsContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.screenGutter,
     paddingEnd: 32,
     paddingVertical: 0,
     gap: 10,
@@ -1012,7 +1012,7 @@ const styles = StyleSheet.create({
   quickChipText: {
     fontFamily: FontFamilies.medium,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18.5,
     color: Palette.textPrimary,
     flexShrink: 0,
   },
@@ -1032,13 +1032,13 @@ const styles = StyleSheet.create({
   emptySearchTitle: {
     fontFamily: FontFamilies.semiBold,
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 20,
     color: Palette.textPrimary,
   },
   emptySearchHint: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 18.5,
     color: Palette.textSecondary,
   },
   emptyActionsRow: {
@@ -1050,10 +1050,13 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyResetText: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
+    lineHeight: 17,
     color: Palette.primary,
   },
   emptyAdjustBtn: {
@@ -1061,10 +1064,13 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyAdjustText: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
+    lineHeight: 17,
     color: Palette.textInverse,
   },
   carouselsStack: {
@@ -1079,7 +1085,7 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   sectionHeaderRow: {
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.screenGutter,
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.three,
@@ -1111,13 +1117,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   carouselContent: {
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.screenGutter,
     paddingTop: 8,
     paddingBottom: 14,
     gap: CAROUSEL_GAP,
   },
   sectionBlock: {
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.screenGutter,
     gap: Spacing.base,
   },
   sectionHeadingGroup: {
@@ -1171,13 +1177,13 @@ const styles = StyleSheet.create({
     ...Typography.featureTitle,
     color: Palette.textPrimary,
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 20,
   },
   featureDescription: {
     ...Typography.featureDescription,
     color: Palette.textSecondary,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 18.5,
   },
   paymentGrid: {
     flexWrap: 'wrap',
@@ -1228,7 +1234,7 @@ const styles = StyleSheet.create({
     color: Palette.textInverse,
   },
   ownersSection: {
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.screenGutter,
   },
   ownersCard: {
     backgroundColor: Palette.surface,
@@ -1280,13 +1286,17 @@ const styles = StyleSheet.create({
     ...Typography.ctaButton,
     color: Palette.textInverse,
     textAlign: 'center',
+    fontSize: 14,
+    flexShrink: 1,
+    minWidth: 0,
+    paddingEnd: 2,
   },
   footer: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.two,
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.screenGutter,
     gap: Spacing.md,
     overflow: 'visible',
   },

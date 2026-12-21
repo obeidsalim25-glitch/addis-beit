@@ -686,6 +686,105 @@ export function AddedAmenityIcon({
   );
 }
 
+export function ListingAmenityIcon({
+  label,
+  size = 21,
+}: {
+  label: string;
+  size?: number;
+}) {
+  const amenity = label.toLowerCase();
+
+  if (amenity.includes('wi-fi') || amenity.includes('wifi')) {
+    return <WifiIcon size={size} />;
+  }
+  if (amenity.includes('support')) return <ClockIcon size={size} />;
+  if (amenity.includes('outdoor security')) {
+    return <AddedAmenityIcon name="Outdoor security cameras" size={size} />;
+  }
+  if (amenity.includes('camera') || amenity.includes('cctv')) {
+    return <CctvIcon size={size} />;
+  }
+  if (amenity.includes('smoke alarm')) {
+    return <AddedAmenityIcon name="Smoke alarm" size={size} />;
+  }
+  if (amenity.includes('first aid')) {
+    return <AddedAmenityIcon name="First aid kit" size={size} />;
+  }
+  if (amenity.includes('fire extinguisher')) {
+    return <AddedAmenityIcon name="Fire extinguisher" size={size} />;
+  }
+  if (amenity.includes('carbon monoxide')) {
+    return <AddedAmenityIcon name="Carbon monoxide alarm" size={size} />;
+  }
+  if (amenity.includes('keypad') || amenity.includes('self check-in')) {
+    return <KeypadIcon size={size} />;
+  }
+  if (amenity.includes('private entrance')) {
+    return <AddedAmenityIcon name="Private entrance" size={size} />;
+  }
+  if (amenity.includes('secure') || amenity.includes('security')) {
+    return <ShieldIcon size={size} />;
+  }
+  if (amenity.includes('lock') || amenity.includes('access')) {
+    return <DoorLockIcon size={size} />;
+  }
+  if (amenity.includes('generator') || amenity.includes('power') || amenity.includes('utilities')) {
+    return <PowerLgIcon size={size} />;
+  }
+  if (amenity.includes('water')) return <WaterIcon size={size} />;
+  if (amenity.includes('parking')) return <ParkingIcon size={size} />;
+  if (amenity.includes('balcony')) {
+    return <AddedAmenityIcon name="Balcony" size={size} />;
+  }
+  if (amenity.includes('garden')) return <HomeSmallIcon size={size} />;
+  if (amenity.includes('city view') || amenity.includes('skyline') || amenity.includes('panorama')) {
+    return <CityViewIcon size={size} />;
+  }
+  if (amenity.includes('workspace') || amenity.includes('work desk') || amenity.includes('desk')) {
+    return <DeskIcon size={size} />;
+  }
+  if (amenity.includes('mini fridge')) return <MiniFridgeIcon size={size} />;
+  if (amenity.includes('fridge')) return <FridgeIcon size={size} />;
+  if (amenity.includes('coffee')) return <CoffeeIcon size={size} />;
+  if (amenity.includes('cooking basics')) {
+    return <AddedAmenityIcon name="Cooking basics" size={size} />;
+  }
+  if (amenity.includes('dishes') || amenity.includes('cutlery')) {
+    return <AddedAmenityIcon name="Dishes & cutlery" size={size} />;
+  }
+  if (amenity.includes('kitchen')) return <KitchenIcon size={size} />;
+  if (amenity.includes('washing machine') || amenity.includes('washer')) {
+    return <WasherIcon size={size} />;
+  }
+  if (amenity.includes('bed linen') || amenity.includes('bedding') || amenity.includes('linen')) {
+    return <BedLinenIcon size={size} />;
+  }
+  if (amenity.includes('towel')) {
+    return <AddedAmenityIcon name="Towels" size={size} />;
+  }
+  if (amenity.includes('hair dryer')) {
+    return <AddedAmenityIcon name="Hair dryer" size={size} />;
+  }
+  if (amenity.includes('hanger')) return <HangersIcon size={size} />;
+  if (amenity.includes('iron')) return <IronIcon size={size} />;
+  if (amenity.includes('tv')) return <TvIcon size={size} />;
+  if (amenity.includes('air conditioning')) {
+    return <AcOffIcon size={size} />;
+  }
+  if (amenity.includes('microwave')) {
+    return <AddedAmenityIcon name="Microwave" size={size} />;
+  }
+  if (amenity.includes('essential')) return <EssentialsIcon size={size} />;
+  if (amenity.includes('luggage')) {
+    return <AddedAmenityIcon name="Luggage storage" size={size} />;
+  }
+  if (amenity.includes('ev charger')) return <PowerLgIcon size={size} />;
+  if (amenity.includes('pool')) return <WaterIcon size={size} />;
+  if (amenity.includes('gym')) return <StarIcon size={size} />;
+  return <HomeSmallIcon size={size} />;
+}
+
 export function ChevronForwardIcon({
   size = 18,
   color = Palette.textSecondary,

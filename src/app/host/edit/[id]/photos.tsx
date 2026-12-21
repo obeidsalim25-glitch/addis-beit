@@ -176,7 +176,7 @@ export default function EditListingPhotosScreen() {
                 <Text style={styles.photoName}>
                   {label}
                 </Text>
-                <View style={[styles.photoActions, { flexDirection: 'row' }]}>
+                <View style={styles.photoActions}>
                   <View style={styles.photoActionCell}>
                     <PressableScale
                       accessibilityRole="button"

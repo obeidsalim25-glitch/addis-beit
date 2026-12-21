@@ -14,7 +14,7 @@ import {
 } from '@/components/host/HostChrome';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useHost } from '@/context/HostContext';
-import { inferNeighborhoodFromAddress } from '@/data/apartments';
+import { inferNeighborhoodFromAddress, NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
 import { useMapScrollLock } from '@/hooks/useMapScrollLock';
 
@@ -52,6 +52,12 @@ export default function HostCreateBasicsScreen() {
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 4 ? parsedStep : 0;
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Space, 1: Stay type, 2: Address, 3: Map, 4: Capacity
   const mapScrollLock = useMapScrollLock();
+  const neighborhood = inferNeighborhoodFromAddress(
+    `${draft.address.street} ${draft.address.city}`,
+  );
+  const defaultPin = NEIGHBORHOOD_LOCATIONS[neighborhood];
+  const pinLatitude = draft.address.latitude ?? defaultPin.latitude;
+  const pinLongitude = draft.address.longitude ?? defaultPin.longitude;
 
   const handleBack = () => {
     hapticLight();
@@ -202,9 +208,17 @@ export default function HostCreateBasicsScreen() {
                 </Text>
                 <TextInput
                   value={draft.address.street}
-                  onChangeText={(street) =>
-                    updateDraft({ address: { ...draft.address, street } })
-                  }
+                  onChangeText={(street) => {
+                    updateDraft({
+                      address: {
+                        ...draft.address,
+                        street,
+                        latitude: undefined,
+                        longitude: undefined,
+                        pinConfirmed: false,
+                      },
+                    });
+                  }}
                   placeholder="Cameroon Street, Bole"
                   placeholderTextColor={Palette.textSecondary}
                   style={styles.fieldInput}
@@ -264,13 +278,28 @@ export default function HostCreateBasicsScreen() {
             <Text style={styles.subtitle}>
               Your exact address stays private until a guest’s booking is confirmed.
             </Text>
+            <Text style={styles.subtitle}>
+              Tap the map or drag the pin to mark your exact location.
+            </Text>
 
             <NeighborhoodMap
-              neighborhood={inferNeighborhoodFromAddress(
-                `${draft.address.street} ${draft.address.city}`
-              )}
+              neighborhood={neighborhood}
+              latitude={pinLatitude}
+              longitude={pinLongitude}
               title={`${draft.address.street || 'Bole'}, ${draft.address.city || 'Addis Ababa'}`}
               height={250}
+              editable
+              onCoordinateChange={({ latitude, longitude }) => {
+                hapticLight();
+                updateDraft({
+                  address: {
+                    ...draft.address,
+                    latitude,
+                    longitude,
+                    pinConfirmed: false,
+                  },
+                });
+              }}
               onMapGestureStart={mapScrollLock.onMapGestureStart}
               onMapGestureEnd={mapScrollLock.onMapGestureEnd}
             />
@@ -279,7 +308,12 @@ export default function HostCreateBasicsScreen() {
               onPress={() => {
                 hapticLight();
                 updateDraft({
-                  address: { ...draft.address, pinConfirmed: !draft.address.pinConfirmed },
+                  address: {
+                    ...draft.address,
+                    latitude: pinLatitude,
+                    longitude: pinLongitude,
+                    pinConfirmed: !draft.address.pinConfirmed,
+                  },
                 });
               }}
               style={[
@@ -292,8 +326,8 @@ export default function HostCreateBasicsScreen() {
                   draft.address.pinConfirmed && styles.pinConfirmTextActive,
                 ]}>
                 {draft.address.pinConfirmed
-                  ? '✓ Neighborhood pin confirmed'
-                  : 'Confirm neighborhood pin'}
+                  ? '✓ Location pin confirmed'
+                  : 'Confirm location pin'}
               </Text>
             </PressableScale>
           </View>

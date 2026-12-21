@@ -61,14 +61,16 @@ function AnimatedTabButton({
       accessibilityLabel={label}
       onPress={handlePress}
       style={styles.tabItem}>
-      {renderIcon()}
-      <Text
-        style={[
-          styles.tabLabel,
-          { color: isFocused ? Palette.primary : Palette.textMuted },
-        ]}>
-        {label}
-      </Text>
+      <View style={styles.tabItemContent}>
+        {renderIcon()}
+        <Text
+          style={[
+            styles.tabLabel,
+            { color: isFocused ? Palette.primary : Palette.textMuted },
+          ]}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -185,7 +187,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  tabItemContent: {
+    alignItems: 'center',
     gap: TAB_BAR_ICON_LABEL_GAP,
+    transform: [{ translateY: 3 }],
   },
   tabLabel: {
     ...Typography.tabLabel,
