@@ -9,9 +9,11 @@ import {
 } from '@/data/apartments';
 import { type ListingRow } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+import { normalizeStandardRules } from '@/utils/houseRules';
 
 const NEIGHBORHOOD_LABELS: Record<NeighborhoodKey, { en: string; ar: string }> = {
   bole: { en: 'BOLE', ar: 'بولي' },
+  fiyalBet: { en: 'FIYAL BET', ar: 'فيال بيت' },
   kazanchis: { en: 'KAZANCHIS', ar: 'كازانشيس' },
   cmc: { en: 'CMC', ar: 'سي إم سي' },
   oldAirport: { en: 'OLD AIRPORT', ar: 'المطار القديم' },
@@ -27,7 +29,15 @@ export const DEMO_LISTING_IDS: Record<string, string> = {
 };
 
 const ABOUT_SUMMARY_LENGTH = 140;
-const MIN_DEMO_AMENITY_COUNT = 15;
+
+export function getListingLocationLabel(
+  neighborhood: string | null,
+  address: string | null,
+): string {
+  if (resolveNeighborhood(neighborhood, address) === 'fiyalBet') return 'Fiyal Bet';
+  const streetAddress = address?.split(',')[0]?.trim();
+  return streetAddress || neighborhood?.trim() || 'Addis Ababa';
+}
 
 function summarizeDescription(description: string): string {
   const characters = Array.from(description.trim());
@@ -41,6 +51,17 @@ function summarizeDescription(description: string): string {
 }
 
 function resolveNeighborhood(value: string | null, address: string | null): NeighborhoodKey {
+  const normalizedLocation = `${value ?? ''} ${address ?? ''}`
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '');
+  if (
+    normalizedLocation.includes('fiyalbet') ||
+    normalizedLocation.includes('feyelbet') ||
+    normalizedLocation.includes('فيالبيت')
+  ) {
+    return 'fiyalBet';
+  }
+
   const normalized = value?.toLowerCase().replace(/[\s_-]+/g, '');
   if (normalized === 'bole') return 'bole';
   if (normalized === 'kazanchis') return 'kazanchis';
@@ -52,6 +73,18 @@ function resolveNeighborhood(value: string | null, address: string | null): Neig
 export function mapListingToApartment(listing: ListingRow): Apartment {
   const neighborhood = resolveNeighborhood(listing.neighborhood, listing.address);
   const location = NEIGHBORHOOD_LOCATIONS[neighborhood];
+  const savedNeighborhood = listing.neighborhood?.trim();
+  const savedAddress = listing.address?.trim();
+  const savedStreetAddress = savedAddress?.split(',')[0]?.trim();
+  const normalizedNeighborhood = savedNeighborhood?.toLowerCase().replace(/[\s_-]+/g, '');
+  const hasKnownNeighborhood = ['bole', 'fiyalbet', 'kazanchis', 'cmc', 'oldairport'].includes(
+    normalizedNeighborhood ?? '',
+  );
+  const displayLocation = savedStreetAddress || savedNeighborhood;
+  const neighborhoodName =
+    neighborhood === 'fiyalBet'
+      ? undefined
+      : savedStreetAddress || (hasKnownNeighborhood ? undefined : savedNeighborhood || undefined);
   const photos = listing.images
     .filter((url) => typeof url === 'string' && url.length > 0)
     .map((uri) => ({ uri }));
@@ -62,15 +95,15 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
   const matchingDemoApartment =
     demoApartment?.title.en === listing.title ? demoApartment : undefined;
   const demoGallery = demoApartment?.heroGallery;
-  // Seeded demo rows can predate the amenity migration.
-  const demoAmenities =
-    listing.amenities.length < MIN_DEMO_AMENITY_COUNT ? demoApartment?.amenities : undefined;
-  const gallery =
-    photos.length > 0
-      ? photos
-      : demoGallery?.length
-        ? demoGallery
-        : [APARTMENT_IMAGES[neighborhood]];
+  // Keep the existing gallery for legacy demo rows without uploaded images.
+  const gallery = photos.length > 0
+    ? photos
+    : demoGallery?.length
+      ? demoGallery
+      : [APARTMENT_IMAGES[neighborhood]];
+  const amenityNames = listing.amenities.map((amenity) => amenity.toLowerCase());
+  const hasAmenity = (...terms: string[]) =>
+    amenityNames.some((amenity) => terms.some((term) => amenity.includes(term)));
   const bedrooms = listing.bedrooms ?? 0;
   const beds = listing.beds ?? 0;
   const baths = listing.bathrooms ?? 0;
@@ -79,7 +112,21 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
   const matchingDemoDescription =
     demoApartment?.aboutFull.en === description ? demoApartment : undefined;
   const descriptionSummary = summarizeDescription(description);
-  const address = listing.address?.trim() || location.landmark.en;
+  const address = savedAddress || savedNeighborhood || '';
+  const checkoutLocation = neighborhood === 'fiyalBet'
+    ? {
+        en: `${NEIGHBORHOOD_LABELS.fiyalBet.en} · ADDIS ABABA`,
+        ar: `${NEIGHBORHOOD_LABELS.fiyalBet.ar} · أديس أبابا`,
+      }
+    : hasKnownNeighborhood && !savedStreetAddress
+    ? {
+        en: `${NEIGHBORHOOD_LABELS[neighborhood].en} · ADDIS ABABA`,
+        ar: `${NEIGHBORHOOD_LABELS[neighborhood].ar} · أديس أبابا`,
+      }
+    : {
+        en: displayLocation ? `${displayLocation} · ADDIS ABABA` : 'ADDIS ABABA',
+        ar: displayLocation ? `${displayLocation} · أديس أبابا` : 'أديس أبابا',
+      };
 
   return {
     id: listing.id,
@@ -90,19 +137,39 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
       ar: matchingDemoApartment?.fullTitle.ar ?? listing.title,
     },
     neighborhood,
+    neighborhoodName,
+    latitude:
+      listing.latitude !== null && listing.longitude !== null
+        ? listing.latitude
+        : location.latitude,
+    longitude:
+      listing.latitude !== null && listing.longitude !== null
+        ? listing.longitude
+        : location.longitude,
+    hasSavedCoordinates:
+      typeof listing.latitude === 'number' &&
+      Number.isFinite(listing.latitude) &&
+      typeof listing.longitude === 'number' &&
+      Number.isFinite(listing.longitude),
     address,
-    checkoutLocation: {
-      en: `${NEIGHBORHOOD_LABELS[neighborhood].en} · ADDIS ABABA`,
-      ar: `${NEIGHBORHOOD_LABELS[neighborhood].ar} · أديس أبابا`,
-    },
+    checkoutLocation,
     pricePerNight: Number(listing.nightly_rate),
     cleaningFee: 0,
     bedrooms,
     beds,
     baths,
     guests,
-    amenities: demoAmenities ?? listing.amenities,
-    selfCheckIn: false,
+    amenities: listing.amenities,
+    safety: listing.safety ?? {
+      outdoorCameras: false,
+      outdoorCameraDetails: '',
+      noiseMonitor: false,
+      weapons: false,
+    },
+    standardRules: normalizeStandardRules(listing.standard_rules),
+    selfCheckIn: hasAmenity('keypad', 'self check-in'),
+    utilitiesReady: hasAmenity('backup power', 'backup generator') && hasAmenity('water tank'),
+    workReady: hasAmenity('workspace', 'work desk'),
     image: gallery[0],
     heroGallery: gallery,
     aboutSummary: {

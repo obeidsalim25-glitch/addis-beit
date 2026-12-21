@@ -16,7 +16,7 @@ import { type AmenityTranslations } from '@/utils/amenityLocalization';
 const LANGUAGE_STORAGE_KEY = '@addis_beit/language';
 
 export type Language = 'en' | 'ar';
-export type NeighborhoodKey = 'bole' | 'kazanchis' | 'cmc' | 'oldAirport';
+export type NeighborhoodKey = 'bole' | 'fiyalBet' | 'kazanchis' | 'cmc' | 'oldAirport';
 
 interface Translations {
   brandFirst: string;
@@ -34,6 +34,7 @@ interface Translations {
   sections: {
     mostRelevant: string;
     popularBole: string;
+    popularFiyalBet: string;
     popularKazanchis: string;
     searchResults: string;
   };
@@ -145,13 +146,20 @@ interface Translations {
     weekdays: string[];
     locationTitle: string;
     locationNote: string;
+    airportDriveEstimate: (distanceKm: string, estimatedMinutes: number) => string;
     rulesTitle: string;
     rules: {
       checkIn: string;
-      checkOut: string;
       noSmoking: string;
+      noParties: string;
+      quietHours: string;
       idRequired: string;
+      safetyDisclosures: string;
+      outdoorCameras: string;
+      noiseMonitor: string;
+      weapons: string;
     };
+    cancellationLead: string;
     cancellationBanner: string;
     reviewsTitle: string;
     newApartmentBadge: string;
@@ -218,6 +226,9 @@ interface Translations {
     photoCount: (count: number) => string;
     previousPhoto: string;
     nextPhoto: string;
+    loadError: string;
+    retry: string;
+    emptyPhotos: string;
     sections: {
       bedroom: string;
       livingRoom: string;
@@ -391,17 +402,19 @@ const translations: Record<Language, Translations> = {
     heroTitleLine2: 'Hassle-Free',
     heroSubtitle: 'Serviced apartments managed directly by Addis Beit.',
     searchPlaceholder: 'Start your search',
-    searchInputPlaceholder: 'Search Bole, Kazanchis, CMC, Old Airport...',
+    searchInputPlaceholder: 'Search Bole, Fiyal Bet, Kazanchis, CMC, Old Airport...',
     clearSearch: 'Clear',
     noSearchResults: 'No apartments matched your search.',
     sections: {
       mostRelevant: 'The most relevant',
       popularBole: 'Popular homes in Bole',
+      popularFiyalBet: 'Popular homes in Fiyal Bet',
       popularKazanchis: 'Popular homes in Kazanchis',
       searchResults: 'Matching stays',
     },
     neighborhoods: {
       bole: 'Bole',
+      fiyalBet: 'Fiyal Bet',
       kazanchis: 'KAZANCHIS',
       cmc: 'CMC',
       oldAirport: 'OLD AIRPORT',
@@ -526,14 +539,23 @@ const translations: Record<Language, Translations> = {
       weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       locationTitle: "Where you'll be",
       locationNote: 'Exact address is shared after booking confirmation.',
+      airportDriveEstimate: (distanceKm, estimatedMinutes) =>
+        `~${distanceKm} km · ~${estimatedMinutes} min drive to Bole Airport`,
       rulesTitle: 'House rules & cancellation',
       rules: {
-        checkIn: 'Check-in from 2:00 PM',
-        checkOut: 'Check-out before 11:00 AM',
-        noSmoking: 'No smoking or parties',
+        checkIn: 'Flexible check-in/out — coordinated on WhatsApp after booking',
+        noSmoking: 'No smoking',
+        noParties: 'No parties or events',
+        quietHours: 'Quiet hours after 10 PM',
         idRequired: 'Passport or ID required at check-in',
+        safetyDisclosures: 'Safety disclosures',
+        outdoorCameras: 'Outdoor security cameras',
+        noiseMonitor: 'Noise-level monitor',
+        weapons: 'Weapons on the property',
       },
-      cancellationBanner: 'Free cancellation up to 48 hours before check-in.',
+      cancellationLead: '30% deposit secures your reservation.',
+      cancellationBanner:
+        'Cancellation & refund terms are confirmed via WhatsApp before payment.',
       reviewsTitle: 'Reviews',
       newApartmentBadge: 'New Apartment',
       reviewsNote: 'Reviews can only be submitted by guests who have completed their stay.',
@@ -641,6 +663,9 @@ const translations: Record<Language, Translations> = {
       photoCount: (count) => `${count} ${count === 1 ? 'photo' : 'photos'}`,
       previousPhoto: 'Previous photo',
       nextPhoto: 'Next photo',
+      loadError: 'Photos could not be loaded.',
+      retry: 'Try again',
+      emptyPhotos: 'No photos have been uploaded for this listing yet.',
       sections: {
         bedroom: 'Bedroom',
         livingRoom: 'Living room',
@@ -818,17 +843,19 @@ const translations: Record<Language, Translations> = {
     heroTitleLine2: 'بكل راحة وسهولة',
     heroSubtitle: 'شقق مخدومة تُدار مباشرة من قِبل أديس بيت.',
     searchPlaceholder: 'ابدأ بحثك',
-    searchInputPlaceholder: 'ابحث في بولي، كازانشيس، سي إم سي، المطار القديم...',
+    searchInputPlaceholder: 'ابحث في بولي، فيال بيت، كازانشيس، سي إم سي، المطار القديم...',
     clearSearch: 'مسح',
     noSearchResults: 'لم يتم العثور على شقق مطابقة لبحثك.',
     sections: {
       mostRelevant: 'الأكثر ملاءمة',
       popularBole: 'إقامات مميزة في بولي',
+      popularFiyalBet: 'إقامات مميزة في فيال بيت',
       popularKazanchis: 'إقامات مميزة في كازانشيس',
       searchResults: 'نتائج البحث',
     },
     neighborhoods: {
       bole: 'بولي',
+      fiyalBet: 'فيال بيت',
       kazanchis: 'كازانشيس',
       cmc: 'سي إم سي',
       oldAirport: 'المطار القديم',
@@ -966,14 +993,23 @@ const translations: Record<Language, Translations> = {
       weekdays: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
       locationTitle: 'موقع السكن',
       locationNote: 'يتم مشاركة العنوان الدقيق بعد تأكيد الحجز.',
+      airportDriveEstimate: (distanceKm, estimatedMinutes) =>
+        `~${distanceKm} كم · ~${estimatedMinutes} دقيقة بالسيارة إلى مطار بولي`,
       rulesTitle: 'قواعد المنزل والإلغاء',
       rules: {
-        checkIn: 'تسجيل الوصول من 2:00 مساءً',
-        checkOut: 'تسجيل المغادرة قبل 11:00 صباحاً',
-        noSmoking: 'ممنوع التدخين أو الحفلات',
+        checkIn: 'تسجيل الوصول والمغادرة بمرونة — يتم التنسيق عبر واتساب بعد الحجز',
+        noSmoking: 'ممنوع التدخين',
+        noParties: 'ممنوع إقامة الحفلات أو الفعاليات',
+        quietHours: 'الهدوء بعد الساعة 10 مساءً',
         idRequired: 'مطلوب جواز سفر أو هوية عند الوصول',
+        safetyDisclosures: 'إفصاحات السلامة',
+        outdoorCameras: 'كاميرات مراقبة خارجية',
+        noiseMonitor: 'جهاز مراقبة مستوى الضوضاء',
+        weapons: 'أسلحة في العقار',
       },
-      cancellationBanner: 'إلغاء مجاني حتى 48 ساعة قبل تسجيل الوصول.',
+      cancellationLead: 'عربون 30% يؤكد حجزك.',
+      cancellationBanner:
+        'يتم تأكيد شروط الإلغاء واسترداد المبلغ عبر واتساب قبل الدفع.',
       reviewsTitle: 'التقييمات',
       newApartmentBadge: 'شقة جديدة',
       reviewsNote: 'يمكن تقديم التقييمات فقط من قِبل الضيوف الذين أتموا إقامتهم.',
@@ -1083,6 +1119,9 @@ const translations: Record<Language, Translations> = {
       photoCount: (count) => (count === 1 ? 'صورة واحدة' : `${count} صورة`),
       previousPhoto: 'الصورة السابقة',
       nextPhoto: 'الصورة التالية',
+      loadError: 'تعذر تحميل الصور.',
+      retry: 'حاول مرة أخرى',
+      emptyPhotos: 'لم تُرفع صور لهذا الإعلان بعد.',
       sections: {
         bedroom: 'غرفة النوم',
         livingRoom: 'غرفة المعيشة',

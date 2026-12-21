@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrowIcon } from '@/components/DetailIcons';
 import { DobPickerField } from '@/components/DobPickerField';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { PhoneNumberField } from '@/components/PhoneNumberField';
 import { SafeText as Text } from '@/components/SafeText';
 import { SafeTextInput as TextInput } from '@/components/SafeTextInput';
 import { FontFamilies, Palette, Spacing } from '@/constants/theme';
@@ -35,6 +36,7 @@ export default function SignUpScreen() {
   const [lastName, setLastName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
@@ -49,6 +51,8 @@ export default function SignUpScreen() {
   const hasDobError = attemptedSubmit && !dateOfBirth;
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const hasEmailError = attemptedSubmit && !isEmailValid;
+  const isPhoneValid = /^\+[1-9]\d{6,14}$/.test(phone);
+  const hasPhoneError = attemptedSubmit && !isPhoneValid;
   const isPasswordValid =
     password.length >= 6 &&
     /\p{L}/u.test(password) &&
@@ -63,6 +67,7 @@ export default function SignUpScreen() {
       lastName.trim().length === 0 ||
       !dateOfBirth ||
       !isEmailValid ||
+      !isPhoneValid ||
       !isPasswordValid
     ) {
       hapticSelection();
@@ -75,12 +80,14 @@ export default function SignUpScreen() {
       const hasActiveSession = await signUpWithPassword(email, password, {
         fullName: `${firstName.trim()} ${lastName.trim()}`,
         dateOfBirth,
+        phone,
       });
       updateProfile({
         legalName: `${firstName.trim()} ${lastName.trim()}`,
         preferredName: firstName.trim(),
         email: email.trim(),
         dob: dateOfBirth,
+        phone,
         hasCompletedOnboarding: false,
       });
       if (!hasActiveSession) {
@@ -198,6 +205,18 @@ export default function SignUpScreen() {
               {copy.dobError}
             </Text>
           ) : null}
+        </View>
+
+        <View style={[styles.fieldGroup, { alignItems: alignStart }]}>
+          <PhoneNumberField
+            value={phone}
+            onChange={setPhone}
+            label={copy.phoneLabel}
+            placeholder={copy.phonePlaceholder}
+            helperText={copy.phoneHelper}
+            errorText={copy.phoneError}
+            hasError={hasPhoneError}
+          />
         </View>
 
         <View style={[styles.fieldGroup, { alignItems: alignStart }]}>

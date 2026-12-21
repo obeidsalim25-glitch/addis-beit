@@ -32,7 +32,10 @@ interface OtpRequestOptions {
 interface PasswordSignUpOptions {
   fullName: string;
   dateOfBirth: string;
+  phone: string;
 }
+
+type BeforeSignOutCleanup = () => Promise<void>;
 
 interface AuthContextValue {
   session: Session | null;
@@ -50,6 +53,7 @@ interface AuthContextValue {
   updateProfile: (patch: AuthProfileUpdate) => Promise<void>;
   deleteAccount: () => Promise<void>;
   signOut: (scope?: 'global' | 'local' | 'others') => Promise<void>;
+  registerBeforeSignOut: (cleanup: BeforeSignOutCleanup) => () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -119,6 +123,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState<Error | null>(null);
   const requestId = useRef(0);
+  const beforeSignOutCleanup = useRef<BeforeSignOutCleanup | null>(null);
+
+  const registerBeforeSignOut = useCallback((cleanup: BeforeSignOutCleanup) => {
+    beforeSignOutCleanup.current = cleanup;
+    return () => {
+      if (beforeSignOutCleanup.current === cleanup) {
+        beforeSignOutCleanup.current = null;
+      }
+    };
+  }, []);
+
+  const runBeforeSignOutCleanup = useCallback(async () => {
+    await beforeSignOutCleanup.current?.();
+  }, []);
 
   const loadProfile = useCallback(async (userId: string, request: number) => {
     const { data, error } = await supabase
@@ -218,6 +236,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           data: {
             full_name: fullName,
             date_of_birth: options.dateOfBirth,
+            phone: options.phone,
           },
         },
       });
@@ -332,17 +351,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(
     async (scope: 'global' | 'local' | 'others' = 'global') => {
-    const { error } = await supabase.auth.signOut({ scope });
-    if (error) throw error;
+      if (scope !== 'others') await runBeforeSignOutCleanup();
+      const { error } = await supabase.auth.signOut({ scope });
+      if (error) throw error;
     },
-    [],
+    [runBeforeSignOutCleanup],
   );
 
   const deleteAccount = useCallback(async () => {
+    await runBeforeSignOutCleanup();
     const { error } = await supabase.rpc('delete_user_account');
     if (error) throw error;
     await signOut('local');
-  }, [signOut]);
+  }, [runBeforeSignOutCleanup, signOut]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -357,6 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       deleteAccount,
       signOut,
+      registerBeforeSignOut,
     }),
     [
       session,
@@ -370,6 +392,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       deleteAccount,
       signOut,
+      registerBeforeSignOut,
     ],
   );
 

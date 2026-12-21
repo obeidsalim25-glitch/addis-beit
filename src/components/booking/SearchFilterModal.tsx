@@ -69,7 +69,8 @@ export function filterApartmentsList(
         apt.checkoutLocation.en,
         apt.checkoutLocation.ar,
         apt.address ?? '',
-        apt.neighborhood,
+        apt.neighborhood.replace(/([a-z])([A-Z])/g, '$1 $2'),
+        apt.neighborhoodName ?? '',
         apt.neighborhood === 'oldAirport' ? 'old airport المطار القديم' : '',
       ]
         .join(' ')
@@ -91,6 +92,7 @@ interface SearchFilterModalProps {
 const NEIGHBORHOOD_OPTIONS: FilterNeighborhood[] = [
   'all',
   'bole',
+  'fiyalBet',
   'kazanchis',
   'cmc',
   'oldAirport',

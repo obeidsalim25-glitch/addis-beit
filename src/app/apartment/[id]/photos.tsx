@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Modal,
   Pressable,
@@ -16,46 +17,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrowIcon } from '@/components/DetailIcons';
 import { SafeText as Text } from '@/components/SafeText';
 import { FontFamilies, Palette, Radii, Spacing } from '@/constants/theme';
+import type { HostPhotoCategory } from '@/context/HostContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { PHOTO_TOUR_SECTIONS, type TourSection } from '@/data/apartments';
+import { DEMO_LISTING_IDS } from '@/data/listings';
+import { supabase } from '@/lib/supabase';
+import { getPhotoCategoryForImage } from '@/utils/photoCategories';
 
-type PhotoCategoryKey =
-  | 'all'
-  | 'bedroom'
-  | 'livingRoom'
-  | 'kitchenAndDining'
-  | 'fullBathroom'
-  | 'balcony'
-  | 'additionalPhotos';
+type PhotoCategoryKey = 'all' | HostPhotoCategory;
 
 type PhotoEntry = {
   key: string;
   sectionTitle: string;
-  source: TourSection['photos'][number];
+  category: HostPhotoCategory;
+  source: { uri: string };
 };
 
-const CATEGORY_SECTION_KEYS: Record<PhotoCategoryKey, TourSection['key'][] | null> = {
-  all: null,
-  bedroom: ['bedroom'],
-  livingRoom: ['livingRoom'],
-  kitchenAndDining: ['kitchen', 'diningArea'],
-  fullBathroom: ['fullBathroom'],
-  balcony: ['balcony', 'exterior'],
-  additionalPhotos: ['additionalPhotos'],
-};
+const PHOTO_CATEGORIES: HostPhotoCategory[] = [
+  'livingRoom',
+  'bedroom',
+  'kitchen',
+  'fullBathroom',
+  'additionalPhotos',
+];
 
 function getCategoryFromSection(section?: string): PhotoCategoryKey {
-  if (section === 'kitchenette' || section === 'kitchen' || section === 'diningArea') {
-    return 'kitchenAndDining';
+  if (section === 'kitchenette' || section === 'kitchenAndDining' || section === 'diningArea') {
+    return 'kitchen';
   }
-  if (section === 'exterior' || section === 'balcony') return 'balcony';
-  if (
-    section === 'bedroom' ||
-    section === 'livingRoom' ||
-    section === 'fullBathroom' ||
-    section === 'additionalPhotos'
-  ) {
-    return section;
+  if (PHOTO_CATEGORIES.includes(section as HostPhotoCategory)) {
+    return section as HostPhotoCategory;
   }
   return 'all';
 }
@@ -68,45 +58,99 @@ export default function PhotoTourScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { language, isRTL, t, rowDirection, textAlign, writingDirection } = useLanguage();
+  const { isRTL, t, rowDirection, textAlign, writingDirection } = useLanguage();
+  const listingId = DEMO_LISTING_IDS[id] ?? id;
 
   const [activeCategory, setActiveCategory] = useState<PhotoCategoryKey>(() =>
     getCategoryFromSection(initialSection),
   );
+  const [photoResult, setPhotoResult] = useState<{
+    listingId: string;
+    photos: PhotoEntry[];
+  } | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [photoError, setPhotoError] = useState<{
+    listingId: string;
+    attempt: number;
+  } | null>(null);
   const [viewerVisible, setViewerVisible] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
   const viewerListRef = useRef<FlatList<PhotoEntry> | null>(null);
 
+  useEffect(() => {
+    if (!listingId) return;
+    let active = true;
+    const loadPhotos = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('listings')
+          .select('images, photo_categories')
+          .eq('id', listingId)
+          .in('status', ['active', 'listed'])
+          .maybeSingle();
+        if (error) throw error;
+        if (!active) return;
+        const categoryMap = data?.photo_categories ?? {};
+        const photos = (data?.images ?? [])
+          .filter((uri): uri is string => typeof uri === 'string' && uri.length > 0)
+          .map((uri, index) => {
+            const category =
+              getPhotoCategoryForImage(categoryMap, uri) ?? 'additionalPhotos';
+            return {
+              key: `${listingId}-${index}`,
+              category,
+              sectionTitle: t.photoTour.sections[category],
+              source: { uri },
+            };
+          });
+        setPhotoResult({ listingId, photos });
+        setPhotoError(null);
+      } catch (error: unknown) {
+        console.error('Unable to load uploaded listing photos.', error);
+        if (active) setPhotoError({ listingId, attempt: loadAttempt });
+      }
+    };
+    void loadPhotos();
+    return () => {
+      active = false;
+    };
+  }, [listingId, loadAttempt, t.photoTour.allPhotos, t.photoTour.sections]);
+
+  const uploadedPhotos = useMemo(
+    () => (photoResult?.listingId === listingId ? photoResult.photos : []),
+    [listingId, photoResult],
+  );
+  const availableCategories = useMemo(
+    () => PHOTO_CATEGORIES.filter((category) =>
+      uploadedPhotos.some((photo) => photo.category === category),
+    ),
+    [uploadedPhotos],
+  );
   const categories: { key: PhotoCategoryKey; title: string }[] = [
     { key: 'all', title: t.photoTour.allPhotos },
-    { key: 'bedroom', title: t.photoTour.sections.bedroom },
-    { key: 'livingRoom', title: t.photoTour.sections.livingRoom },
-    { key: 'kitchenAndDining', title: t.photoTour.kitchenAndDining },
-    { key: 'fullBathroom', title: t.photoTour.sections.fullBathroom },
-    { key: 'balcony', title: t.photoTour.sections.balcony },
-    { key: 'additionalPhotos', title: t.photoTour.sections.additionalPhotos },
-  ];
-  const selectedCategory = categories.find((category) => category.key === activeCategory);
-  const selectedSectionKeys = CATEGORY_SECTION_KEYS[activeCategory];
-  const selectedSections = PHOTO_TOUR_SECTIONS.filter(
-    (photoSection) =>
-      selectedSectionKeys === null || selectedSectionKeys.includes(photoSection.key),
-  );
-  const photos: PhotoEntry[] = selectedSections.flatMap((photoSection) =>
-    photoSection.photos.map((source, index) => ({
-      key: `${photoSection.key}-${index}`,
-      sectionTitle: t.photoTour.sections[photoSection.key],
-      source,
+    ...availableCategories.map((category) => ({
+      key: category as PhotoCategoryKey,
+      title: t.photoTour.sections[category],
     })),
+  ];
+  const effectiveCategory =
+    activeCategory !== 'all' &&
+    availableCategories.includes(activeCategory as HostPhotoCategory)
+      ? activeCategory
+      : 'all';
+  const selectedCategory = categories.find((category) => category.key === effectiveCategory);
+  const photos = effectiveCategory === 'all'
+    ? uploadedPhotos
+    : uploadedPhotos.filter((photo) => photo.category === effectiveCategory);
+  const isLoadingPhotos = photoResult?.listingId !== listingId && !(
+    photoError?.listingId === listingId && photoError.attempt === loadAttempt
   );
+  const hasPhotoError =
+    photoError?.listingId === listingId && photoError.attempt === loadAttempt;
   const photoRows: PhotoEntry[][] = [];
-  for (let index = 1; index < photos.length; index += 2) {
+  for (let index = 0; index < photos.length; index += 2) {
     photoRows.push(photos.slice(index, index + 2));
   }
-  const subtitle =
-    activeCategory === 'all'
-      ? undefined
-      : selectedSections.find((photoSection) => photoSection.subtitle)?.subtitle?.[language];
   const viewerPageHeight = Math.max(0, height - insets.top - insets.bottom - 56);
 
   const returnToListing = () => {
@@ -132,7 +176,6 @@ export default function PhotoTourScreen() {
   const renderPhoto = (
     photo: PhotoEntry,
     index: number,
-    size: 'featured' | 'grid' | 'wide',
   ) => (
     <Pressable
       key={photo.key}
@@ -141,26 +184,12 @@ export default function PhotoTourScreen() {
       onPress={() => openViewer(index)}
       style={({ pressed }) => [
         styles.photoCard,
-        size === 'featured' && styles.featuredCard,
-        size === 'grid' && styles.gridCard,
-        size === 'wide' && styles.wideCard,
         pressed && styles.pressed,
       ]}>
-      <Image
-        source={photo.source}
-        style={[
-          styles.photoImage,
-          size === 'featured' && styles.featuredImage,
-          size === 'grid' && styles.gridImage,
-          size === 'wide' && styles.wideImage,
-        ]}
-        contentFit="cover"
-      />
-      {activeCategory === 'all' ? (
-        <Text style={[styles.photoCaption, { textAlign, writingDirection }]}>
-          {photo.sectionTitle}
-        </Text>
-      ) : null}
+      <Image source={photo.source} style={styles.photoImage} contentFit="cover" />
+      <Text style={[styles.photoCaption, { textAlign, writingDirection }]}>
+        {photo.sectionTitle}
+      </Text>
     </Pressable>
   );
 
@@ -187,7 +216,7 @@ export default function PhotoTourScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, Spacing.four) + 84 },
+          { paddingBottom: Math.max(insets.bottom, Spacing.four) + 112 },
         ]}>
         <View style={styles.categoryStrip}>
           <FlatList
@@ -199,7 +228,7 @@ export default function PhotoTourScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryContent}
             renderItem={({ item: category }) => {
-              const isSelected = category.key === activeCategory;
+              const isSelected = category.key === effectiveCategory;
               return (
                 <Pressable
                   accessibilityRole="button"
@@ -235,30 +264,42 @@ export default function PhotoTourScreen() {
             <Text style={[styles.photoCount, { writingDirection }]}>
               {t.photoTour.photoCount(photos.length)}
             </Text>
-            {subtitle ? (
-              <Text style={[styles.sectionSubtitle, { textAlign, writingDirection }]}>
-                {subtitle}
-              </Text>
-            ) : null}
           </View>
         </View>
 
         {photos.length > 0 ? (
           <View style={styles.photoGrid}>
-            {renderPhoto(photos[0], 0, 'featured')}
             {photoRows.map((row, rowIndex) => (
               <View
                 key={`photo-row-${rowIndex}`}
                 style={[styles.photoRow, { flexDirection: rowDirection }]}>
-                {row.length === 1
-                  ? renderPhoto(row[0], rowIndex * 2 + 1, 'wide')
-                  : row.map((photo, columnIndex) =>
-                      renderPhoto(photo, rowIndex * 2 + columnIndex + 1, 'grid'),
-                    )}
+                {row.map((photo, columnIndex) =>
+                  renderPhoto(photo, rowIndex * 2 + columnIndex),
+                )}
               </View>
             ))}
           </View>
-        ) : null}
+        ) : hasPhotoError ? (
+          <View style={styles.emptyPhotos}>
+            <Text style={[styles.emptyPhotosText, { textAlign, writingDirection }]}>
+              {t.photoTour.loadError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLoadAttempt((attempt) => attempt + 1)}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}>
+              <Text style={[styles.retryButtonText, { writingDirection }]}>
+                {t.photoTour.retry}
+              </Text>
+            </Pressable>
+          </View>
+        ) : isLoadingPhotos ? (
+          <ActivityIndicator color={Palette.primary} style={styles.emptyPhotos} />
+        ) : (
+          <Text style={[styles.emptyPhotosText, { textAlign, writingDirection }]}>
+            {t.photoTour.emptyPhotos}
+          </Text>
+        )}
       </ScrollView>
 
       <View
@@ -461,39 +502,50 @@ const styles = StyleSheet.create({
     color: Palette.textSecondary,
   },
   photoGrid: {
-    gap: 12,
+    gap: 10,
+  },
+  emptyPhotos: {
+    alignItems: 'center',
+    gap: 10,
+    justifyContent: 'center',
+    paddingVertical: 36,
+  },
+  emptyPhotosText: {
+    color: Palette.textSecondary,
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  retryButton: {
+    alignItems: 'center',
+    backgroundColor: Palette.primary,
+    borderRadius: Radii.pill,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 16,
+  },
+  retryButtonText: {
+    color: Palette.textInverse,
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 18,
   },
   photoRow: {
     width: '100%',
-    gap: 12,
+    gap: 10,
   },
   photoCard: {
-    overflow: 'hidden',
-  },
-  featuredCard: {
-    width: '100%',
-  },
-  gridCard: {
     flex: 1,
-  },
-  wideCard: {
-    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
+    borderRadius: 12,
   },
   photoImage: {
     width: '100%',
+    aspectRatio: 4 / 3,
     backgroundColor: Palette.surfaceMuted,
-  },
-  featuredImage: {
-    height: 248,
-    borderRadius: Radii.sm,
-  },
-  gridImage: {
-    height: 156,
-    borderRadius: Radii.sm,
-  },
-  wideImage: {
-    height: 210,
-    borderRadius: Radii.sm,
+    borderRadius: 12,
   },
   photoCaption: {
     paddingTop: 6,

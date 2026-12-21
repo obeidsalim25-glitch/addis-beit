@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -22,8 +22,10 @@ import {
   CloseCircleIcon,
 } from '@/components/DetailIcons';
 import { HostCheckbox, HostHeader, HostStepFooter } from '@/components/host/HostChrome';
+import { PhoneNumberField } from '@/components/PhoneNumberField';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useHost } from '@/context/HostContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { TOUR_IMAGES } from '@/data/apartments';
@@ -121,6 +123,7 @@ export default function HostCreatePricingPublishScreen() {
   const { language, rowDirection, textAlign, writingDirection } = useLanguage();
   const listingCopy = SETTINGS_COPY[language].listings;
   const { draft, updateDraft, publishDraft } = useHost();
+  const { profile, updateProfile: updateAuthProfile } = useAuth();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 5 ? parsedStep : 0;
@@ -129,8 +132,9 @@ export default function HostCreatePricingPublishScreen() {
   const [rateModalMode, setRateModalMode] = useState<'nightly' | 'weekend' | null>(null);
   const [nightlyInput, setNightlyInput] = useState(String(draft.nightlyRate));
   const [cameraModalVisible, setCameraModalVisible] = useState(false);
-  const [phoneModalVisible, setPhoneModalVisible] = useState(false);
-  const [phoneCodeInput, setPhoneCodeInput] = useState(draft.verification.phoneCode || '482910');
+  const [phoneValue, setPhoneValue] = useState(profile?.phone ?? '');
+  const [phoneSaving, setPhoneSaving] = useState(false);
+  const [phoneError, setPhoneError] = useState<'invalid' | 'save' | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState(false);
 
@@ -148,8 +152,13 @@ export default function HostCreatePricingPublishScreen() {
     router.replace('/host' as Href);
   };
 
+  const savedPhoneDigits = (profile?.phone ?? '').replace(/\D/g, '');
+  const phoneIsSaved =
+    /^\+[1-9]\d{6,14}$/.test(profile?.phone ?? '') &&
+    savedPhoneDigits.length >= 7 &&
+    savedPhoneDigits.length <= 15;
   const completedChecksCount =
-    (draft.verification.phone ? 1 : 0) +
+    (phoneIsSaved ? 1 : 0) +
     (draft.verification.dob ? 1 : 0);
 
   const handleContinue = () => {
@@ -171,16 +180,25 @@ export default function HostCreatePricingPublishScreen() {
     setRateModalMode(null);
   };
 
-  const handleCompletePhone = () => {
-    hapticSuccess();
-    updateDraft({
-      verification: {
-        ...draft.verification,
-        phone: true,
-        phoneCode: phoneCodeInput.trim() || '482910',
-      },
-    });
-    setPhoneModalVisible(false);
+  const handleSavePhone = async () => {
+    const normalizedPhone =
+      phoneValue ||
+      (profile?.phone ?? '');
+    if (!/^\+[1-9]\d{6,14}$/.test(normalizedPhone)) {
+      setPhoneError('invalid');
+      return;
+    }
+    setPhoneSaving(true);
+    setPhoneError(null);
+    try {
+      await updateAuthProfile({ phone: normalizedPhone });
+      hapticSuccess();
+    } catch (error) {
+      console.error('Could not save the host phone number.', error);
+      setPhoneError('save');
+    } finally {
+      setPhoneSaving(false);
+    }
   };
 
   const handlePublish = async () => {
@@ -621,32 +639,56 @@ export default function HostCreatePricingPublishScreen() {
               </Text>
             </View>
 
-            <PressableScale
-              onPress={() => {
-                hapticLight();
-                setPhoneModalVisible(true);
-              }}
-              style={[styles.checkCardRow, { flexDirection: rowDirection }]}>
+            <View style={styles.checkCardRow}>
               <View style={styles.checkTextCol}>
                 <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
                   {listingCopy.publishReview.phoneTitle}
                 </Text>
                 <Text style={[styles.checkCardSub, { textAlign, writingDirection }]}>
-                  {draft.verification.phone
+                  {phoneIsSaved
                     ? listingCopy.publishReview.completed
                     : listingCopy.publishReview.notStarted}
                 </Text>
               </View>
-              {draft.verification.phone ? (
-                <CheckCircleIcon size={22} color={Palette.primary} />
-              ) : (
-                <Text style={[styles.verifyLink, { writingDirection }]}>
-                  {listingCopy.publishReview.verify}
-                </Text>
-              )}
-            </PressableScale>
+              <PhoneNumberField
+                value={phoneValue || profile?.phone || ''}
+                onChange={(nextPhone) => {
+                  setPhoneValue(nextPhone);
+                  setPhoneError(null);
+                }}
+                label={listingCopy.publishReview.phoneInputLabel}
+                placeholder={listingCopy.publishReview.phoneInputPlaceholder}
+                helperText={listingCopy.publishReview.phoneHelper}
+                errorText={
+                  phoneError === 'invalid'
+                    ? listingCopy.publishReview.phoneInvalid
+                    : listingCopy.publishReview.phoneSaveError
+                }
+                hasError={phoneError !== null}
+              />
+              <View>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: phoneSaving }}
+                  disabled={phoneSaving}
+                  onPress={() => void handleSavePhone()}
+                  style={styles.savePhoneButton}>
+                  {phoneSaving ? (
+                    <ActivityIndicator color={Palette.textInverse} size="small" />
+                  ) : (
+                    <Text style={[styles.savePhoneButtonText, { writingDirection }]}>
+                      {listingCopy.publishReview.savePhone}
+                    </Text>
+                  )}
+                </PressableScale>
+              </View>
+            </View>
 
-            <View style={[styles.checkCardRow, { flexDirection: rowDirection }]}>
+            <View
+              style={[
+                styles.checkCardRow,
+                { flexDirection: rowDirection, alignItems: 'center' },
+              ]}>
               <View style={styles.checkTextCol}>
                 <Text style={[styles.checkCardTitle, { textAlign, writingDirection }]}>
                   {listingCopy.publishReview.dateOfBirthTitle}
@@ -691,7 +733,7 @@ export default function HostCreatePricingPublishScreen() {
 
             <View style={styles.completedSummaryCard}>
               {[
-                listingCopy.publishReview.phoneConfirmed,
+                listingCopy.publishReview.phoneAdded,
                 listingCopy.publishReview.dateOfBirthConfirmed,
               ].map((line) => (
                 <View
@@ -736,8 +778,8 @@ export default function HostCreatePricingPublishScreen() {
             onPress={() => {
               if (stepIndex === 4) {
                 hapticLight();
-                if (!draft.verification.phone) {
-                  setPhoneModalVisible(true);
+                if (!phoneIsSaved) {
+                  setPhoneError('invalid');
                   return;
                 }
                 setStepIndex(5);
@@ -855,35 +897,6 @@ export default function HostCreatePricingPublishScreen() {
         </View>
       </SpringBottomSheet>
 
-      {/* Phone OTP Verification Sheet (`859:5913`) */}
-      <SpringBottomSheet
-        visible={phoneModalVisible}
-        onClose={() => setPhoneModalVisible(false)}
-        avoidKeyboard>
-        <View style={styles.sheetWrap}>
-          <View style={styles.sheetTopClose}>
-            <PressableScale onPress={() => setPhoneModalVisible(false)}>
-              <CloseCircleIcon size={40} />
-            </PressableScale>
-          </View>
-          <Text style={styles.title}>Confirm your phone number</Text>
-          <Text style={styles.subtitle}>
-            Enter the 6-digit verification code sent to your Ethiopian mobile number.
-          </Text>
-          <TextInput
-            value={phoneCodeInput}
-            onChangeText={setPhoneCodeInput}
-            keyboardType="number-pad"
-            maxLength={6}
-            placeholder="482910"
-            placeholderTextColor={Palette.textSecondary}
-            style={styles.priceInput}
-          />
-          <PressableScale onPress={handleCompletePhone} style={styles.fullActionBtn}>
-            <Text style={styles.fullActionText}>Verify phone number</Text>
-          </PressableScale>
-        </View>
-      </SpringBottomSheet>
     </View>
   );
 }
@@ -1330,11 +1343,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
     paddingHorizontal: 20,
-    paddingVertical: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    paddingVertical: 16,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 10,
     ...Shadows.soft,
   },
   checkTopRow: {
@@ -1355,6 +1367,65 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.regular,
     fontSize: 14,
     color: Palette.textSecondary,
+  },
+  phoneInputLabel: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    color: Palette.textPrimary,
+  },
+  phoneInputRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  phonePrefix: {
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  phonePrefixText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 14,
+    color: Palette.textPrimary,
+  },
+  phoneNumberInput: {
+    minWidth: 0,
+    height: 48,
+    flex: 1,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    backgroundColor: Palette.surface,
+    fontFamily: FontFamilies.regular,
+    fontSize: 15,
+    color: Palette.textPrimary,
+  },
+  savePhoneButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: Palette.primary,
+    alignSelf: 'flex-start',
+  },
+  savePhoneButtonText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 12,
+    color: Palette.textInverse,
+    textAlign: 'center',
+  },
+  phoneError: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textPrimary,
   },
   reviewBody: {
     fontFamily: FontFamilies.regular,

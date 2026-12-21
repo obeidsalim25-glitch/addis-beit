@@ -43,6 +43,13 @@ function getBookingTab(booking: UserBooking, today: string): TripsTab {
 
 function resolveNeighborhood(value: string | null): NeighborhoodKey | null {
   const normalized = value?.toLowerCase().replace(/[\s_-]+/g, '');
+  if (
+    normalized === 'fiyalbet' ||
+    normalized === 'feyelbet' ||
+    normalized?.includes('فيالبيت')
+  ) {
+    return 'fiyalBet';
+  }
   if (normalized === 'bole' || normalized?.includes('بولي')) return 'bole';
   if (normalized === 'kazanchis' || normalized?.includes('كازانشيس')) return 'kazanchis';
   if (normalized === 'cmc' || normalized?.includes('سيإمسي')) return 'cmc';

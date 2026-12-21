@@ -58,6 +58,11 @@ export default function HostCreateBasicsScreen() {
   const defaultPin = NEIGHBORHOOD_LOCATIONS[neighborhood];
   const pinLatitude = draft.address.latitude ?? defaultPin.latitude;
   const pinLongitude = draft.address.longitude ?? defaultPin.longitude;
+  const locationTitle =
+    [draft.address.street, draft.address.city]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(', ') || 'Addis Ababa';
 
   const handleBack = () => {
     hapticLight();
@@ -219,7 +224,7 @@ export default function HostCreateBasicsScreen() {
                       },
                     });
                   }}
-                  placeholder="Cameroon Street, Bole"
+                  placeholder="Street name and area"
                   placeholderTextColor={Palette.textSecondary}
                   style={styles.fieldInput}
                 />
@@ -286,7 +291,7 @@ export default function HostCreateBasicsScreen() {
               neighborhood={neighborhood}
               latitude={pinLatitude}
               longitude={pinLongitude}
-              title={`${draft.address.street || 'Bole'}, ${draft.address.city || 'Addis Ababa'}`}
+              title={locationTitle}
               height={250}
               editable
               onCoordinateChange={({ latitude, longitude }) => {

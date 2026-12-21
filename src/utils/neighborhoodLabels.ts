@@ -2,6 +2,7 @@ import { type Language, type NeighborhoodKey } from '@/context/LanguageContext';
 
 const ENGLISH_NEIGHBORHOOD_LABELS: Record<NeighborhoodKey, string> = {
   bole: 'Bole',
+  fiyalBet: 'Fiyal Bet',
   kazanchis: 'Kazanchis',
   cmc: 'CMC',
   oldAirport: 'Old Airport',

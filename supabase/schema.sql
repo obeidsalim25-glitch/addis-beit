@@ -25,10 +25,13 @@ create table if not exists public.listings (
   address text,
   latitude double precision,
   longitude double precision,
+  photo_categories jsonb not null default '{}'::jsonb,
+  safety jsonb not null default '{"outdoorCameras":false,"outdoorCameraDetails":"","noiseMonitor":false,"weapons":false}'::jsonb,
+  standard_rules text[] not null default '{}',
   nightly_rate numeric(12, 2) not null default 0,
   currency text not null default 'ETB',
   status text not null default 'draft'
-    check (status in ('draft', 'active', 'inactive')),
+    check (status in ('draft', 'pending_review', 'active', 'inactive', 'listed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -41,7 +44,16 @@ alter table public.listings
   add column if not exists max_guests integer not null default 1,
   add column if not exists amenities text[] not null default '{}',
   add column if not exists images text[] not null default '{}',
+  add column if not exists photo_categories jsonb not null default '{}'::jsonb,
+  add column if not exists safety jsonb not null default '{"outdoorCameras":false,"outdoorCameraDetails":"","noiseMonitor":false,"weapons":false}'::jsonb,
+  add column if not exists standard_rules text[] not null default '{}',
   add column if not exists weekend_rate numeric(12, 2) not null default 0;
+
+alter table public.listings
+  drop constraint if exists listings_status_check;
+alter table public.listings
+  add constraint listings_status_check
+  check (status in ('draft', 'pending_review', 'active', 'inactive', 'listed'));
 
 create index if not exists listings_active_created_at_idx
   on public.listings (created_at desc)

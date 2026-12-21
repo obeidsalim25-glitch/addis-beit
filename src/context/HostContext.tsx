@@ -14,11 +14,35 @@ import {
 } from '@/data/apartments';
 import { DEMO_LISTING_IDS } from '@/data/listings';
 import { useAuth } from '@/context/AuthContext';
-import type { ListingRow } from '@/lib/database.types';
-import { supabase } from '@/lib/supabase';
+import type { ListingRow, ListingSafetyChecklist } from '@/lib/database.types';
+import { createRealtimeChannel, supabase } from '@/lib/supabase';
+import {
+  mapStoredPhotoCategories,
+  toStoredPhotoCategory,
+  type HostPhotoCategory as PhotoCategory,
+} from '@/utils/photoCategories';
+import { normalizeStandardRules } from '@/utils/houseRules';
 
 const HOST_STORAGE_KEY = '@addis_beit/host_state_v1';
 const DEMO_LISTING_ID_SET = new Set(Object.values(DEMO_LISTING_IDS));
+
+function normalizeListingsError(error: unknown): Error {
+  if (error instanceof Error) return error;
+
+  if (typeof error === 'object' && error !== null) {
+    const errorFields = error as Record<string, unknown>;
+    const details = [
+      errorFields.message,
+      typeof errorFields.code === 'string' ? `code: ${errorFields.code}` : null,
+      typeof errorFields.details === 'string' ? errorFields.details : null,
+      typeof errorFields.hint === 'string' ? `hint: ${errorFields.hint}` : null,
+    ].filter((field): field is string => typeof field === 'string' && field.length > 0);
+
+    if (details.length > 0) return new Error(details.join(' | '));
+  }
+
+  return new Error(String(error));
+}
 
 export interface HostAddisSpecs {
   backupPower: boolean;
@@ -52,12 +76,7 @@ export interface HostListingAddress {
   pinConfirmed: boolean;
 }
 
-export interface HostSafetyChecklist {
-  outdoorCameras: boolean;
-  outdoorCameraDetails: string;
-  noiseMonitor: boolean;
-  weapons: boolean;
-}
+export type HostSafetyChecklist = ListingSafetyChecklist;
 
 export interface HostVerificationStatus {
   identity: boolean;
@@ -68,11 +87,11 @@ export interface HostVerificationStatus {
   dob: boolean;
 }
 
-export type HostPhotoCategory = 'livingRoom' | 'bedroom' | 'fullBathroom' | 'additionalPhotos';
+export type HostPhotoCategory = PhotoCategory;
 
 export interface HostListing {
   id: string;
-  status: 'in_progress' | 'pending_review' | 'published';
+  status: 'in_progress' | 'pending_review' | 'active';
   createdAtLabel: string;
   title: string;
   description: string;
@@ -172,9 +191,9 @@ async function publishListingToSupabase(
   if (userError) throw userError;
   if (!userData.user) throw new Error('Sign in before publishing a listing.');
 
-  const neighborhood = inferNeighborhoodFromAddress(
-    `${draft.address.street} ${draft.address.city}`,
-  );
+  const streetAndCity = `${draft.address.street} ${draft.address.city}`;
+  const inferredNeighborhood = inferNeighborhoodFromAddress(streetAndCity);
+  const neighborhood = inferredNeighborhood;
   const latitude = draft.address.latitude;
   const longitude = draft.address.longitude;
   const coordinates =
@@ -183,7 +202,7 @@ async function publishListingToSupabase(
     typeof longitude === 'number' &&
     Number.isFinite(longitude)
       ? { latitude, longitude }
-      : NEIGHBORHOOD_LOCATIONS[neighborhood];
+      : NEIGHBORHOOD_LOCATIONS[inferredNeighborhood];
   const streetAddress = [
     draft.address.street,
     draft.address.apt,
@@ -274,6 +293,15 @@ async function publishListingToSupabase(
         weekend_rate: weekendRate,
         currency: 'USD',
         images: imageUrls,
+        photo_categories: photos.reduce<Record<string, string>>((categories, photo, index) => {
+          const category = draft.photoCategories?.[photo.uri];
+          if (category) {
+            categories[imageUrls[index]] = toStoredPhotoCategory(category);
+          }
+          return categories;
+        }, {}),
+        safety: { ...draft.safety },
+        standard_rules: [...draft.standardRules],
       })
       .select('id')
       .single();
@@ -430,7 +458,9 @@ export interface ListingReadiness {
   firstMissingHref: string | null;
 }
 
-export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
+export function normalizeHostListing(
+  raw: Omit<Partial<HostListing>, 'status'> & { status?: string },
+): HostListing {
   const availabilityStatus = raw.availabilityStatus === 'full' ? 'full' : 'open';
   const availableFrom =
     availabilityStatus === 'full' &&
@@ -442,6 +472,12 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
   return {
     ...DEFAULT_DRAFT_LISTING,
     ...raw,
+    status:
+      raw.status === 'active' || raw.status === 'published'
+        ? 'active'
+        : raw.status === 'pending_review'
+          ? 'pending_review'
+          : 'in_progress',
     photoUris: Array.isArray(raw.photoUris)
       ? raw.photoUris.filter((uri): uri is string => typeof uri === 'string')
       : [],
@@ -451,6 +487,7 @@ export function normalizeHostListing(raw: Partial<HostListing>): HostListing {
         )
       : [],
     photoCategories: raw.photoCategories ?? {},
+    standardRules: normalizeStandardRules(raw.standardRules),
     coverPhotoUri: typeof raw.coverPhotoUri === 'string' ? raw.coverPhotoUri : undefined,
     availabilityStatus,
     availableFrom,
@@ -492,7 +529,7 @@ function mapSupabaseListingToHostListing(
     id: row.id,
     status:
       row.status === 'active' || row.status === 'listed'
-        ? 'published'
+        ? 'active'
         : row.status === 'pending_review'
           ? 'pending_review'
           : 'in_progress',
@@ -505,7 +542,7 @@ function mapSupabaseListingToHostListing(
       ...DEFAULT_DRAFT_LISTING.address,
       ...(cachedAddress ?? {}),
       street: cachedAddress?.street || row.address || '',
-      city: row.neighborhood ?? cachedAddress?.city ?? 'Addis Ababa',
+      city: 'Addis Ababa',
       latitude: row.latitude ?? cachedAddress?.latitude,
       longitude: row.longitude ?? cachedAddress?.longitude,
       pinConfirmed: row.latitude !== null && row.longitude !== null,
@@ -517,6 +554,9 @@ function mapSupabaseListingToHostListing(
     amenities: row.amenities,
     photoUris: row.images,
     photoOrder: row.images.map((uri) => `upload:${uri}`),
+    photoCategories: mapStoredPhotoCategories(row.images, row.photo_categories),
+    safety: { ...DEFAULT_DRAFT_LISTING.safety, ...(row.safety ?? {}) },
+    standardRules: normalizeStandardRules(row.standard_rules),
     coverPhotoUri: row.images[0],
     nightlyRate,
     weekendRateEnabled: weekendRate > 0 && weekendRate !== nightlyRate,
@@ -589,7 +629,7 @@ interface HostContextValue {
   loadListingIntoDraft: (listing: HostListing) => void;
   publishDraft: () => Promise<HostListing>;
   updateListing: (id: string, patch: Partial<HostListing>) => void;
-  deleteListing: (id: string) => void;
+  deleteListing: (id: string) => Promise<void>;
   getListingById: (id: string) => HostListing | undefined;
 }
 
@@ -645,7 +685,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     const { data, error } = await supabase
       .from('listings')
       .select(
-        'id,owner_id,title,description,neighborhood,address,latitude,longitude,property_type,bedrooms,beds,bathrooms,max_guests,amenities,images,nightly_rate,weekend_rate,currency,status,created_at,updated_at',
+        'id,owner_id,title,description,neighborhood,address,latitude,longitude,property_type,bedrooms,beds,bathrooms,max_guests,amenities,images,photo_categories,safety,standard_rules,nightly_rate,weekend_rate,currency,status,created_at,updated_at',
       )
       .eq('owner_id', ownerId)
       .order('created_at', { ascending: false });
@@ -680,9 +720,8 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
       setListingsFetched(true);
       setListingsResolvedUserId(ownerId);
     } catch (error) {
-      const normalizedError =
-        error instanceof Error ? error : new Error(String(error));
-      console.error('Could not load listings owned by the signed-in user.', normalizedError);
+      const normalizedError = normalizeListingsError(error);
+      console.error('Could not load listings owned by the signed-in user.', error);
       setListings([]);
       setListingsError(normalizedError);
       setListingsFetched(false);
@@ -710,9 +749,8 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
       })
       .catch((error: unknown) => {
         if (!active) return;
-        const normalizedError =
-          error instanceof Error ? error : new Error(String(error));
-        console.error('Could not load listings owned by the signed-in user.', normalizedError);
+        const normalizedError = normalizeListingsError(error);
+        console.error('Could not load listings owned by the signed-in user.', error);
         setListings([]);
         setListingsError(normalizedError);
         setListingsFetched(false);
@@ -723,6 +761,39 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, [authLoading, fetchOwnedListings, hydrated, session?.user.id]);
+
+  useEffect(() => {
+    const ownerId = session?.user.id;
+    if (!hydrated || authLoading || !ownerId) return;
+
+    const channel = createRealtimeChannel(`host-listings-${ownerId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'listings',
+          filter: `owner_id=eq.${ownerId}`,
+        },
+        () => {
+          void reloadListings();
+        },
+      )
+      .subscribe((status, cause) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error(
+            'Unable to subscribe to host listing updates.',
+            cause ?? new Error(`Realtime subscription status: ${status}`),
+          );
+        }
+      });
+
+    return () => {
+      void supabase.removeChannel(channel).catch((cause: unknown) => {
+        console.error('Unable to unsubscribe from host listing updates.', cause);
+      });
+    };
+  }, [authLoading, hydrated, reloadListings, session?.user.id]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -759,11 +830,13 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
       description: published.description,
       photoUris: published.images,
       photoOrder: published.images.map((uri) => `upload:${uri}`),
-      photoCategories: Object.fromEntries(
-        photos.map((photo, index) => [
-          published.images[index],
-          draft.photoCategories?.[photo.uri] ?? 'additionalPhotos',
-        ]),
+      photoCategories: photos.reduce<Record<string, HostPhotoCategory>>(
+        (categories, photo, index) => {
+          const category = draft.photoCategories?.[photo.uri];
+          if (category) categories[published.images[index]] = category;
+          return categories;
+        },
+        {},
       ),
       coverPhotoUri: published.images[0],
     };
@@ -788,12 +861,30 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     setCachedListings(nextCachedListings);
   }, []);
 
-  const deleteListing = useCallback((id: string) => {
+  const deleteListing = useCallback(async (id: string) => {
+    if (!DEMO_LISTING_ID_SET.has(id)) {
+      const ownerId = session?.user.id;
+      if (!ownerId) throw new Error('Sign in before deleting a listing.');
+
+      const { data, error } = await supabase
+        .from('listings')
+        .delete()
+        .eq('id', id)
+        .eq('owner_id', ownerId)
+        .select('id')
+        .maybeSingle();
+
+      if (error) throw normalizeListingsError(error);
+      if (!data) {
+        throw new Error('The listing was not found or could not be deleted.');
+      }
+    }
+
     setListings((prev) => prev.filter((item) => item.id !== id));
     const nextCachedListings = cachedListingsRef.current.filter((item) => item.id !== id);
     cachedListingsRef.current = nextCachedListings;
     setCachedListings(nextCachedListings);
-  }, []);
+  }, [session?.user.id]);
 
   const getListingById = useCallback(
     (id: string) => listings.find((item) => item.id === id),

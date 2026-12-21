@@ -42,7 +42,9 @@ import { PriceDetailsModal } from '@/components/booking/PriceDetailsModal';
 import { LeaveReviewModal } from '@/components/reviews/LeaveReviewModal';
 import {
   BackArrowIcon,
+  CalendarOutlineIcon,
   CheckCircleIcon,
+  CctvIcon,
   ClockIcon,
   DeskIcon,
   HeartOutlineIcon,
@@ -50,7 +52,6 @@ import {
   IdCardIcon,
   KeypadIcon,
   KitchenIcon,
-  LogoutIcon,
   ListingAmenityIcon,
   NoSmokingIcon,
   ParkingIcon,
@@ -85,6 +86,8 @@ import { hapticLight } from '@/utils/haptics';
 import { useMapScrollLock } from '@/hooks/useMapScrollLock';
 import { useApartmentListing } from '@/hooks/useApartmentListing';
 import { localizeAmenityLabel } from '@/utils/amenityLocalization';
+import { getDistanceToBoleAirport } from '@/utils/distance';
+import { hasStandardRule } from '@/utils/houseRules';
 
 function HeroPaginationDot({
   active,
@@ -127,6 +130,16 @@ export default function ApartmentDetailScreen() {
   } = useApartmentListing(params.id);
   const listingCopy = SETTINGS_COPY[language].listings;
   const apartment = loadedApartment ?? getApartmentById(undefined);
+  const airportDistance =
+    apartment.hasSavedCoordinates === false
+      ? null
+      : getDistanceToBoleAirport(apartment.latitude, apartment.longitude);
+  const airportDistanceLabel = airportDistance
+    ? t.details.airportDriveEstimate(
+        airportDistance.distanceKm.toFixed(1),
+        airportDistance.estimatedMinutes,
+      )
+    : undefined;
   const saved = isSaved(apartment.id);
   const canSave = Boolean(apartment.ownerId) || Boolean(findApartmentById(apartment.id));
   const saving = isSaving(apartment.id);
@@ -487,12 +500,66 @@ export default function ApartmentDetailScreen() {
       { key: 'desk', icon: <DeskIcon size={21} />, label: t.details.amenityLabels.workspace },
     ];
 
+  const selectedHouseRules = [
+    {
+      value: 'No smoking',
+      key: 'noSmoking',
+      icon: <NoSmokingIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.noSmoking,
+    },
+    {
+      value: 'No parties or events',
+      key: 'noParties',
+      icon: <CalendarOutlineIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.noParties,
+    },
+    {
+      value: 'Quiet hours after 10 PM',
+      key: 'quietHours',
+      icon: <ClockIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.quietHours,
+    },
+  ]
+    .filter((rule) => hasStandardRule(apartment.standardRules, rule.value))
+    .map(({ key, icon, label }) => ({ key, icon, label }));
+
   const rules = [
-    { key: 'checkIn', icon: <ClockIcon size={22} />, label: t.details.rules.checkIn },
-    { key: 'checkOut', icon: <LogoutIcon size={22} />, label: t.details.rules.checkOut },
-    { key: 'noSmoking', icon: <NoSmokingIcon size={22} />, label: t.details.rules.noSmoking },
-    { key: 'id', icon: <IdCardIcon size={22} />, label: t.details.rules.idRequired },
+    {
+      key: 'checkIn',
+      icon: <ClockIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.checkIn,
+    },
+    ...selectedHouseRules,
+    {
+      key: 'id',
+      icon: <IdCardIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.idRequired,
+    },
   ];
+
+  const safetyDisclosures = [
+    {
+      key: 'outdoorCameras',
+      enabled: apartment.safety?.outdoorCameras,
+      icon: <CctvIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.outdoorCameras,
+      detail: apartment.safety?.outdoorCameraDetails.trim(),
+    },
+    {
+      key: 'noiseMonitor',
+      enabled: apartment.safety?.noiseMonitor,
+      icon: <WifiIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.noiseMonitor,
+      detail: undefined,
+    },
+    {
+      key: 'weapons',
+      enabled: apartment.safety?.weapons,
+      icon: <ShieldIcon size={16} color={Palette.textSecondary} />,
+      label: t.details.rules.weapons,
+      detail: undefined,
+    },
+  ].filter((disclosure) => disclosure.enabled);
 
   const galleryTrack = (
     <Animated.View
@@ -663,7 +730,7 @@ export default function ApartmentDetailScreen() {
           {/* 02 · Property Title & Specs */}
           <View style={[styles.titleSpecsSection, { alignItems: alignStart }]}>
             <Text style={[styles.neighborhoodLabel, { textAlign, writingDirection }]}>
-              {t.neighborhoods[apartment.neighborhood]}
+              {apartment.neighborhoodName ?? t.neighborhoods[apartment.neighborhood]}
             </Text>
             <Text style={[styles.detailTitle, { textAlign, writingDirection }]}>
               {apartment.fullTitle[language]}
@@ -701,45 +768,52 @@ export default function ApartmentDetailScreen() {
           <View style={styles.divider} />
 
           {/* 03 · Highlights */}
-          <View style={styles.highlightsList}>
-            <View style={[styles.highlightRow, { flexDirection: rowDirection }]}>
-              <KeypadIcon size={24} color={Palette.primary} />
-              <View style={[styles.highlightCopy, { alignItems: alignStart }]}>
-                <Text style={[styles.highlightTitle, { textAlign, writingDirection }]}>
-                  {t.details.highlights.selfCheckInTitle}
-                </Text>
-                <Text style={[styles.highlightDesc, { textAlign, writingDirection }]}>
-                  {t.details.highlights.selfCheckInDesc}
-                </Text>
+          {apartment.selfCheckIn || apartment.utilitiesReady || apartment.workReady ? (
+            <>
+              <View style={styles.highlightsList}>
+                {apartment.selfCheckIn ? (
+                  <View style={[styles.highlightRow, { flexDirection: rowDirection }]}>
+                    <KeypadIcon size={24} color={Palette.primary} />
+                    <View style={[styles.highlightCopy, { alignItems: alignStart }]}>
+                      <Text style={[styles.highlightTitle, { textAlign, writingDirection }]}>
+                        {t.details.highlights.selfCheckInTitle}
+                      </Text>
+                      <Text style={[styles.highlightDesc, { textAlign, writingDirection }]}>
+                        {t.details.highlights.selfCheckInDesc}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+                {apartment.utilitiesReady ? (
+                  <View style={[styles.highlightRow, { flexDirection: rowDirection }]}>
+                    <PowerLgIcon size={24} color={Palette.primary} />
+                    <View style={[styles.highlightCopy, { alignItems: alignStart }]}>
+                      <Text style={[styles.highlightTitle, { textAlign, writingDirection }]}>
+                        {t.details.highlights.utilitiesTitle}
+                      </Text>
+                      <Text style={[styles.highlightDesc, { textAlign, writingDirection }]}>
+                        {t.details.highlights.utilitiesDesc}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+                {apartment.workReady ? (
+                  <View style={[styles.highlightRow, { flexDirection: rowDirection }]}>
+                    <DeskIcon size={24} color={Palette.primary} />
+                    <View style={[styles.highlightCopy, { alignItems: alignStart }]}>
+                      <Text style={[styles.highlightTitle, { textAlign, writingDirection }]}>
+                        {t.details.highlights.workReadyTitle}
+                      </Text>
+                      <Text style={[styles.highlightDesc, { textAlign, writingDirection }]}>
+                        {t.details.highlights.workReadyDesc}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
               </View>
-            </View>
-
-            <View style={[styles.highlightRow, { flexDirection: rowDirection }]}>
-              <PowerLgIcon size={24} color={Palette.primary} />
-              <View style={[styles.highlightCopy, { alignItems: alignStart }]}>
-                <Text style={[styles.highlightTitle, { textAlign, writingDirection }]}>
-                  {t.details.highlights.utilitiesTitle}
-                </Text>
-                <Text style={[styles.highlightDesc, { textAlign, writingDirection }]}>
-                  {t.details.highlights.utilitiesDesc}
-                </Text>
-              </View>
-            </View>
-
-            <View style={[styles.highlightRow, { flexDirection: rowDirection }]}>
-              <DeskIcon size={24} color={Palette.primary} />
-              <View style={[styles.highlightCopy, { alignItems: alignStart }]}>
-                <Text style={[styles.highlightTitle, { textAlign, writingDirection }]}>
-                  {t.details.highlights.workReadyTitle}
-                </Text>
-                <Text style={[styles.highlightDesc, { textAlign, writingDirection }]}>
-                  {t.details.highlights.workReadyDesc}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
+              <View style={styles.divider} />
+            </>
+          ) : null}
 
           {/* 04 · About This Space */}
           <View style={[styles.sectionStack, { alignItems: alignStart }]}>
@@ -890,6 +964,11 @@ export default function ApartmentDetailScreen() {
             </Text>
             <NeighborhoodMap
               neighborhood={apartment.neighborhood}
+              latitude={apartment.latitude}
+              longitude={apartment.longitude}
+              airportDistanceLabel={airportDistanceLabel}
+              title={`${apartment.neighborhoodName ?? t.neighborhoods[apartment.neighborhood]} · Addis Ababa`}
+              subtitle={apartment.neighborhoodName ?? t.neighborhoods[apartment.neighborhood]}
               onMapGestureStart={mapScrollLock.onMapGestureStart}
               onMapGestureEnd={mapScrollLock.onMapGestureEnd}
             />
@@ -908,7 +987,7 @@ export default function ApartmentDetailScreen() {
                 <View
                   key={rule.key}
                   style={[styles.ruleRow, { flexDirection: rowDirection }]}>
-                  {rule.icon}
+                  <View style={styles.ruleIcon}>{rule.icon}</View>
                   <Text style={[styles.ruleText, { textAlign, writingDirection }]}>
                     {rule.label}
                   </Text>
@@ -916,9 +995,41 @@ export default function ApartmentDetailScreen() {
               ))}
             </View>
 
+            {safetyDisclosures.length > 0 ? (
+              <View style={styles.safetyDisclosures}>
+                <Text style={[styles.safetyDisclosureTitle, { textAlign, writingDirection }]}>
+                  {t.details.rules.safetyDisclosures}
+                </Text>
+                {safetyDisclosures.map((disclosure) => (
+                  <View
+                    key={disclosure.key}
+                    style={[styles.safetyDisclosureRow, { flexDirection: rowDirection }]}>
+                    <View style={styles.safetyDisclosureIcon}>{disclosure.icon}</View>
+                    <View style={styles.safetyDisclosureCopy}>
+                      <Text style={[styles.safetyDisclosureText, { textAlign, writingDirection }]}>
+                        {disclosure.label}
+                      </Text>
+                      {disclosure.detail ? (
+                        <Text
+                          style={[
+                            styles.safetyDisclosureDetail,
+                            { textAlign, writingDirection },
+                          ]}>
+                          {disclosure.detail}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
             <View style={[styles.cancellationCard, { flexDirection: rowDirection }]}>
-              <ShieldIcon size={22} color={Palette.primary} />
+              <View style={styles.cancellationIcon}>
+                <ShieldIcon size={18} color={Palette.primary} />
+              </View>
               <Text style={[styles.cancellationText, { textAlign, writingDirection }]}>
+                <Text style={styles.cancellationLead}>{t.details.cancellationLead} </Text>
                 {t.details.cancellationBanner}
               </Text>
             </View>
@@ -1423,12 +1534,20 @@ const styles = StyleSheet.create({
     color: Palette.textSecondary,
   },
   rulesList: {
-    gap: Spacing.three,
+    gap: 12,
     width: '100%',
   },
   ruleRow: {
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  ruleIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Palette.primarySoft,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
   },
   ruleText: {
     fontFamily: FontFamilies.regular,
@@ -1439,14 +1558,64 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexShrink: 1,
   },
+  safetyDisclosures: {
+    width: '100%',
+    gap: 8,
+    marginTop: 4,
+  },
+  safetyDisclosureTitle: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textSecondary,
+  },
+  safetyDisclosureRow: {
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  safetyDisclosureIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: Palette.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  safetyDisclosureCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  safetyDisclosureText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textPrimary,
+  },
+  safetyDisclosureDetail: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textSecondary,
+  },
   cancellationCard: {
     width: '100%',
-    backgroundColor: Palette.primarySoft,
+    backgroundColor: Palette.surface,
     borderRadius: Radii.md,
+    borderWidth: 1,
+    borderColor: Palette.border,
     paddingHorizontal: 14,
-    paddingVertical: 15,
+    paddingVertical: 14,
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  cancellationIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Palette.primarySoft,
     alignItems: 'center',
-    gap: 14,
+    justifyContent: 'center',
   },
   cancellationText: {
     fontFamily: FontFamilies.regular,
@@ -1456,6 +1625,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
+  },
+  cancellationLead: {
+    fontFamily: FontFamilies.semiBold,
+    color: Palette.textPrimary,
   },
   reviewsHeaderRow: {
     width: '100%',

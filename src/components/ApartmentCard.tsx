@@ -15,14 +15,24 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
 import { findApartmentById, type Apartment } from '@/data/apartments';
 import { hapticSelection } from '@/utils/haptics';
+import { getNeighborhoodLabel } from '@/utils/neighborhoodLabels';
+
+const CARD_IMAGE_ASPECT_RATIO = 1.82;
+const CARD_NON_IMAGE_HEIGHT = 150;
 
 interface ApartmentCardProps {
   apartment: Apartment;
   width: number;
   onPress: (apartment: Apartment) => void;
+  uniformHeight?: boolean;
 }
 
-export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps) {
+export function ApartmentCard({
+  apartment,
+  width,
+  onPress,
+  uniformHeight = false,
+}: ApartmentCardProps) {
   const { language, t, rowDirection, textAlign, writingDirection } = useLanguage();
   const { isSaved, isSaving, toggleSaved } = useSaved();
   const saved = isSaved(apartment.id);
@@ -30,10 +40,40 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
   const canSave = Boolean(apartment.ownerId) || Boolean(findApartmentById(apartment.id));
   const [saveError, setSaveError] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const subarea = apartment.neighborhoodName?.trim();
+  const normalizeLocation = (value: string) =>
+    value.toLowerCase().replace(/[\s_-]+/g, '');
+  const normalizedSubarea = subarea ? normalizeLocation(subarea) : '';
+  const canonicalNeighborhoodKey =
+    ['fiyalbet', 'feyelbet', 'فيالبيت'].includes(normalizedSubarea)
+      ? 'fiyalBet'
+      : apartment.neighborhood;
+  const canonicalNeighborhood = getNeighborhoodLabel(
+    canonicalNeighborhoodKey,
+    language,
+    t.neighborhoods[canonicalNeighborhoodKey],
+  );
+  const isCanonicalNeighborhood = [
+    canonicalNeighborhoodKey,
+    canonicalNeighborhood,
+    t.neighborhoods[canonicalNeighborhoodKey],
+  ].some((label) => normalizeLocation(label) === normalizedSubarea);
+  const isAlreadyQualified =
+    Boolean(subarea) &&
+    normalizedSubarea.endsWith(normalizeLocation(canonicalNeighborhood));
+  const locationLabel =
+    subarea && !isCanonicalNeighborhood
+      ? isAlreadyQualified
+        ? subarea
+        : `${subarea} · ${canonicalNeighborhood}`
+      : canonicalNeighborhood;
   const gallery = apartment.heroGallery.length > 0
     ? apartment.heroGallery
     : [apartment.image];
   const galleryImageWidth = Math.max(1, width - 16);
+  const cardHeight = uniformHeight
+    ? Math.ceil(galleryImageWidth / CARD_IMAGE_ASPECT_RATIO + CARD_NON_IMAGE_HEIGHT)
+    : undefined;
 
   const scale = useSharedValue(1);
   const animatedCardStyle = useAnimatedStyle(() => ({
@@ -49,8 +89,13 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
   };
 
   return (
-    <Animated.View style={[{ width }, animatedCardStyle]}>
-      <View style={styles.card}>
+    <Animated.View
+      style={[
+        { width },
+        cardHeight !== undefined ? { height: cardHeight } : null,
+        animatedCardStyle,
+      ]}>
+      <View style={[styles.card, cardHeight !== undefined ? styles.fixedHeightCard : null]}>
         <Pressable
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
@@ -58,7 +103,10 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
             hapticSelection();
             onPress(apartment);
           }}
-          style={styles.cardContent}>
+          style={[
+            styles.cardContent,
+            cardHeight !== undefined ? styles.fixedHeightCardContent : null,
+          ]}>
           <View style={styles.photoWrapper}>
             <ScrollView
               horizontal
@@ -93,42 +141,65 @@ export function ApartmentCard({ apartment, width, onPress }: ApartmentCardProps)
             ) : null}
           </View>
 
-          <View style={styles.body}>
-            <View style={styles.headerBlock}>
+          <View style={[styles.body, cardHeight !== undefined ? styles.fixedHeightBody : null]}>
+            <View
+              style={[
+                styles.headerBlock,
+                cardHeight !== undefined ? styles.fixedHeightHeaderBlock : null,
+              ]}>
               <View style={[styles.titlePriceRow, { flexDirection: rowDirection }]}>
-                <Text style={[styles.title, { textAlign, writingDirection }]}>
+                <Text
+                  numberOfLines={2}
+                  ellipsizeMode="tail"
+                  style={[styles.title, { textAlign, writingDirection }]}>
                   {apartment.title[language]}
                 </Text>
 
                 <View style={[styles.priceRow, { flexDirection: rowDirection }]}>
-                  <Text style={styles.priceValue}>${apartment.pricePerNight}</Text>
-                  <Text style={[styles.priceSuffix, { writingDirection }]}>{t.card.perNight}</Text>
+                  <Text numberOfLines={1} style={styles.priceValue}>
+                    ${apartment.pricePerNight}
+                  </Text>
+                  <Text numberOfLines={1} style={[styles.priceSuffix, { writingDirection }]}>
+                    {t.card.perNight}
+                  </Text>
                 </View>
               </View>
 
-              <Text style={[styles.neighborhood, { textAlign, writingDirection }]}>
-                {t.neighborhoods[apartment.neighborhood]}
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[styles.neighborhood, { textAlign, writingDirection }]}>
+                {locationLabel}
               </Text>
             </View>
 
             <View style={[styles.amenitiesRow, { flexDirection: rowDirection }]}>
               <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
                 <BedIcon size={16} color={Palette.textSecondary} />
-                <Text style={[styles.amenityText, { writingDirection }]}>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[styles.amenityText, { writingDirection }]}>
                   {t.card.beds(apartment.beds)}
                 </Text>
               </View>
 
               <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
                 <BathIcon size={16} color={Palette.textSecondary} />
-                <Text style={[styles.amenityText, { writingDirection }]}>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[styles.amenityText, { writingDirection }]}>
                   {t.card.baths(apartment.baths)}
                 </Text>
               </View>
 
               <View style={[styles.amenityPill, { flexDirection: rowDirection }]}>
                 <GuestsIcon size={16} color={Palette.textSecondary} />
-                <Text style={[styles.amenityText, { writingDirection }]}>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[styles.amenityText, { writingDirection }]}>
                   {t.card.guests(apartment.guests)}
                 </Text>
               </View>
@@ -196,8 +267,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.border,
   },
+  fixedHeightCard: {
+    height: '100%',
+  },
   cardContent: {
     gap: Spacing.md,
+  },
+  fixedHeightCardContent: {
+    flex: 1,
   },
   cardPressed: {
     opacity: 0.94,
@@ -205,7 +282,7 @@ const styles = StyleSheet.create({
   },
   photoWrapper: {
     width: '100%',
-    aspectRatio: 1.82,
+    aspectRatio: CARD_IMAGE_ASPECT_RATIO,
     borderRadius: Radii.card,
     overflow: 'hidden',
     backgroundColor: Palette.surfaceMuted,
@@ -238,7 +315,7 @@ const styles = StyleSheet.create({
     top: 7,
     left: 7,
     right: 7,
-    aspectRatio: 1.82,
+    aspectRatio: CARD_IMAGE_ASPECT_RATIO,
     paddingHorizontal: 11,
     paddingTop: 11,
     alignItems: 'flex-start',
@@ -281,15 +358,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     gap: Spacing.md,
   },
+  fixedHeightBody: {
+    flex: 1,
+  },
   headerBlock: {
     gap: Spacing.half,
+  },
+  fixedHeightHeaderBlock: {
+    flex: 1,
   },
   titlePriceRow: {
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
     minWidth: 0,
-    flexWrap: 'wrap',
   },
   title: {
     ...Typography.cardTitle,

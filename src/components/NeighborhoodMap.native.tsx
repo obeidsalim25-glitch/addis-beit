@@ -3,6 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle as SvgCircle, Path } from 'react-native-svg';
 
 import { AppMap } from '@/components/AppMap';
+import { PlaneIcon } from '@/components/DetailIcons';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { SafeText as Text } from '@/components/SafeText';
 import { useLanguage, type NeighborhoodKey } from '@/context/LanguageContext';
@@ -17,6 +18,7 @@ export interface NeighborhoodMapProps {
   longitude?: number;
   title?: string;
   subtitle?: string;
+  airportDistanceLabel?: string;
   height?: number;
   showOpenButton?: boolean;
   editable?: boolean;
@@ -31,6 +33,7 @@ export function NeighborhoodMap({
   longitude,
   title,
   subtitle,
+  airportDistanceLabel,
   height = 220,
   showOpenButton = true,
   editable = false,
@@ -64,7 +67,7 @@ export function NeighborhoodMap({
           latitude={lat}
           longitude={lng}
           title={headingLabel}
-          description={info.landmark[language]}
+          description={subtitle ?? info.landmark[language]}
           zoom={14}
           showAreaCircle
           showOpenButton={false}
@@ -102,6 +105,14 @@ export function NeighborhoodMap({
         <Text style={[styles.distanceText, { textAlign, writingDirection }]}>
           {distanceLabel}
         </Text>
+        {airportDistanceLabel ? (
+          <View style={[styles.airportDistanceRow, { flexDirection: rowDirection }]}>
+            <PlaneIcon size={16} color={Palette.textSecondary} />
+            <Text style={[styles.airportDistanceText, { textAlign, writingDirection }]}>
+              {airportDistanceLabel}
+            </Text>
+          </View>
+        ) : null}
         <Text style={[styles.noteText, { textAlign, writingDirection }]}>
           {t.details.approximateArea}
         </Text>
@@ -169,6 +180,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: Palette.textPrimary,
+  },
+  airportDistanceRow: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  airportDistanceText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.textSecondary,
   },
   noteText: {
     fontFamily: FontFamilies.regular,

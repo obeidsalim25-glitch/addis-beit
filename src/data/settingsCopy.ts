@@ -175,14 +175,19 @@ export interface SettingsCopy {
       reviewedBy: string;
       reviewBody: string;
       phoneTitle: string;
+      phoneInputLabel: string;
+      phoneInputPlaceholder: string;
+      phoneHelper: string;
+      savePhone: string;
+      phoneInvalid: string;
+      phoneSaveError: string;
       dateOfBirthTitle: string;
       completed: string;
       notStarted: string;
-      verify: string;
       readyEyebrow: string;
       readyTitle: string;
       readySubtitle: string;
-      phoneConfirmed: string;
+      phoneAdded: string;
       dateOfBirthConfirmed: string;
       reviewReadiness: string;
       publishing: string;
@@ -217,6 +222,10 @@ export interface SettingsCopy {
     lastNamePlaceholder: string;
     nameError: string;
     idMatchHint: string;
+    phoneLabel: string;
+    phonePlaceholder: string;
+    phoneHelper: string;
+    phoneError: string;
     passwordLabel: string;
     passwordPlaceholder: string;
     passwordRequirementError: string;
@@ -562,16 +571,21 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
         reviewedBy: 'Reviewed by Addis Beit',
         reviewBody:
           "Your listing will be reviewed by the Addis Beit team before going live. We'll reach out on WhatsApp to confirm your details and availability.",
-        phoneTitle: 'Phone number confirmation',
+        phoneTitle: 'Add your phone number',
+        phoneInputLabel: 'Phone number',
+        phoneInputPlaceholder: '9XXXXXXXX',
+        phoneHelper: 'Used for booking & WhatsApp coordination',
+        savePhone: 'Save number',
+        phoneInvalid: 'Enter a valid international phone number.',
+        phoneSaveError: 'Could not save your phone number. Try again.',
         dateOfBirthTitle: 'Date of birth confirmation',
         completed: 'Completed',
         notStarted: 'Not started',
-        verify: 'Verify',
         readyEyebrow: 'YOUR CHECKS ARE COMPLETE',
         readyTitle: 'Your listing is ready for review',
         readySubtitle:
-          'Your phone number is confirmed. The Addis Beit team will review your listing before it goes live.',
-        phoneConfirmed: 'Phone number confirmed',
+          'Your phone number is saved. The Addis Beit team will review your listing before it goes live.',
+        phoneAdded: 'Phone number added',
         dateOfBirthConfirmed: 'Date of birth confirmed',
         reviewReadiness: 'Review readiness',
         publishing: 'Submitting for review…',
@@ -607,6 +621,10 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       lastNamePlaceholder: 'Last name',
       nameError: 'First name and last name is required.',
       idMatchHint: 'Make sure it matches the name on your government ID',
+      phoneLabel: 'Phone number',
+      phonePlaceholder: '912 345 678',
+      phoneHelper: 'Used for booking & WhatsApp coordination',
+      phoneError: 'Enter a valid international phone number.',
       passwordLabel: 'Password',
       passwordPlaceholder: 'Password',
       passwordRequirementError:
@@ -929,16 +947,21 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
         reviewedBy: 'مراجَع من فريق أديس بيت',
         reviewBody:
           'سيراجع فريق أديس بيت إعلانك قبل نشره. سنتواصل معك عبر واتساب لتأكيد التفاصيل ومدى التوفر.',
-        phoneTitle: 'تأكيد رقم الهاتف',
+        phoneTitle: 'أضف رقم هاتفك',
+        phoneInputLabel: 'رقم الهاتف',
+        phoneInputPlaceholder: '9XXXXXXXX',
+        phoneHelper: 'يُستخدم لتنسيق الحجوزات والتواصل عبر واتساب',
+        savePhone: 'حفظ الرقم',
+        phoneInvalid: 'أدخل رقم هاتف دولي صالحًا.',
+        phoneSaveError: 'تعذر حفظ رقم الهاتف. حاول مرة أخرى.',
         dateOfBirthTitle: 'تأكيد تاريخ الميلاد',
         completed: 'مكتمل',
         notStarted: 'لم يبدأ',
-        verify: 'تحقق',
         readyEyebrow: 'اكتملت عناصر التحقق',
         readyTitle: 'إعلانك جاهز للمراجعة',
         readySubtitle:
-          'تم تأكيد رقم هاتفك. سيراجع فريق أديس بيت إعلانك قبل نشره.',
-        phoneConfirmed: 'تم تأكيد رقم الهاتف',
+          'تم حفظ رقم هاتفك. سيراجع فريق أديس بيت إعلانك قبل نشره.',
+        phoneAdded: 'تمت إضافة رقم الهاتف',
         dateOfBirthConfirmed: 'تم تأكيد تاريخ الميلاد',
         reviewReadiness: 'مراجعة الجاهزية',
         publishing: 'جارٍ الإرسال للمراجعة…',
@@ -974,6 +997,10 @@ export const SETTINGS_COPY: Record<Language, SettingsCopy> = {
       lastNamePlaceholder: 'اسم العائلة',
       nameError: 'الاسم الأول واسم العائلة مطلوبان.',
       idMatchHint: 'تأكد من مطابقته للاسم في الهوية الرسمية',
+      phoneLabel: 'رقم الهاتف',
+      phonePlaceholder: '912 345 678',
+      phoneHelper: 'يُستخدم لتنسيق الحجوزات والتواصل عبر واتساب',
+      phoneError: 'أدخل رقم هاتف دولي صالحًا.',
       passwordLabel: 'كلمة المرور',
       passwordPlaceholder: 'كلمة المرور',
       passwordRequirementError:

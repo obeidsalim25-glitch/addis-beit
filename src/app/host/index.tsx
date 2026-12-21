@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import { type Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -24,7 +24,7 @@ import {
 } from '@/components/DetailIcons';
 import { AddisBeitLogoMark } from '@/components/Icons';
 import { SafeText as Text } from '@/components/SafeText';
-import { FullScreenDialog, SpringBottomSheet } from '@/components/SpringBottomSheet';
+import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import {
   getTabBarLayout,
@@ -43,6 +43,7 @@ import { useUser } from '@/context/UserContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { useHostBookingRequests } from '@/hooks/useHostBookingRequests';
+import { getErrorMessage } from '@/utils/errors';
 import { hapticLight } from '@/utils/haptics';
 
 type HostTabKey = 'today' | 'listing' | 'calendar' | 'menu';
@@ -154,11 +155,19 @@ export default function HostHubScreen() {
   const accountName = profile.preferredName.trim() || profile.legalName.trim();
   const accountInitial = Array.from(accountName)[0]?.toLocaleUpperCase() || '';
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!authLoading && profile.isSignedIn) {
+        void reloadListings();
+      }
+    }, [authLoading, profile.isSignedIn, reloadListings]),
+  );
+
   const [activeTab, setActiveTab] = useState<HostTabKey>(
     routeParams.tab === 'today' ? 'today' : 'listing',
   );
   const [selectedListing, setSelectedListing] = useState<HostListing | null>(null);
-  const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
+  const [deletingListing, setDeletingListing] = useState(false);
   const [createSheetVisible, setCreateSheetVisible] = useState(false);
   const [tabBarWidth, setTabBarWidth] = useState(0);
   const [hostCalStart, setHostCalStart] = useState<BookingDate | null>(null);
@@ -234,12 +243,18 @@ export default function HostHubScreen() {
     setSelectedListing(listing);
   };
 
-  const handleConfirmDelete = () => {
-    if (!selectedListing) return;
+  const handleConfirmDelete = async (listing: HostListing) => {
+    if (deletingListing) return;
     hapticLight();
-    deleteListing(selectedListing.id);
-    setDeleteDialogVisible(false);
-    setSelectedListing(null);
+    setDeletingListing(true);
+    try {
+      await deleteListing(listing.id);
+    } catch (error) {
+      console.error('Could not delete listing from the host dashboard.', error);
+      Alert.alert('Unable to delete listing', getErrorMessage(error));
+    } finally {
+      setDeletingListing(false);
+    }
   };
 
   const handleSignOut = async () => {
@@ -415,14 +430,14 @@ export default function HostHubScreen() {
                         <View
                           style={[
                             styles.statusDot,
-                            item.status === 'published' ? styles.dotPublished : styles.dotProgress,
+                            item.status === 'active' ? styles.dotPublished : styles.dotProgress,
                           ]}
                         />
                         <Text style={styles.statusText}>
                           {item.status === 'pending_review'
                             ? 'Pending review'
-                            : item.status === 'published'
-                              ? 'Listed'
+                            : item.status === 'active'
+                              ? 'Active'
                               : 'In progress'}
                         </Text>
                       </View>
@@ -1048,7 +1063,7 @@ export default function HostHubScreen() {
 
       {/* Edit or Delete Bottom Sheet (`1054:3239`) */}
       <SpringBottomSheet
-        visible={!!selectedListing && !deleteDialogVisible}
+        visible={!!selectedListing}
         onClose={() => setSelectedListing(null)}>
         {selectedListing ? (
           <View style={styles.sheetWrap}>
@@ -1083,7 +1098,21 @@ export default function HostHubScreen() {
             <PressableScale
               onPress={() => {
                 hapticLight();
-                setDeleteDialogVisible(true);
+                const listing = selectedListing;
+                setSelectedListing(null);
+                if (!listing) return;
+                Alert.alert(
+                  'Delete this listing?',
+                  'This removes the listing and its saved setup details permanently.',
+                  [
+                    { text: 'Keep listing', style: 'cancel' },
+                    {
+                      text: 'Delete listing',
+                      style: 'destructive',
+                      onPress: () => void handleConfirmDelete(listing),
+                    },
+                  ],
+                );
               }}
               style={styles.textDangerBtn}>
               <Text style={styles.textDangerLabel}>Delete listing</Text>
@@ -1091,29 +1120,6 @@ export default function HostHubScreen() {
           </View>
         ) : null}
       </SpringBottomSheet>
-
-      {/* Delete Confirmation Dialog (`1054:3229`) */}
-      <FullScreenDialog
-        visible={deleteDialogVisible}
-        onClose={() => setDeleteDialogVisible(false)}
-        motion="subtle">
-        <View style={styles.dialogBody}>
-          <Text style={styles.dialogTitle}>Delete this listing?</Text>
-          <Text style={styles.dialogSubtitle}>
-            This removes the listing and its saved setup details permanently.
-          </Text>
-          <View style={styles.dialogActions}>
-            <PressableScale onPress={handleConfirmDelete} style={styles.deleteConfirmBtn}>
-              <Text style={styles.deleteConfirmText}>Delete listing</Text>
-            </PressableScale>
-            <PressableScale
-              onPress={() => setDeleteDialogVisible(false)}
-              style={styles.outlineBtn}>
-              <Text style={styles.outlineBtnText}>Keep listing</Text>
-            </PressableScale>
-          </View>
-        </View>
-      </FullScreenDialog>
 
       {/* Create New Listing Sheet (`1160:4041`) */}
       <SpringBottomSheet
@@ -1934,37 +1940,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.medium,
     fontSize: 15,
     color: '#B42318',
-  },
-  dialogBody: {
-    gap: 12,
-  },
-  dialogTitle: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 20,
-    color: Palette.textPrimary,
-  },
-  dialogSubtitle: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: Palette.textSecondary,
-  },
-  dialogActions: {
-    gap: 10,
-    marginTop: 8,
-  },
-  deleteConfirmBtn: {
-    width: '100%',
-    height: 48,
-    borderRadius: Radii.xs,
-    backgroundColor: '#B42318',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteConfirmText: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 15,
-    color: Palette.textInverse,
   },
   textInput: {
     height: 54,

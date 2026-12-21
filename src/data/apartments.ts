@@ -1,6 +1,7 @@
 import { type ImageProps } from 'expo-image';
 
 import { type NeighborhoodKey } from '@/context/LanguageContext';
+import type { ListingSafetyChecklist } from '@/lib/database.types';
 
 export interface TourCategory {
   key: 'bedroom' | 'livingRoom' | 'kitchenette' | 'fullBathroom' | 'balcony';
@@ -33,6 +34,10 @@ export interface Apartment {
     ar: string;
   };
   neighborhood: NeighborhoodKey;
+  neighborhoodName?: string;
+  latitude?: number;
+  longitude?: number;
+  hasSavedCoordinates?: boolean;
   address?: string;
   checkoutLocation: {
     en: string;
@@ -45,7 +50,11 @@ export interface Apartment {
   baths: number;
   guests: number;
   amenities?: string[];
+  safety?: ListingSafetyChecklist;
+  standardRules?: string[];
   selfCheckIn: boolean;
+  utilitiesReady?: boolean;
+  workReady?: boolean;
   image: ImageProps['source'];
   heroGallery: ImageProps['source'][];
   aboutSummary: {
@@ -84,6 +93,18 @@ export const NEIGHBORHOOD_LOCATIONS: Record<NeighborhoodKey, NeighborhoodLocatio
     landmark: {
       en: 'Bole Medhanialem & Atlas',
       ar: 'بولي مدهانياليم وأطلس',
+    },
+  },
+  fiyalBet: {
+    latitude: 9.0097693,
+    longitude: 38.8523111,
+    airportDistance: {
+      en: 'Fiyal Bet · Addis Ababa',
+      ar: 'فيال بيت · أديس أبابا',
+    },
+    landmark: {
+      en: 'Fiyal Bet',
+      ar: 'فيال بيت',
     },
   },
   kazanchis: {
@@ -125,16 +146,24 @@ export const NEIGHBORHOOD_LOCATIONS: Record<NeighborhoodKey, NeighborhoodLocatio
 };
 
 export function inferNeighborhoodFromAddress(address: string): NeighborhoodKey {
-  const normalizedAddress = address.toLowerCase();
+  const normalizedAddress = address.toLowerCase().replace(/[\s_-]+/g, '');
 
+  if (
+    normalizedAddress.includes('fiyalbet') ||
+    normalizedAddress.includes('feyelbet') ||
+    normalizedAddress.includes('فيالبيت')
+  ) {
+    return 'fiyalBet';
+  }
   if (normalizedAddress.includes('kazanchis')) return 'kazanchis';
   if (normalizedAddress.includes('cmc')) return 'cmc';
-  if (normalizedAddress.includes('old airport')) return 'oldAirport';
+  if (normalizedAddress.includes('oldairport')) return 'oldAirport';
   return 'bole';
 }
 
-export const APARTMENT_IMAGES: Record<'bole' | 'kazanchis' | 'cmc' | 'oldAirport', ImageProps['source']> = {
+export const APARTMENT_IMAGES: Record<NeighborhoodKey, ImageProps['source']> = {
   bole: require('@/assets/images/apartments/bole.png'),
+  fiyalBet: require('@/assets/images/tour/hero-1.png'),
   kazanchis: require('@/assets/images/apartments/kazanchis.png'),
   cmc: require('@/assets/images/apartments/cmc.png'),
   oldAirport: require('@/assets/images/apartments/old-airport.png'),
@@ -643,26 +672,11 @@ export function getApartmentById(id: string | undefined): Apartment {
 }
 
 export function getApartmentsByCategory(
-  category: 'relevant' | 'bole' | 'kazanchis',
+  category: 'relevant' | NeighborhoodKey,
   apartments: Apartment[] = APARTMENTS,
 ): Apartment[] {
-  if (category === 'bole') {
-    return [
-      ...apartments.filter((item) => item.neighborhood === 'bole'),
-      ...apartments.filter(
-        (item) => item.neighborhood !== 'bole' && item.categories.includes('bole'),
-      ),
-    ];
+  if (category === 'relevant') {
+    return apartments.filter((item) => item.categories.includes('relevant'));
   }
-
-  if (category === 'kazanchis') {
-    return [
-      ...apartments.filter((item) => item.neighborhood === 'kazanchis'),
-      ...apartments.filter(
-        (item) => item.neighborhood !== 'kazanchis' && item.categories.includes('kazanchis'),
-      ),
-    ];
-  }
-
-  return apartments.filter((item) => item.categories.includes('relevant'));
+  return apartments.filter((item) => item.neighborhood === category);
 }

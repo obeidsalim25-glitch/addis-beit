@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
@@ -16,19 +16,22 @@ interface RegisteredPushToken {
   language: Language;
 }
 
-function removePushToken(registration: RegisteredPushToken): void {
-  void (async () => {
-    try {
-      const { error } = await supabase
-        .from('push_tokens')
-        .delete()
-        .eq('user_id', registration.userId)
-        .eq('expo_push_token', registration.token);
-      if (error) throw error;
-    } catch (error) {
-      console.error('Unable to remove the signed-out push token.', error);
-    }
-  })();
+async function removePushToken(
+  registration: RegisteredPushToken,
+  session: { user: { id: string } } | null,
+): Promise<void> {
+  if (!session?.user || session.user.id !== registration.userId) return;
+
+  try {
+    const { error } = await supabase
+      .from('push_tokens')
+      .delete()
+      .eq('user_id', registration.userId)
+      .eq('expo_push_token', registration.token);
+    if (error) throw error;
+  } catch (error) {
+    console.error('Unable to remove the signed-out push token.', error);
+  }
 }
 
 async function setPushTokenEnabled(
@@ -59,12 +62,24 @@ async function disableCurrentDevicePushToken(userId: string): Promise<void> {
 }
 
 export function usePushNotifications(): void {
-  const { session, loading: authLoading } = useAuth();
+  const { session, loading: authLoading, registerBeforeSignOut } = useAuth();
   const { profile, hydrated: profileHydrated } = useUser();
   const { language } = useLanguage();
   const userId = session?.user.id;
   const currentLanguage = useRef(language);
   const registeredToken = useRef<RegisteredPushToken | null>(null);
+  const removeRegisteredTokenBeforeSignOut = useCallback(async () => {
+    const registration = registeredToken.current;
+    if (!session?.user || !registration || registration.userId !== session.user.id) return;
+
+    await removePushToken(registration, session);
+    registeredToken.current = null;
+  }, [session]);
+
+  useEffect(
+    () => registerBeforeSignOut(removeRegisteredTokenBeforeSignOut),
+    [registerBeforeSignOut, removeRegisteredTokenBeforeSignOut],
+  );
 
   useEffect(() => {
     currentLanguage.current = language;
@@ -76,14 +91,14 @@ export function usePushNotifications(): void {
       registeredToken.current &&
       registeredToken.current.userId !== userId
     ) {
-      removePushToken(registeredToken.current);
+      void removePushToken(registeredToken.current, session);
       registeredToken.current = null;
     }
     if (!userId) {
       const previousRegistration = registeredToken.current;
       registeredToken.current = null;
       if (previousRegistration) {
-        removePushToken(previousRegistration);
+        void removePushToken(previousRegistration, session);
       }
       return;
     }
@@ -154,14 +169,15 @@ export function usePushNotifications(): void {
         );
         if (error) throw error;
         if (!active) {
-          const { error: deleteError } = await supabase
-            .from('push_tokens')
-            .delete()
-            .eq('user_id', userId)
-            .eq('expo_push_token', token);
-          if (deleteError) {
-            console.error('Unable to remove the signed-out push token.', deleteError);
-          }
+          const {
+            data: { session: activeSession },
+            error: sessionError,
+          } = await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          await removePushToken(
+            { userId, token, language: tokenLanguage },
+            activeSession,
+          );
           return;
         }
         const registration = {
@@ -194,7 +210,7 @@ export function usePushNotifications(): void {
     return () => {
       active = false;
     };
-  }, [authLoading, profile.notificationsEnabled, profileHydrated, userId]);
+  }, [authLoading, profile.notificationsEnabled, profileHydrated, session, userId]);
 
   useEffect(() => {
     const registration = registeredToken.current;

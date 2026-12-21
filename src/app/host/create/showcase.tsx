@@ -193,6 +193,8 @@ const TITLE_SUGGESTIONS = [
 const STORY_TEMPLATE =
   'Settle into a sunlit furnished residence with space to unwind, reliable high-speed Wi-Fi, and easy access to cafés and dining in Addis Ababa.';
 
+const MAX_LISTING_PHOTOS = 24;
+
 function PersonalityGlyph({ icon, selected }: { icon: string; selected: boolean }) {
   const color = selected ? Palette.primary : Palette.textPrimary;
   return (
@@ -256,11 +258,11 @@ export default function HostCreateShowcaseScreen() {
   const [busyAction, setBusyAction] = useState<'gallery' | 'camera' | null>(null);
   const [pickerError, setPickerError] = useState('');
   const selectedPhotos = resolveHostListingPhotos(draft);
-  const remainingPhotoCount = Math.max(0, 12 - selectedPhotos.length);
+  const remainingPhotoCount = Math.max(0, MAX_LISTING_PHOTOS - selectedPhotos.length);
   const photoCounterLabel =
     language === 'ar'
-      ? `${selectedPhotos.length} / 12 صور`
-      : `${selectedPhotos.length} / 12 Photos`;
+      ? `${selectedPhotos.length} / ${MAX_LISTING_PHOTOS} صور`
+      : `${selectedPhotos.length} / ${MAX_LISTING_PHOTOS} Photos`;
   const photoTourCopy =
     language === 'ar'
       ? {
@@ -282,12 +284,13 @@ export default function HostCreateShowcaseScreen() {
   const photoCategories: { id: HostPhotoCategory; label: string }[] = [
     { id: 'livingRoom', label: t.photoTour.sections.livingRoom },
     { id: 'bedroom', label: t.photoTour.sections.bedroom },
+    { id: 'kitchen', label: t.photoTour.sections.kitchen },
     { id: 'fullBathroom', label: t.photoTour.sections.fullBathroom },
     { id: 'additionalPhotos', label: t.photoTour.sections.additionalPhotos },
   ];
 
-  const getPhotoCategory = (uri: string): HostPhotoCategory =>
-    draft.photoCategories?.[uri] ?? 'additionalPhotos';
+  const getPhotoCategory = (uri: string): HostPhotoCategory | null =>
+    draft.photoCategories?.[uri] ?? null;
   const getPhotosForCategory = (category: HostPhotoCategory) =>
     selectedPhotos.filter((photo) => getPhotoCategory(photo.uri) === category);
 
@@ -844,13 +847,15 @@ export default function HostCreateShowcaseScreen() {
                         accessibilityLabel={`${isAssigned ? photoTourCopy.assigned : photoTourCopy.add}: ${photoTourCopy.photo} ${index + 1}`}
                         accessibilityState={{ selected: isAssigned }}
                         onPress={() => {
-                          if (isAssigned) return;
                           hapticLight();
+                          const photoCategories = { ...draft.photoCategories };
+                          if (isAssigned) {
+                            delete photoCategories[photo.uri];
+                          } else {
+                            photoCategories[photo.uri] = activePhotoCategory;
+                          }
                           updateDraft({
-                            photoCategories: {
-                              ...draft.photoCategories,
-                              [photo.uri]: activePhotoCategory,
-                            },
+                            photoCategories,
                           });
                         }}
                         style={styles.photoAssignmentCard}>
@@ -955,7 +960,10 @@ export default function HostCreateShowcaseScreen() {
                 )}
                 <View style={styles.previewBody}>
                   <Text style={styles.previewLocation}>
-                    {draft.address.street || 'Bole'} · {draft.address.city || 'Addis Ababa'}
+                    {[draft.address.street, draft.address.city]
+                      .map((part) => part.trim())
+                      .filter(Boolean)
+                      .join(' · ') || 'Addis Ababa'}
                   </Text>
                   <Text style={styles.previewTitle}>
                     {draft.title.trim() || 'Your listing title appears here'}

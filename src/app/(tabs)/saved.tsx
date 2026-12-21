@@ -26,6 +26,7 @@ import { hapticLight, hapticSelection } from '@/utils/haptics';
 const SAVED_FILTERS: FilterNeighborhood[] = [
   'all',
   'bole',
+  'fiyalBet',
   'kazanchis',
   'cmc',
   'oldAirport',

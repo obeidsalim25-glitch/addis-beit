@@ -71,6 +71,7 @@ const WHATSAPP_GUEST_URL = buildWhatsAppContactUrl(
 const QUICK_NEIGHBORHOODS: FilterNeighborhood[] = [
   'all',
   'bole',
+  'fiyalBet',
   'kazanchis',
   'cmc',
   'oldAirport',
@@ -164,6 +165,7 @@ function ApartmentCarousel({
             <ApartmentCard
               apartment={item}
               width={cardWidth}
+              uniformHeight
               onPress={onCardPress}
             />
           </Animated.View>
@@ -247,6 +249,10 @@ export default function ExploreScreen() {
   );
   const boleApartments = useMemo(
     () => getApartmentsByCategory('bole', allApartments),
+    [allApartments],
+  );
+  const fiyalBetApartments = useMemo(
+    () => getApartmentsByCategory('fiyalBet', allApartments),
     [allApartments],
   );
   const kazanchisApartments = useMemo(
@@ -585,6 +591,15 @@ export default function ExploreScreen() {
               cardWidth={cardWidth}
               onCardPress={handleApartmentPress}
             />
+
+            {fiyalBetApartments.length > 0 ? (
+              <ApartmentCarousel
+                title={t.sections.popularFiyalBet}
+                apartments={fiyalBetApartments}
+                cardWidth={cardWidth}
+                onCardPress={handleApartmentPress}
+              />
+            ) : null}
 
             <ApartmentCarousel
               title={t.sections.popularKazanchis}

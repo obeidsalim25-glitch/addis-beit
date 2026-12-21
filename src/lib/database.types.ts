@@ -17,6 +17,19 @@ export type NotificationType =
   | 'booking_declined'
   | 'listing_approved';
 
+export interface ListingSafetyChecklist {
+  outdoorCameras: boolean;
+  outdoorCameraDetails: string;
+  noiseMonitor: boolean;
+  weapons: boolean;
+}
+
+export type StandardRulesValue =
+  | string[]
+  | Record<string, unknown>
+  | string
+  | null;
+
 export interface Database {
   __InternalSupabase: {
     PostgrestVersion: '12';
@@ -56,6 +69,9 @@ export interface Database {
           max_guests: number;
           amenities: string[];
           images: string[];
+          photo_categories: Record<string, string | string[]>;
+          safety: ListingSafetyChecklist;
+          standard_rules: StandardRulesValue;
           nightly_rate: number;
           weekend_rate: number;
           currency: string;
@@ -79,6 +95,9 @@ export interface Database {
           max_guests?: number;
           amenities?: string[];
           images?: string[];
+          photo_categories?: Record<string, string | string[]>;
+          safety?: ListingSafetyChecklist;
+          standard_rules?: StandardRulesValue;
           nightly_rate?: number;
           weekend_rate?: number;
           currency?: string;

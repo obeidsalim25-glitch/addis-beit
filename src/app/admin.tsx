@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { CalendarOutlineIcon, HomeSmallIcon } from '@/components/DetailIcons';
+import { NeighborhoodMap } from '@/components/NeighborhoodMap';
 import { SafeText as Text } from '@/components/SafeText';
 import { SettingsHeader } from '@/components/SettingsHeader';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
@@ -20,8 +22,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+import { inferNeighborhoodFromAddress } from '@/data/apartments';
+import { getListingLocationLabel } from '@/data/listings';
 import { getErrorMessage } from '@/utils/errors';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
+import { normalizeStandardRules } from '@/utils/houseRules';
 
 type BookingRow = Database['public']['Tables']['bookings']['Row'];
 type AdminBooking = Pick<
@@ -47,14 +52,50 @@ type AdminBooking = Pick<
 type BookingAction = 'deposit' | 'host-payout';
 type BookingFilter = 'all' | 'pending' | 'confirmed' | 'cancelled';
 type AdminTab = 'bookings' | 'listings';
-type AdminListing = Pick<
-  Database['public']['Tables']['listings']['Row'],
-  'id' | 'title' | 'neighborhood' | 'nightly_rate' | 'currency' | 'images' | 'status'
->;
+type AdminListing = Omit<
+  Pick<
+    Database['public']['Tables']['listings']['Row'],
+    | 'id'
+    | 'title'
+    | 'neighborhood'
+    | 'address'
+    | 'latitude'
+    | 'longitude'
+    | 'description'
+    | 'max_guests'
+    | 'bedrooms'
+    | 'beds'
+    | 'bathrooms'
+    | 'amenities'
+    | 'photo_categories'
+    | 'safety'
+    | 'standard_rules'
+    | 'nightly_rate'
+    | 'currency'
+    | 'images'
+    | 'status'
+  >,
+  'standard_rules'
+> & {
+  standard_rules: string[];
+};
 type AdminItem = AdminBooking | AdminListing;
 
 const BOOKINGS_PAGE_SIZE = 500;
 const LISTINGS_PAGE_SIZE = 500;
+const ADMIN_BACKGROUND = '#F3F5F4';
+const ADMIN_CARD_BACKGROUND = '#FFFFFF';
+const ADMIN_CARD_BORDER = '#E3E8E5';
+const ADMIN_SEGMENT_TRACK = '#E6EBE8';
+const ADMIN_FOREST_GREEN = '#14532D';
+const ADMIN_ATTENTION = '#9A6700';
+const ADMIN_CARD_SHADOW = {
+  shadowColor: '#15231B',
+  shadowOffset: { width: 0, height: 1 },
+  shadowOpacity: 0.035,
+  shadowRadius: 4,
+  elevation: 1,
+};
 
 function formatBookingDate(value: string): string {
   const date = new Date(`${value}T12:00:00`);
@@ -110,6 +151,27 @@ export default function AdminBookingsScreen() {
         listingEmptySubtitle: 'ستظهر هنا القوائم الجديدة التي يرسلها المضيفون.',
         listingLoadError: 'تعذر تحميل القوائم',
         listingUpdateError: 'تعذر تحديث القائمة',
+        viewDetails: 'عرض التفاصيل',
+        photos: 'الصور',
+        photosUnavailable: 'لا توجد صور مرفوعة',
+        description: 'الوصف',
+        mapPinUnavailable: 'لم يتم حفظ دبوس الخريطة',
+        guests: 'الضيوف',
+        bedrooms: 'غرف النوم',
+        beds: 'الأسرّة',
+        bathrooms: 'الحمامات',
+        amenities: 'وسائل الراحة المختارة',
+        noAmenities: 'لم يحدد المضيف وسائل راحة.',
+        houseRules: 'قواعد المنزل المختارة',
+        noHouseRules: 'لم يحدد المضيف قواعد للمنزل.',
+        noSmoking: 'ممنوع التدخين',
+        noParties: 'ممنوع إقامة الحفلات أو الفعاليات',
+        quietHours: 'الهدوء بعد الساعة 10 مساءً',
+        safetyDisclosures: 'إفصاحات السلامة',
+        noSafetyDisclosures: 'لم يحدد المضيف إفصاحات للسلامة.',
+        outdoorCameras: 'كاميرات مراقبة خارجية',
+        noiseMonitor: 'جهاز مراقبة مستوى الضوضاء',
+        weapons: 'أسلحة في العقار',
         pendingDeposits: 'العربون المعلّق',
         payoutsDue: 'مستحقات المضيفين',
         filters: {
@@ -161,6 +223,27 @@ export default function AdminBookingsScreen() {
         listingEmptySubtitle: 'New host submissions will appear here.',
         listingLoadError: 'Unable to load listings',
         listingUpdateError: 'Unable to update listing',
+        viewDetails: 'View details',
+        photos: 'Photos',
+        photosUnavailable: 'No photos uploaded',
+        description: 'Description',
+        mapPinUnavailable: 'No map pin was saved',
+        guests: 'Guests',
+        bedrooms: 'Bedrooms',
+        beds: 'Beds',
+        bathrooms: 'Bathrooms',
+        amenities: 'Selected amenities',
+        noAmenities: 'No amenities selected by the host.',
+        houseRules: 'Selected house rules',
+        noHouseRules: 'No house rules selected by the host.',
+        noSmoking: 'No smoking',
+        noParties: 'No parties or events',
+        quietHours: 'Quiet hours after 10 PM',
+        safetyDisclosures: 'Safety disclosures',
+        noSafetyDisclosures: 'No safety disclosures selected by the host.',
+        outdoorCameras: 'Outdoor security cameras',
+        noiseMonitor: 'Noise-level monitor',
+        weapons: 'Weapons on the property',
         pendingDeposits: 'Pending Deposits',
         payoutsDue: 'Payouts Due',
         filters: {
@@ -197,10 +280,16 @@ export default function AdminBookingsScreen() {
         returnToProfile: 'Return to Profile',
         currencyUnavailable: 'Currency unavailable',
       };
+  const houseRuleLabels: Record<string, string> = {
+    'No smoking': copy.noSmoking,
+    'No parties or events': copy.noParties,
+    'Quiet hours after 10 PM': copy.quietHours,
+  };
   const isAdmin = profile?.is_admin === true;
   const [activeTab, setActiveTab] = useState<AdminTab>('bookings');
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [pendingListings, setPendingListings] = useState<AdminListing[]>([]);
+  const [previewListing, setPreviewListing] = useState<AdminListing | null>(null);
   const [selectedFilter, setSelectedFilter] = useState<BookingFilter>('all');
   const [loading, setLoading] = useState(true);
   const [listingsLoading, setListingsLoading] = useState(true);
@@ -287,14 +376,21 @@ export default function AdminBookingsScreen() {
     while (true) {
       const { data, error } = await supabase
         .from('listings')
-        .select('id, title, neighborhood, nightly_rate, currency, images, status')
+        .select(
+          'id, title, neighborhood, address, latitude, longitude, description, max_guests, bedrooms, beds, bathrooms, amenities, photo_categories, safety, standard_rules, nightly_rate, currency, images, status',
+        )
         .eq('status', 'pending_review')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .range(offset, offset + LISTINGS_PAGE_SIZE - 1);
 
       if (error) throw error;
-      allListings.push(...data);
+      allListings.push(
+        ...data.map((listing) => ({
+          ...listing,
+          standard_rules: normalizeStandardRules(listing.standard_rules),
+        })),
+      );
       if (data.length < LISTINGS_PAGE_SIZE) break;
       offset += LISTINGS_PAGE_SIZE;
     }
@@ -467,11 +563,32 @@ export default function AdminBookingsScreen() {
               {item.listing?.neighborhood ?? copy.neighborhoodUnavailable}
             </Text>
           </View>
-          <View style={styles.bookingStatusBadge}>
-            <Text style={[styles.bookingStatusLabel, { writingDirection }]}>
-              {copy.status}
-            </Text>
-            <Text style={[styles.bookingStatusBadgeText, { writingDirection }]}>
+          <View
+            style={[
+              styles.bookingStatusBadge,
+              { flexDirection: rowDirection },
+              item.status === 'pending'
+                ? styles.bookingStatusPending
+                : item.status === 'confirmed'
+                  ? styles.bookingStatusConfirmed
+                  : styles.bookingStatusOther,
+            ]}>
+            <View
+              style={[
+                styles.bookingStatusDot,
+                item.status === 'pending'
+                  ? styles.bookingStatusDotPending
+                  : item.status === 'confirmed'
+                    ? styles.bookingStatusDotConfirmed
+                    : styles.bookingStatusDotOther,
+              ]}
+            />
+            <Text
+              style={[
+                styles.bookingStatusBadgeText,
+                item.status === 'pending' && styles.bookingStatusPendingText,
+                { writingDirection },
+              ]}>
               {formatBookingStatus(item.status, isArabic)}
             </Text>
           </View>
@@ -566,7 +683,7 @@ export default function AdminBookingsScreen() {
               styles.depositButton,
               (actionsDisabled || depositReceived) && styles.disabledButton,
             ]}>
-            <Text style={[styles.depositButtonText, { writingDirection }]}>
+            <Text numberOfLines={2} style={[styles.depositButtonText, { writingDirection }]}>
               {copy.markDepositReceived}
             </Text>
           </PressableScale>
@@ -580,7 +697,7 @@ export default function AdminBookingsScreen() {
               styles.payoutButton,
               (actionsDisabled || hostPaid) && styles.disabledButton,
             ]}>
-            <Text style={[styles.payoutButtonText, { writingDirection }]}>
+            <Text numberOfLines={2} style={[styles.payoutButtonText, { writingDirection }]}>
               {copy.markHostPaid}
             </Text>
           </PressableScale>
@@ -613,7 +730,7 @@ export default function AdminBookingsScreen() {
               {item.title}
             </Text>
             <Text style={[styles.neighborhood, { textAlign, writingDirection }]}>
-              {item.neighborhood ?? copy.neighborhoodUnavailable}
+              {getListingLocationLabel(item.neighborhood, item.address)}
             </Text>
             <Text style={[styles.reviewPrice, { textAlign, writingDirection }]}>
               {formatAmount(item.nightly_rate, item.currency)} {copy.perNight}
@@ -633,19 +750,28 @@ export default function AdminBookingsScreen() {
             </View>
           </View>
         </View>
+        <PressableScale
+          accessibilityRole="button"
+          onPress={() => setPreviewListing(item)}
+          style={styles.viewDetailsButton}>
+          <Text style={[styles.viewDetailsButtonText, { writingDirection }]}>
+            {copy.viewDetails}
+          </Text>
+        </PressableScale>
         {listingActionError?.listingId === item.id ? (
           <Text style={[styles.errorText, { textAlign, writingDirection }]}>
             {copy.listingUpdateError}: {listingActionError.message}
           </Text>
         ) : null}
-        <View style={[styles.reviewActions, { flexDirection: rowDirection }]}>
+        <View style={[styles.reviewActions, { flexDirection: 'row' }]}>
           <PressableScale
             accessibilityRole="button"
             accessibilityState={{ disabled: actionsDisabled }}
             disabled={actionsDisabled}
             onPress={() => void updateListingStatus(item.id, 'approve')}
+            containerStyle={styles.reviewActionContainer}
             style={[
-              styles.actionButton,
+              styles.reviewActionButton,
               styles.approveButton,
               actionsDisabled && styles.disabledButton,
             ]}>
@@ -662,8 +788,9 @@ export default function AdminBookingsScreen() {
             accessibilityState={{ disabled: actionsDisabled }}
             disabled={actionsDisabled}
             onPress={() => void updateListingStatus(item.id, 'hide')}
+            containerStyle={styles.reviewActionContainer}
             style={[
-              styles.actionButton,
+              styles.reviewActionButton,
               styles.hideButton,
               actionsDisabled && styles.disabledButton,
             ]}>
@@ -775,7 +902,13 @@ export default function AdminBookingsScreen() {
                       <React.Fragment key={item.key}>
                         {index > 0 ? <View style={styles.summaryDivider} /> : null}
                         <View style={styles.summaryMetric}>
-                          <Text style={styles.summaryValue}>
+                          <Text
+                            style={[
+                              styles.summaryValue,
+                              item.key !== 'bookings' &&
+                                item.count > 0 &&
+                                styles.summaryValueAttention,
+                            ]}>
                             {loading && bookings.length === 0
                               ? '—'
                               : item.count.toLocaleString('en-US')}
@@ -795,6 +928,7 @@ export default function AdminBookingsScreen() {
                   <ScrollView
                     key={isArabic ? 'booking-filters-rtl' : 'booking-filters-ltr'}
                     horizontal
+                    style={styles.filterScroll}
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={[
                       styles.filterContent,
@@ -863,7 +997,7 @@ export default function AdminBookingsScreen() {
                 </View>
               ) : (
                 <View style={styles.emptyStateWrap}>
-                  <View style={styles.emptyStateCard}>
+                  <View style={styles.emptyStateContent}>
                     <View style={styles.emptyIconCircle}>
                       <View
                         accessibilityElementsHidden
@@ -871,25 +1005,28 @@ export default function AdminBookingsScreen() {
                         <CalendarOutlineIcon size={24} color={Palette.primary} />
                       </View>
                     </View>
-                    <Text
-                      style={[
-                        styles.emptyTitle,
-                        { textAlign: 'center', writingDirection },
-                      ]}>
-                      {bookings.length === 0 ? copy.emptyTitle : copy.noMatchesTitle}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.emptySubtitle,
-                        { textAlign: 'center', writingDirection },
-                      ]}>
-                      {bookings.length === 0
-                        ? copy.emptySubtitle
-                        : copy.noMatchesSubtitle}
-                    </Text>
+                    <View style={styles.emptyStateCopy}>
+                      <Text
+                        style={[
+                          styles.emptyTitle,
+                          { textAlign: 'center', writingDirection },
+                        ]}>
+                        {bookings.length === 0 ? copy.emptyTitle : copy.noMatchesTitle}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.emptySubtitle,
+                          { textAlign: 'center', writingDirection },
+                        ]}>
+                        {bookings.length === 0
+                          ? copy.emptySubtitle
+                          : copy.noMatchesSubtitle}
+                      </Text>
+                    </View>
                     <PressableScale
                       accessibilityRole="button"
                       onPress={refreshBookings}
+                      containerStyle={styles.emptyRefreshContainer}
                       style={styles.emptyRefreshButton}>
                       <Text style={[styles.emptyRefreshText, { writingDirection }]}>
                         {copy.refresh}
@@ -916,7 +1053,7 @@ export default function AdminBookingsScreen() {
               </View>
             ) : (
               <View style={styles.emptyStateWrap}>
-                <View style={styles.emptyStateCard}>
+                <View style={styles.emptyStateContent}>
                   <View style={styles.emptyIconCircle}>
                     <View
                       accessibilityElementsHidden
@@ -924,23 +1061,26 @@ export default function AdminBookingsScreen() {
                       <HomeSmallIcon size={26} color={Palette.primary} />
                     </View>
                   </View>
-                  <Text
-                    style={[
-                      styles.emptyTitle,
-                      { textAlign: 'center', writingDirection },
-                    ]}>
-                    {copy.listingEmptyTitle}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.emptySubtitle,
-                      { textAlign: 'center', writingDirection },
-                    ]}>
-                    {copy.listingEmptySubtitle}
-                  </Text>
+                  <View style={styles.emptyStateCopy}>
+                    <Text
+                      style={[
+                        styles.emptyTitle,
+                        { textAlign: 'center', writingDirection },
+                      ]}>
+                      {copy.listingEmptyTitle}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.emptySubtitle,
+                        { textAlign: 'center', writingDirection },
+                      ]}>
+                      {copy.listingEmptySubtitle}
+                    </Text>
+                  </View>
                   <PressableScale
                     accessibilityRole="button"
                     onPress={refreshListings}
+                    containerStyle={styles.emptyRefreshContainer}
                     style={styles.emptyRefreshButton}>
                     <Text style={[styles.emptyRefreshText, { writingDirection }]}>
                       {copy.refresh}
@@ -952,6 +1092,199 @@ export default function AdminBookingsScreen() {
           }
         />
       )}
+      <Modal
+        visible={previewListing !== null}
+        animationType="slide"
+        onRequestClose={() => setPreviewListing(null)}>
+        {previewListing ? (
+          <View
+            style={[
+              styles.previewModal,
+              {
+                paddingTop: insets.top + 8,
+                paddingBottom: Math.max(insets.bottom, Spacing.base),
+              },
+            ]}>
+            <View style={[styles.previewHeader, { flexDirection: rowDirection }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.previewTitle, { textAlign, writingDirection }]}>
+                {previewListing.title}
+              </Text>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={isArabic ? 'إغلاق' : 'Close listing details'}
+                onPress={() => setPreviewListing(null)}
+                style={styles.previewCloseButton}>
+                <Text style={styles.previewCloseText}>×</Text>
+              </PressableScale>
+            </View>
+            <ScrollView
+              contentContainerStyle={styles.previewContent}
+              showsVerticalScrollIndicator={false}>
+              <Text style={[styles.previewSectionTitle, { textAlign, writingDirection }]}>
+                {copy.photos}
+              </Text>
+              {previewListing.images.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.previewPhotos}>
+                  {previewListing.images.map((uri, index) => (
+                    <Image
+                      key={`${previewListing.id}-photo-${index}`}
+                      source={{ uri }}
+                      style={styles.previewPhoto}
+                      contentFit="cover"
+                    />
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                  {copy.photosUnavailable}
+                </Text>
+              )}
+
+              <View style={styles.previewSection}>
+                <Text style={[styles.previewSectionTitle, { textAlign, writingDirection }]}>
+                  {previewListing.neighborhood ?? copy.neighborhoodUnavailable}
+                </Text>
+                {previewListing.latitude !== null && previewListing.longitude !== null ? (
+                  <>
+                    <NeighborhoodMap
+                      neighborhood={inferNeighborhoodFromAddress(
+                        `${previewListing.neighborhood ?? ''} ${previewListing.address ?? ''}`,
+                      )}
+                      latitude={previewListing.latitude}
+                      longitude={previewListing.longitude}
+                      title={`${previewListing.neighborhood ?? copy.neighborhoodUnavailable} · Addis Ababa`}
+                      subtitle={previewListing.address ?? previewListing.neighborhood ?? ''}
+                    />
+                    <Text style={[styles.previewCoordinate, { textAlign, writingDirection }]}>
+                      {previewListing.latitude.toFixed(5)}, {previewListing.longitude.toFixed(5)}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                    {copy.mapPinUnavailable}
+                  </Text>
+                )}
+              </View>
+
+              <View style={styles.previewSection}>
+                <Text style={[styles.previewMeta, { textAlign, writingDirection }]}>
+                  {formatAmount(previewListing.nightly_rate, previewListing.currency)} {copy.perNight}
+                </Text>
+                {[
+                  [copy.guests, previewListing.max_guests],
+                  [copy.bedrooms, previewListing.bedrooms],
+                  [copy.beds, previewListing.beds],
+                  [copy.bathrooms, previewListing.bathrooms],
+                ].map(([label, count]) => (
+                  <Text
+                    key={label}
+                    style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                    {label}: {count}
+                  </Text>
+                ))}
+              </View>
+
+              <View style={styles.previewSection}>
+                <Text style={[styles.previewSectionTitle, { textAlign, writingDirection }]}>
+                  {copy.description}
+                </Text>
+                <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                  {previewListing.description || '—'}
+                </Text>
+              </View>
+
+              <View style={styles.previewSection}>
+                <Text style={[styles.previewSectionTitle, { textAlign, writingDirection }]}>
+                  {copy.amenities}
+                </Text>
+                {previewListing.amenities.length > 0 ? (
+                  <View style={[styles.previewAmenities, { flexDirection: rowDirection }]}>
+                    {previewListing.amenities.map((amenity) => (
+                      <View key={amenity} style={styles.previewAmenity}>
+                        <Text style={[styles.previewAmenityText, { writingDirection }]}>
+                          {amenity}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                    {copy.noAmenities}
+                  </Text>
+                )}
+              </View>
+
+              <View style={styles.previewSection}>
+                <Text style={[styles.previewSectionTitle, { textAlign, writingDirection }]}>
+                  {copy.houseRules}
+                </Text>
+                {previewListing.standard_rules.length > 0 ? (
+                  <View style={[styles.previewAmenities, { flexDirection: rowDirection }]}>
+                    {previewListing.standard_rules.map((rule) => (
+                      <View key={rule} style={styles.previewAmenity}>
+                        <Text style={[styles.previewAmenityText, { writingDirection }]}>
+                          {houseRuleLabels[rule] ?? rule}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                    {copy.noHouseRules}
+                  </Text>
+                )}
+              </View>
+
+              <View style={styles.previewSection}>
+                <Text style={[styles.previewSectionTitle, { textAlign, writingDirection }]}>
+                  {copy.safetyDisclosures}
+                </Text>
+                {previewListing.safety.outdoorCameras ||
+                previewListing.safety.noiseMonitor ||
+                previewListing.safety.weapons ? (
+                  <View style={styles.previewSafetyList}>
+                    {previewListing.safety.outdoorCameras ? (
+                      <View>
+                        <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                          {copy.outdoorCameras}
+                        </Text>
+                        {previewListing.safety.outdoorCameraDetails.trim() ? (
+                          <Text
+                            style={[
+                              styles.previewSafetyDetail,
+                              { textAlign, writingDirection },
+                            ]}>
+                            {previewListing.safety.outdoorCameraDetails}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                    {previewListing.safety.noiseMonitor ? (
+                      <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                        {copy.noiseMonitor}
+                      </Text>
+                    ) : null}
+                    {previewListing.safety.weapons ? (
+                      <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                        {copy.weapons}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : (
+                  <Text style={[styles.previewBodyText, { textAlign, writingDirection }]}>
+                    {copy.noSafetyDisclosures}
+                  </Text>
+                )}
+              </View>
+            </ScrollView>
+          </View>
+        ) : null}
+      </Modal>
     </View>
   );
 }
@@ -959,7 +1292,7 @@ export default function AdminBookingsScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: Palette.surfaceMuted,
+    backgroundColor: ADMIN_BACKGROUND,
   },
   listContent: {
     flexGrow: 1,
@@ -972,9 +1305,10 @@ const styles = StyleSheet.create({
   },
   adminTabs: {
     alignItems: 'center',
-    backgroundColor: Palette.toggleTrack,
+    backgroundColor: ADMIN_SEGMENT_TRACK,
     borderRadius: Radii.pill,
     gap: 2,
+    height: 40,
     padding: 4,
     width: '100%',
     marginTop: 4,
@@ -986,14 +1320,15 @@ const styles = StyleSheet.create({
   adminTab: {
     alignItems: 'center',
     flex: 1,
+    height: 32,
     justifyContent: 'center',
-    minHeight: 40,
+    minHeight: 32,
     minWidth: 0,
     borderRadius: Radii.pill,
     paddingHorizontal: 10,
   },
   adminTabSelected: {
-    backgroundColor: Palette.surface,
+    backgroundColor: ADMIN_CARD_BACKGROUND,
     ...Shadows.card,
   },
   adminTabText: {
@@ -1010,13 +1345,14 @@ const styles = StyleSheet.create({
   },
   summaryPanel: {
     alignItems: 'stretch',
-    backgroundColor: Palette.surface,
-    borderColor: Palette.border,
+    backgroundColor: ADMIN_CARD_BACKGROUND,
+    borderColor: ADMIN_CARD_BORDER,
     borderRadius: 16,
     borderWidth: 1,
     marginTop: 4,
     paddingHorizontal: 12,
     paddingVertical: 14,
+    ...ADMIN_CARD_SHADOW,
   },
   summaryMetric: {
     alignItems: 'center',
@@ -1028,15 +1364,18 @@ const styles = StyleSheet.create({
   },
   summaryDivider: {
     alignSelf: 'stretch',
-    backgroundColor: Palette.dividerLight,
+    backgroundColor: ADMIN_CARD_BORDER,
     marginVertical: 4,
     width: 1,
   },
   summaryValue: {
-    color: Palette.primary,
+    color: ADMIN_FOREST_GREEN,
     fontFamily: FontFamilies.semiBold,
     fontSize: 22,
     lineHeight: 28,
+  },
+  summaryValueAttention: {
+    color: ADMIN_ATTENTION,
   },
   summaryLabel: {
     color: Palette.textSecondary,
@@ -1045,22 +1384,25 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     minHeight: 32,
   },
+  filterScroll: {
+    marginHorizontal: -Spacing.base,
+  },
   filterContent: {
     gap: 8,
-    paddingEnd: 8,
+    paddingHorizontal: 16,
     paddingVertical: 2,
   },
   filterPill: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: Palette.surface,
-    borderColor: Palette.border,
+    backgroundColor: ADMIN_CARD_BACKGROUND,
+    borderColor: ADMIN_CARD_BORDER,
     borderRadius: Radii.pill,
     borderWidth: 1,
     flexShrink: 0,
     justifyContent: 'center',
     minHeight: 36,
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingVertical: 4,
   },
   filterPillSelected: {
@@ -1092,24 +1434,24 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   bookingCard: {
-    backgroundColor: Palette.surface,
-    borderColor: Palette.border,
+    backgroundColor: ADMIN_CARD_BACKGROUND,
+    borderColor: ADMIN_CARD_BORDER,
     borderRadius: 20,
     borderWidth: 1,
     gap: 12,
     marginBottom: 14,
     padding: 16,
-    ...Shadows.card,
+    ...ADMIN_CARD_SHADOW,
   },
   reviewCard: {
-    backgroundColor: Palette.surface,
-    borderColor: Palette.border,
+    backgroundColor: ADMIN_CARD_BACKGROUND,
+    borderColor: ADMIN_CARD_BORDER,
     borderRadius: 20,
     borderWidth: 1,
     gap: 14,
     marginBottom: 14,
     padding: 14,
-    ...Shadows.card,
+    ...ADMIN_CARD_SHADOW,
   },
   reviewHeader: {
     alignItems: 'center',
@@ -1162,8 +1504,36 @@ const styles = StyleSheet.create({
     height: 8,
     width: 8,
   },
+  viewDetailsButton: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    backgroundColor: Palette.surfaceMuted,
+    borderRadius: Radii.pill,
+    justifyContent: 'center',
+    minHeight: 40,
+  },
+  viewDetailsButtonText: {
+    color: Palette.primary,
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   reviewActions: {
-    gap: 8,
+    gap: 10,
+    width: '100%',
+  },
+  reviewActionContainer: {
+    flex: 1,
+    minWidth: 0,
+  },
+  reviewActionButton: {
+    alignItems: 'center',
+    borderRadius: Radii.pill,
+    height: 42,
+    justifyContent: 'center',
+    minWidth: 0,
+    paddingHorizontal: 8,
+    width: '100%',
   },
   approveButton: {
     backgroundColor: Palette.primary,
@@ -1211,23 +1581,42 @@ const styles = StyleSheet.create({
   },
   bookingStatusBadge: {
     alignItems: 'center',
-    backgroundColor: Palette.primarySoft,
     borderRadius: Radii.pill,
-    gap: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
   },
-  bookingStatusLabel: {
-    color: Palette.textSecondary,
-    fontFamily: FontFamilies.medium,
-    fontSize: 10,
-    lineHeight: 13,
+  bookingStatusPending: {
+    backgroundColor: '#FFF5DB',
+  },
+  bookingStatusConfirmed: {
+    backgroundColor: Palette.primarySoft,
+  },
+  bookingStatusOther: {
+    backgroundColor: Palette.surfaceMuted,
+  },
+  bookingStatusDot: {
+    borderRadius: 4,
+    height: 7,
+    width: 7,
+  },
+  bookingStatusDotPending: {
+    backgroundColor: '#D18B00',
+  },
+  bookingStatusDotConfirmed: {
+    backgroundColor: Palette.primary,
+  },
+  bookingStatusDotOther: {
+    backgroundColor: Palette.textMuted,
   },
   bookingStatusBadgeText: {
     color: Palette.primary,
     fontFamily: FontFamilies.semiBold,
     fontSize: 12,
     lineHeight: 16,
+  },
+  bookingStatusPendingText: {
+    color: '#8A5A00',
   },
   datePanel: {
     alignItems: 'center',
@@ -1316,17 +1705,17 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   actions: {
-    gap: 8,
+    gap: 10,
   },
   actionButton: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: Radii.pill,
     flex: 1,
+    height: 40,
     justifyContent: 'center',
-    minHeight: 56,
+    minHeight: 40,
     minWidth: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
   },
   depositButton: {
     backgroundColor: Palette.primary,
@@ -1334,8 +1723,8 @@ const styles = StyleSheet.create({
   depositButtonText: {
     color: Palette.textInverse,
     fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 14,
     textAlign: 'center',
   },
   payoutButton: {
@@ -1346,12 +1735,109 @@ const styles = StyleSheet.create({
   payoutButtonText: {
     color: Palette.primary,
     fontFamily: FontFamilies.medium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 14,
     textAlign: 'center',
   },
   disabledButton: {
     opacity: 0.55,
+  },
+  previewModal: {
+    flex: 1,
+    backgroundColor: Palette.surface,
+  },
+  previewHeader: {
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: Spacing.base,
+    paddingBottom: 12,
+  },
+  previewTitle: {
+    flex: 1,
+    color: Palette.textPrimary,
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  previewCloseButton: {
+    alignItems: 'center',
+    backgroundColor: Palette.surfaceMuted,
+    borderRadius: Radii.pill,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  previewCloseText: {
+    color: Palette.textPrimary,
+    fontFamily: FontFamilies.regular,
+    fontSize: 28,
+    lineHeight: 32,
+  },
+  previewContent: {
+    gap: 18,
+    paddingHorizontal: Spacing.base,
+    paddingBottom: Spacing.base,
+  },
+  previewPhotos: {
+    gap: 10,
+  },
+  previewPhoto: {
+    width: 248,
+    height: 168,
+    borderRadius: 14,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  previewSection: {
+    gap: 8,
+  },
+  previewSectionTitle: {
+    color: Palette.textPrimary,
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  previewMeta: {
+    color: Palette.primary,
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  previewBodyText: {
+    color: Palette.textSecondary,
+    fontFamily: FontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  previewCoordinate: {
+    color: Palette.textSecondary,
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  previewAmenities: {
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  previewSafetyList: {
+    gap: 6,
+  },
+  previewSafetyDetail: {
+    color: Palette.textSecondary,
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  previewAmenity: {
+    backgroundColor: Palette.surfaceMuted,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  previewAmenityText: {
+    color: Palette.textPrimary,
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 17,
   },
   emptyState: {
     alignItems: 'center',
@@ -1366,24 +1852,25 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     paddingTop: 16,
   },
-  emptyStateCard: {
+  emptyStateContent: {
     alignItems: 'center',
-    backgroundColor: Palette.surface,
-    borderColor: Palette.border,
-    borderRadius: 20,
-    borderWidth: 1,
     gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    width: '100%',
+  },
+  emptyStateCopy: {
+    alignItems: 'center',
+    gap: 4,
     width: '100%',
   },
   emptyIconCircle: {
     alignItems: 'center',
-    backgroundColor: Palette.primarySoft,
-    borderRadius: 28,
-    height: 56,
+    backgroundColor: '#EAF3EE',
+    borderRadius: 14,
+    height: 44,
     justifyContent: 'center',
-    width: 56,
+    width: 44,
   },
   emptyTitle: {
     color: Palette.textPrimary,
@@ -1400,16 +1887,20 @@ const styles = StyleSheet.create({
   },
   emptyRefreshButton: {
     alignItems: 'center',
-    borderColor: Palette.primary,
+    backgroundColor: ADMIN_CARD_BACKGROUND,
+    borderColor: ADMIN_CARD_BORDER,
     borderRadius: 12,
     borderWidth: 1,
     justifyContent: 'center',
-    marginTop: 2,
-    minHeight: 44,
-    paddingHorizontal: 16,
+    minHeight: 40,
+    paddingHorizontal: 20,
+  },
+  emptyRefreshContainer: {
+    alignSelf: 'center',
+    marginTop: 4,
   },
   emptyRefreshText: {
-    color: Palette.primary,
+    color: ADMIN_FOREST_GREEN,
     fontFamily: FontFamilies.medium,
     fontSize: 13,
     lineHeight: 18,
