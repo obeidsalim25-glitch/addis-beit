@@ -1,6 +1,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { NeighborhoodMap } from '@/components/NeighborhoodMap';
@@ -13,7 +13,7 @@ import {
   HostStepFooter,
 } from '@/components/host/HostChrome';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
-import { useHost } from '@/context/HostContext';
+import { isConfirmedListingLocation, useHost } from '@/context/HostContext';
 import { inferNeighborhoodFromAddress, NEIGHBORHOOD_LOCATIONS } from '@/data/apartments';
 import { hapticLight } from '@/utils/haptics';
 import { useMapScrollLock } from '@/hooks/useMapScrollLock';
@@ -46,11 +46,12 @@ const STAY_OPTIONS = [
 
 export default function HostCreateBasicsScreen() {
   const router = useRouter();
-  const { step } = useLocalSearchParams<{ step?: string }>();
+  const { step, returnTo } = useLocalSearchParams<{ step?: string; returnTo?: string }>();
   const { draft, updateDraft } = useHost();
   const parsedStep = step ? parseInt(step, 10) : 0;
   const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 4 ? parsedStep : 0;
   const [stepIndex, setStepIndex] = useState(initialStep); // 0: Space, 1: Stay type, 2: Address, 3: Map, 4: Capacity
+  const [locationError, setLocationError] = useState(false);
   const mapScrollLock = useMapScrollLock();
   const neighborhood = inferNeighborhoodFromAddress(
     `${draft.address.street} ${draft.address.city}`,
@@ -66,6 +67,10 @@ export default function HostCreateBasicsScreen() {
 
   const handleBack = () => {
     hapticLight();
+    if (returnTo === 'pricing-publish') {
+      router.back();
+      return;
+    }
     if (stepIndex === 0) {
       router.back();
       return;
@@ -79,6 +84,18 @@ export default function HostCreateBasicsScreen() {
   };
 
   const handleContinue = () => {
+    if (stepIndex === 3) {
+      if (!isConfirmedListingLocation(draft.address)) {
+        setLocationError(true);
+        return;
+      }
+      setLocationError(false);
+      if (returnTo === 'pricing-publish') {
+        router.back();
+        return;
+      }
+    }
+
     if (stepIndex < 4) {
       setStepIndex((prev) => prev + 1);
       return;
@@ -284,7 +301,9 @@ export default function HostCreateBasicsScreen() {
               Your exact address stays private until a guest’s booking is confirmed.
             </Text>
             <Text style={styles.subtitle}>
-              Tap the map or drag the pin to mark your exact location.
+              {Platform.OS === 'web'
+                ? 'The map preview shows the selected neighborhood center. Confirm the location pin below.'
+                : 'Tap the map or drag the pin to mark your exact location.'}
             </Text>
 
             <NeighborhoodMap
@@ -296,6 +315,7 @@ export default function HostCreateBasicsScreen() {
               editable
               onCoordinateChange={({ latitude, longitude }) => {
                 hapticLight();
+                setLocationError(false);
                 updateDraft({
                   address: {
                     ...draft.address,
@@ -312,12 +332,13 @@ export default function HostCreateBasicsScreen() {
             <PressableScale
               onPress={() => {
                 hapticLight();
+                setLocationError(false);
                 updateDraft({
                   address: {
                     ...draft.address,
                     latitude: pinLatitude,
                     longitude: pinLongitude,
-                    pinConfirmed: !draft.address.pinConfirmed,
+                    pinConfirmed: true,
                   },
                 });
               }}
@@ -335,6 +356,11 @@ export default function HostCreateBasicsScreen() {
                   : 'Confirm location pin'}
               </Text>
             </PressableScale>
+            {locationError ? (
+              <Text accessibilityRole="alert" style={styles.locationError}>
+                Confirm the location pin before continuing.
+              </Text>
+            ) : null}
           </View>
         ) : null}
 
@@ -390,7 +416,15 @@ export default function HostCreateBasicsScreen() {
         ) : null}
       </ScrollView>
 
-      <HostStepFooter stepLabel={stepLabels[stepIndex]} onContinue={handleContinue} />
+      <HostStepFooter
+        stepLabel={stepLabels[stepIndex]}
+        ctaLabel={
+          stepIndex === 3 && returnTo === 'pricing-publish'
+            ? 'Return to publishing'
+            : undefined
+        }
+        onContinue={handleContinue}
+      />
     </View>
   );
 }
@@ -560,6 +594,12 @@ const styles = StyleSheet.create({
   },
   pinConfirmTextActive: {
     color: Palette.primary,
+  },
+  locationError: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#B42318',
   },
   counterCard: {
     borderRadius: 18,

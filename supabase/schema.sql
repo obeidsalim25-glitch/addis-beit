@@ -21,6 +21,14 @@ create table if not exists public.listings (
   owner_id uuid not null references public.profiles(id) on delete cascade,
   title text not null,
   description text not null default '',
+  source_lang text,
+  source_hash text,
+  title_en text,
+  title_ar text,
+  description_en text,
+  description_ar text,
+  translation_status text not null default 'pending'
+    check (translation_status in ('pending', 'auto', 'reviewed', 'failed')),
   neighborhood text,
   address text,
   latitude double precision,
@@ -38,6 +46,13 @@ create table if not exists public.listings (
 
 alter table public.listings
   add column if not exists property_type text not null default 'Apartment',
+  add column if not exists source_lang text,
+  add column if not exists source_hash text,
+  add column if not exists title_en text,
+  add column if not exists title_ar text,
+  add column if not exists description_en text,
+  add column if not exists description_ar text,
+  add column if not exists translation_status text not null default 'pending',
   add column if not exists bedrooms integer not null default 0,
   add column if not exists beds integer not null default 0,
   add column if not exists bathrooms integer not null default 0,
@@ -48,6 +63,17 @@ alter table public.listings
   add column if not exists safety jsonb not null default '{"outdoorCameras":false,"outdoorCameraDetails":"","noiseMonitor":false,"weapons":false}'::jsonb,
   add column if not exists standard_rules text[] not null default '{}',
   add column if not exists weekend_rate numeric(12, 2) not null default 0;
+
+alter table public.listings
+  drop constraint if exists listings_source_lang_check;
+alter table public.listings
+  add constraint listings_source_lang_check
+  check (source_lang is null or source_lang in ('en', 'ar'));
+alter table public.listings
+  drop constraint if exists listings_translation_status_check;
+alter table public.listings
+  add constraint listings_translation_status_check
+  check (translation_status in ('pending', 'auto', 'reviewed', 'failed'));
 
 alter table public.listings
   drop constraint if exists listings_status_check;

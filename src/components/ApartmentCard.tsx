@@ -8,17 +8,32 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AnimatedHeartButton } from '@/components/AnimatedPrimitives';
-import { BathIcon, BedIcon, GuestsIcon, HeartIcon, KeyIcon } from '@/components/Icons';
+import {
+  BathIcon,
+  BedIcon,
+  GuestsIcon,
+  HeartIcon,
+  KeyIcon,
+  LocationIcon,
+} from '@/components/Icons';
+import { ListingLanguageIndicator } from '@/components/ListingLanguageIndicator';
 import { SafeText as Text } from '@/components/SafeText';
-import { Palette, Radii, Spacing, Typography } from '@/constants/theme';
+import {
+  FontFamilies,
+  Palette,
+  Radii,
+  Spacing,
+  Typography,
+} from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSaved } from '@/context/SavedContext';
 import { findApartmentById, type Apartment } from '@/data/apartments';
 import { hapticSelection } from '@/utils/haptics';
 import { getNeighborhoodLabel } from '@/utils/neighborhoodLabels';
+import { getLocalizedListingText } from '@/utils/listingText';
 
 const CARD_IMAGE_ASPECT_RATIO = 1.82;
-const CARD_NON_IMAGE_HEIGHT = 150;
+const CARD_NON_IMAGE_HEIGHT = 132;
 
 interface ApartmentCardProps {
   apartment: Apartment;
@@ -67,6 +82,11 @@ export function ApartmentCard({
         ? subarea
         : `${subarea} · ${canonicalNeighborhood}`
       : canonicalNeighborhood;
+  const localizedTitle = getLocalizedListingText(apartment, 'title', language);
+  const priceSuffixLabel = t.card.perNight
+    .replace(/^\s*\/\s*/, '')
+    .trim()
+    .replace(/^([a-z])/, (letter) => letter.toUpperCase());
   const gallery = apartment.heroGallery.length > 0
     ? apartment.heroGallery
     : [apartment.image];
@@ -147,30 +167,38 @@ export function ApartmentCard({
                 styles.headerBlock,
                 cardHeight !== undefined ? styles.fixedHeightHeaderBlock : null,
               ]}>
-              <View style={[styles.titlePriceRow, { flexDirection: rowDirection }]}>
-                <Text
-                  numberOfLines={2}
-                  ellipsizeMode="tail"
-                  style={[styles.title, { textAlign, writingDirection }]}>
-                  {apartment.title[language]}
-                </Text>
+              <View style={styles.cardHeader}>
+                <View style={[styles.titlePriceRow, { flexDirection: rowDirection }]}>
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={[styles.title, { textAlign, writingDirection }]}>
+                    {localizedTitle.text}
+                  </Text>
+                  <ListingLanguageIndicator language={localizedTitle.originalLanguage} />
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.priceSuffix, { textAlign, writingDirection }]}>
+                    {priceSuffixLabel}
+                  </Text>
+                </View>
 
-                <View style={[styles.priceRow, { flexDirection: rowDirection }]}>
+                <View
+                  style={[styles.locationPriceRow, { flexDirection: rowDirection }]}>
+                  <View style={[styles.locationRow, { flexDirection: rowDirection }]}>
+                    <LocationIcon size={18} color={Palette.primary} />
+                    <Text
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      style={[styles.neighborhood, { textAlign, writingDirection }]}>
+                      {locationLabel}
+                    </Text>
+                  </View>
                   <Text numberOfLines={1} style={styles.priceValue}>
                     ${apartment.pricePerNight}
                   </Text>
-                  <Text numberOfLines={1} style={[styles.priceSuffix, { writingDirection }]}>
-                    {t.card.perNight}
-                  </Text>
                 </View>
               </View>
-
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={[styles.neighborhood, { textAlign, writingDirection }]}>
-                {locationLabel}
-              </Text>
             </View>
 
             <View style={[styles.amenitiesRow, { flexDirection: rowDirection }]}>
@@ -367,8 +395,21 @@ const styles = StyleSheet.create({
   fixedHeightHeaderBlock: {
     flex: 1,
   },
+  cardHeader: {
+    width: '100%',
+    gap: Spacing.one,
+    minWidth: 0,
+  },
   titlePriceRow: {
+    width: '100%',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    minWidth: 0,
+  },
+  locationPriceRow: {
+    width: '100%',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: Spacing.two,
     minWidth: 0,
@@ -376,19 +417,23 @@ const styles = StyleSheet.create({
   title: {
     ...Typography.cardTitle,
     color: Palette.textPrimary,
+    fontFamily: FontFamilies.medium,
+    fontWeight: '500',
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
   },
-  priceRow: {
-    alignItems: 'baseline',
+  locationRow: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
     gap: Spacing.one,
-    flexShrink: 0,
   },
   priceValue: {
     ...Typography.cardPriceValue,
     color: Palette.textPrimary,
-    lineHeight: 17,
+    fontSize: 19,
+    lineHeight: 23,
     flexShrink: 0,
   },
   priceSuffix: {
@@ -400,6 +445,10 @@ const styles = StyleSheet.create({
   neighborhood: {
     ...Typography.cardNeighborhood,
     color: Palette.primary,
+    fontSize: 13,
+    lineHeight: 18,
+    flexShrink: 1,
+    minWidth: 0,
   },
   amenitiesRow: {
     gap: 8,

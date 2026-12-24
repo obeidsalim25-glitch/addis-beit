@@ -111,7 +111,46 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
   const description = listing.description.trim();
   const matchingDemoDescription =
     demoApartment?.aboutFull.en === description ? demoApartment : undefined;
-  const descriptionSummary = summarizeDescription(description);
+  const sourceLanguage =
+    listing.source_lang ??
+    (/[\u0600-\u06FF]/u.test(`${listing.title} ${description}`) ? 'ar' : 'en');
+  const titleTranslations = {
+    en:
+      listing.title_en?.trim() ||
+      (sourceLanguage === 'en' ? listing.title.trim() : matchingDemoApartment?.title.en) ||
+      null,
+    ar:
+      listing.title_ar?.trim() ||
+      (sourceLanguage === 'ar' ? listing.title.trim() : matchingDemoApartment?.title.ar) ||
+      null,
+  };
+  const descriptionTranslations = {
+    en:
+      listing.description_en?.trim() ||
+      (sourceLanguage === 'en'
+        ? description
+        : matchingDemoDescription?.aboutFull.en) ||
+      null,
+    ar:
+      listing.description_ar?.trim() ||
+      (sourceLanguage === 'ar'
+        ? description
+        : matchingDemoDescription?.aboutFull.ar) ||
+      null,
+  };
+  const listingText = {
+    sourceLanguage,
+    originalTitle: listing.title.trim(),
+    originalDescription: description,
+    title: titleTranslations,
+    description: descriptionTranslations,
+  };
+  const titleEnglish = titleTranslations.en ?? titleTranslations.ar ?? listing.title;
+  const titleArabic = titleTranslations.ar ?? titleTranslations.en ?? listing.title;
+  const descriptionEnglish =
+    descriptionTranslations.en ?? descriptionTranslations.ar ?? description;
+  const descriptionArabic =
+    descriptionTranslations.ar ?? descriptionTranslations.en ?? description;
   const address = savedAddress || savedNeighborhood || '';
   const checkoutLocation = neighborhood === 'fiyalBet'
     ? {
@@ -131,10 +170,11 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
   return {
     id: listing.id,
     ownerId: listing.owner_id,
-    title: { en: listing.title, ar: matchingDemoApartment?.title.ar ?? listing.title },
+    listingText,
+    title: { en: titleEnglish, ar: titleArabic },
     fullTitle: {
-      en: listing.title,
-      ar: matchingDemoApartment?.fullTitle.ar ?? listing.title,
+      en: titleEnglish,
+      ar: titleArabic,
     },
     neighborhood,
     neighborhoodName,
@@ -173,12 +213,16 @@ export function mapListingToApartment(listing: ListingRow): Apartment {
     image: gallery[0],
     heroGallery: gallery,
     aboutSummary: {
-      en: descriptionSummary,
-      ar: matchingDemoDescription?.aboutSummary.ar ?? descriptionSummary,
+      en:
+        matchingDemoDescription?.aboutSummary.en ??
+        summarizeDescription(descriptionEnglish),
+      ar:
+        matchingDemoDescription?.aboutSummary.ar ??
+        summarizeDescription(descriptionArabic),
     },
     aboutFull: {
-      en: description,
-      ar: matchingDemoDescription?.aboutFull.ar ?? description,
+      en: descriptionEnglish,
+      ar: descriptionArabic,
     },
     sleepRooms: {
       bedroomImage: gallery[0],

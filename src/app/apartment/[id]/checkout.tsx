@@ -32,12 +32,14 @@ import {
   type GuestCounts,
 } from '@/components/booking/GuestCountersCard';
 import { BackArrowIcon, CloseCircleIcon } from '@/components/DetailIcons';
+import { ListingLanguageIndicator } from '@/components/ListingLanguageIndicator';
 import { FontFamilies, Palette, Radii, Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useUser } from '@/context/UserContext';
 import { getApartmentById } from '@/data/apartments';
+import { getLocalizedListingText } from '@/utils/listingText';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
 import { supabase } from '@/lib/supabase';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
@@ -75,6 +77,12 @@ export default function CheckoutScreen() {
   } = useApartmentListing(params.id);
   const listingCopy = SETTINGS_COPY[language].listings;
   const apartment = loadedApartment ?? getApartmentById(undefined);
+  const localizedTitle = getLocalizedListingText(
+    apartment,
+    'title',
+    language,
+    apartment.fullTitle[language],
+  );
 
   const [checkIn, setCheckIn] = useState<BookingDate | null>(() =>
     parseBookingDate(params.checkIn),
@@ -242,9 +250,20 @@ export default function CheckoutScreen() {
             <Text style={[styles.summaryLocation, { textAlign, writingDirection }]}>
               {apartment.checkoutLocation[language]}
             </Text>
-            <Text style={[styles.summaryTitle, { textAlign, writingDirection }]}>
-              {apartment.fullTitle[language]}
-            </Text>
+            <View
+              style={[
+                styles.summaryTitleRow,
+                { flexDirection: rowDirection },
+              ]}>
+              <Text
+                style={[
+                  styles.summaryTitle,
+                  { flex: 1, textAlign, writingDirection },
+                ]}>
+                {localizedTitle.text}
+              </Text>
+              <ListingLanguageIndicator language={localizedTitle.originalLanguage} />
+            </View>
             <View style={{ marginTop: 'auto', gap: 4, width: '100%' }}>
               <Text style={[styles.summaryMeta, { textAlign, writingDirection }]}>
                 {t.checkout.specSummary(apartment.bedrooms, apartment.beds, apartment.baths)}
@@ -613,6 +632,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: Palette.textPrimary,
+  },
+  summaryTitleRow: {
+    width: '100%',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   summaryMeta: {
     fontFamily: FontFamilies.regular,

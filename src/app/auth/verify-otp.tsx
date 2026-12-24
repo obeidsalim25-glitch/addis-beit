@@ -71,7 +71,7 @@ export default function VerifyOtpScreen() {
 
   const finishVerification = () => {
     if (isSignUp) {
-      router.replace('/auth/notifications' as Href);
+      router.replace('/onboarding-welcome' as Href);
       return;
     }
 

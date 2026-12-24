@@ -1,0 +1,4 @@
+project_id = "addis-beit"
+
+[functions.translate-listing]
+verify_jwt = false

@@ -8,10 +8,7 @@ import React, {
   useState,
 } from 'react';
 
-import {
-  inferNeighborhoodFromAddress,
-  NEIGHBORHOOD_LOCATIONS,
-} from '@/data/apartments';
+import { inferNeighborhoodFromAddress } from '@/data/apartments';
 import { DEMO_LISTING_IDS } from '@/data/listings';
 import { useAuth } from '@/context/AuthContext';
 import type { ListingRow, ListingSafetyChecklist } from '@/lib/database.types';
@@ -74,6 +71,26 @@ export interface HostListingAddress {
   latitude?: number;
   longitude?: number;
   pinConfirmed: boolean;
+}
+
+export const LOCATION_CONFIRMATION_ERROR =
+  'Confirm your listing location on the map before publishing.';
+
+export function isConfirmedListingLocation(
+  address: HostListingAddress,
+): address is HostListingAddress & { latitude: number; longitude: number } {
+  const { latitude, longitude } = address;
+  return (
+    address.pinConfirmed &&
+    typeof latitude === 'number' &&
+    Number.isFinite(latitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    typeof longitude === 'number' &&
+    Number.isFinite(longitude) &&
+    longitude >= -180 &&
+    longitude <= 180
+  );
 }
 
 export type HostSafetyChecklist = ListingSafetyChecklist;
@@ -183,8 +200,8 @@ async function publishListingToSupabase(
   if (!draft.address.street.trim() || !draft.address.city.trim()) {
     throw new Error('Enter your listing street and city before publishing.');
   }
-  if (!draft.address.pinConfirmed) {
-    throw new Error('Confirm your listing location on the map before publishing.');
+  if (!isConfirmedListingLocation(draft.address)) {
+    throw new Error(LOCATION_CONFIRMATION_ERROR);
   }
 
   const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -194,15 +211,10 @@ async function publishListingToSupabase(
   const streetAndCity = `${draft.address.street} ${draft.address.city}`;
   const inferredNeighborhood = inferNeighborhoodFromAddress(streetAndCity);
   const neighborhood = inferredNeighborhood;
-  const latitude = draft.address.latitude;
-  const longitude = draft.address.longitude;
-  const coordinates =
-    typeof latitude === 'number' &&
-    Number.isFinite(latitude) &&
-    typeof longitude === 'number' &&
-    Number.isFinite(longitude)
-      ? { latitude, longitude }
-      : NEIGHBORHOOD_LOCATIONS[inferredNeighborhood];
+  const coordinates = {
+    latitude: draft.address.latitude,
+    longitude: draft.address.longitude,
+  };
   const streetAddress = [
     draft.address.street,
     draft.address.apt,
@@ -241,10 +253,9 @@ async function publishListingToSupabase(
   const uploadedPaths: string[] = [];
 
   try {
-    const imageUrls: string[] = [];
-    for (const [index, photo] of photos.entries()) {
-      const uri = photo.uri;
-      const response = await fetch(uri);
+    const imageUrls = new Array<string>(photos.length);
+    const uploadPhoto = async (photo: HostListingPhoto, index: number) => {
+      const response = await fetch(photo.uri);
       if (!response.ok && response.status !== 0) {
         throw new Error(`Could not read listing photo ${index + 1}.`);
       }
@@ -253,7 +264,7 @@ async function publishListingToSupabase(
         throw new Error(`Listing photo ${index + 1} is empty.`);
       }
 
-      const extension = getImageFileExtension(uri);
+      const extension = getImageFileExtension(photo.uri);
       const path = `${userData.user.id}/${Date.now()}-${index}-${Math.random()
         .toString(36)
         .slice(2, 10)}.${extension}`;
@@ -266,10 +277,34 @@ async function publishListingToSupabase(
         });
       if (error) throw error;
 
-      uploadedPaths.push(data.path);
-      imageUrls.push(
-        supabase.storage.from('listing-photos').getPublicUrl(data.path).data.publicUrl,
+      return {
+        path: data.path,
+        url: supabase.storage.from('listing-photos').getPublicUrl(data.path).data.publicUrl,
+      };
+    };
+
+    for (let batchStart = 0; batchStart < photos.length; batchStart += 4) {
+      const batch = photos.slice(batchStart, batchStart + 4);
+      const results = await Promise.allSettled(
+        batch.map((photo, batchIndex) => uploadPhoto(photo, batchStart + batchIndex)),
       );
+      let firstError: unknown;
+      let batchFailed = false;
+
+      results.forEach((result, batchIndex) => {
+        if (result.status === 'fulfilled') {
+          uploadedPaths.push(result.value.path);
+          imageUrls[batchStart + batchIndex] = result.value.url;
+        } else if (!batchFailed) {
+          firstError = result.reason;
+          batchFailed = true;
+        }
+      });
+
+      if (batchFailed) {
+        if (firstError instanceof Error) throw firstError;
+        throw new Error(`Could not upload listing photos: ${String(firstError)}`);
+      }
     }
 
     const { data, error } = await supabase
@@ -637,6 +672,8 @@ const HostContext = createContext<HostContextValue | null>(null);
 
 export function HostProvider({ children }: { children: React.ReactNode }) {
   const { session, loading: authLoading } = useAuth();
+  const user = session?.user;
+  const userId = user?.id;
   const [listings, setListings] = useState<HostListing[]>([]);
   const [cachedListings, setCachedListings] = useState<HostListing[]>([]);
   const cachedListingsRef = useRef<HostListing[]>([]);
@@ -649,7 +686,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
   const listingsLoading =
     authLoading ||
     listingsRefreshing ||
-    Boolean(session?.user.id && listingsResolvedUserId !== session.user.id);
+    Boolean(userId && listingsResolvedUserId !== userId);
 
   useEffect(() => {
     let active = true;
@@ -701,7 +738,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
   const reloadListings = useCallback(async () => {
     if (authLoading) return;
 
-    const ownerId = session?.user.id;
+    const ownerId = userId;
     if (!ownerId) {
       setListings([]);
       setListingsError(null);
@@ -729,15 +766,14 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setListingsRefreshing(false);
     }
-  }, [authLoading, fetchOwnedListings, session?.user.id]);
+  }, [authLoading, fetchOwnedListings, userId]);
 
   useEffect(() => {
     if (!hydrated || authLoading) return;
-    const ownerId = session?.user.id;
-    if (!ownerId) return;
+    if (!userId) return;
 
     let active = true;
-    fetchOwnedListings(ownerId)
+    fetchOwnedListings(userId)
       .then((loadedListings) => {
         if (!active) return;
         setListings(loadedListings);
@@ -745,7 +781,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
         setCachedListings(loadedListings);
         setListingsFetched(true);
         setListingsError(null);
-        setListingsResolvedUserId(ownerId);
+        setListingsResolvedUserId(userId);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -754,18 +790,19 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
         setListings([]);
         setListingsError(normalizedError);
         setListingsFetched(false);
-        setListingsResolvedUserId(ownerId);
+        setListingsResolvedUserId(userId);
       });
 
     return () => {
       active = false;
     };
-  }, [authLoading, fetchOwnedListings, hydrated, session?.user.id]);
+  }, [authLoading, fetchOwnedListings, hydrated, userId]);
 
   useEffect(() => {
-    const ownerId = session?.user.id;
-    if (!hydrated || authLoading || !ownerId) return;
+    if (!hydrated || authLoading || !userId) return;
 
+    const ownerId = userId;
+    let isActive = true;
     const channel = createRealtimeChannel(`host-listings-${ownerId}`)
       .on(
         'postgres_changes',
@@ -776,12 +813,20 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
           filter: `owner_id=eq.${ownerId}`,
         },
         () => {
+          if (!isActive) return;
           void reloadListings();
         },
       )
       .subscribe((status, cause) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          console.error(
+        if (!isActive) return;
+        const causeMessage = cause == null ? '' : normalizeListingsError(cause).message;
+        if (
+          status === 'CHANNEL_ERROR' ||
+          status === 'TIMED_OUT' ||
+          status === 'CLOSED' ||
+          /socket closed:\s*1006/i.test(causeMessage)
+        ) {
+          console.warn(
             'Unable to subscribe to host listing updates.',
             cause ?? new Error(`Realtime subscription status: ${status}`),
           );
@@ -789,11 +834,12 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
       });
 
     return () => {
+      isActive = false;
       void supabase.removeChannel(channel).catch((cause: unknown) => {
-        console.error('Unable to unsubscribe from host listing updates.', cause);
+        console.warn('Unable to unsubscribe from host listing updates.', cause);
       });
     };
-  }, [authLoading, hydrated, reloadListings, session?.user.id]);
+  }, [authLoading, hydrated, reloadListings, userId]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -863,7 +909,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
 
   const deleteListing = useCallback(async (id: string) => {
     if (!DEMO_LISTING_ID_SET.has(id)) {
-      const ownerId = session?.user.id;
+      const ownerId = userId;
       if (!ownerId) throw new Error('Sign in before deleting a listing.');
 
       const { data, error } = await supabase
@@ -884,7 +930,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
     const nextCachedListings = cachedListingsRef.current.filter((item) => item.id !== id);
     cachedListingsRef.current = nextCachedListings;
     setCachedListings(nextCachedListings);
-  }, [session?.user.id]);
+  }, [userId]);
 
   const getListingById = useCallback(
     (id: string) => listings.find((item) => item.id === id),

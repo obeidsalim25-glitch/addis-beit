@@ -50,6 +50,8 @@ export default function HostCreateIntroScreen() {
         ...draft.address,
         street,
         city,
+        latitude: undefined,
+        longitude: undefined,
         pinConfirmed: false,
       },
     });

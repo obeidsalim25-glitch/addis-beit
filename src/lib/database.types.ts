@@ -17,6 +17,9 @@ export type NotificationType =
   | 'booking_declined'
   | 'listing_approved';
 
+export type ListingSourceLanguage = 'en' | 'ar';
+export type ListingTranslationStatus = 'pending' | 'auto' | 'reviewed' | 'failed';
+
 export interface ListingSafetyChecklist {
   outdoorCameras: boolean;
   outdoorCameraDetails: string;
@@ -58,6 +61,13 @@ export interface Database {
           owner_id: string;
           title: string;
           description: string;
+          source_lang?: ListingSourceLanguage | null;
+          source_hash?: string | null;
+          title_en?: string | null;
+          title_ar?: string | null;
+          description_en?: string | null;
+          description_ar?: string | null;
+          translation_status?: ListingTranslationStatus | null;
           neighborhood: string | null;
           address: string | null;
           latitude: number | null;
@@ -84,6 +94,13 @@ export interface Database {
           owner_id: string;
           title: string;
           description?: string;
+          source_lang?: ListingSourceLanguage | null;
+          source_hash?: string | null;
+          title_en?: string | null;
+          title_ar?: string | null;
+          description_en?: string | null;
+          description_ar?: string | null;
+          translation_status?: ListingTranslationStatus;
           neighborhood?: string | null;
           address?: string | null;
           latitude?: number | null;

@@ -12,7 +12,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 
 import { PressableScale } from '@/components/AnimatedPrimitives';
 import { SafeText as Text } from '@/components/SafeText';
@@ -26,7 +25,11 @@ import { PhoneNumberField } from '@/components/PhoneNumberField';
 import { SpringBottomSheet } from '@/components/SpringBottomSheet';
 import { FontFamilies, Palette, Radii, Shadows } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
-import { useHost } from '@/context/HostContext';
+import {
+  isConfirmedListingLocation,
+  LOCATION_CONFIRMATION_ERROR,
+  useHost,
+} from '@/context/HostContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { TOUR_IMAGES } from '@/data/apartments';
 import { SETTINGS_COPY } from '@/data/settingsCopy';
@@ -126,17 +129,19 @@ export default function HostCreatePricingPublishScreen() {
   const { profile, updateProfile: updateAuthProfile } = useAuth();
 
   const parsedStep = step ? parseInt(step, 10) : 0;
-  const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 5 ? parsedStep : 0;
-  const [stepIndex, setStepIndex] = useState(initialStep); // 0: Step3 Intro, 1: Booking settings, 2: Pricing, 3: Safety, 4: Publishing checklist, 5: Ready to publish
+  const initialStep = !isNaN(parsedStep) && parsedStep >= 0 && parsedStep <= 4 ? parsedStep : 0;
+  const [stepIndex, setStepIndex] = useState(initialStep); // 0: Intro, 1: Booking settings, 2: Pricing, 3: Safety, 4: Publishing checklist
 
   const [rateModalMode, setRateModalMode] = useState<'nightly' | 'weekend' | null>(null);
   const [nightlyInput, setNightlyInput] = useState(String(draft.nightlyRate));
   const [cameraModalVisible, setCameraModalVisible] = useState(false);
   const [phoneValue, setPhoneValue] = useState(profile?.phone ?? '');
+  const [phoneValueEdited, setPhoneValueEdited] = useState(false);
   const [phoneSaving, setPhoneSaving] = useState(false);
   const [phoneError, setPhoneError] = useState<'invalid' | 'save' | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState(false);
+  const [locationError, setLocationError] = useState(false);
 
   const handleBack = () => {
     hapticLight();
@@ -147,22 +152,23 @@ export default function HostCreatePricingPublishScreen() {
     setStepIndex((prev) => prev - 1);
   };
 
+  const handleChecklistBack = () => setStepIndex(3);
+
   const handleExit = () => {
     hapticLight();
     router.replace('/host' as Href);
   };
 
-  const savedPhoneDigits = (profile?.phone ?? '').replace(/\D/g, '');
-  const phoneIsSaved =
-    /^\+[1-9]\d{6,14}$/.test(profile?.phone ?? '') &&
-    savedPhoneDigits.length >= 7 &&
-    savedPhoneDigits.length <= 15;
+  const phoneInputValue = phoneValueEdited ? phoneValue : profile?.phone ?? phoneValue;
+  const normalizedPhone = phoneInputValue.trim();
+  const phoneIsValid = /^\+[1-9]\d{6,14}$/.test(normalizedPhone);
+  const phoneIsSaved = phoneIsValid && normalizedPhone === (profile?.phone ?? '');
   const completedChecksCount =
     (phoneIsSaved ? 1 : 0) +
     (draft.verification.dob ? 1 : 0);
 
   const handleContinue = () => {
-    if (stepIndex < 5) {
+    if (stepIndex < 4) {
       setStepIndex((prev) => prev + 1);
       return;
     }
@@ -181,10 +187,7 @@ export default function HostCreatePricingPublishScreen() {
   };
 
   const handleSavePhone = async () => {
-    const normalizedPhone =
-      phoneValue ||
-      (profile?.phone ?? '');
-    if (!/^\+[1-9]\d{6,14}$/.test(normalizedPhone)) {
+    if (!phoneIsValid) {
       setPhoneError('invalid');
       return;
     }
@@ -192,6 +195,7 @@ export default function HostCreatePricingPublishScreen() {
     setPhoneError(null);
     try {
       await updateAuthProfile({ phone: normalizedPhone });
+      setPhoneValue(normalizedPhone);
       hapticSuccess();
     } catch (error) {
       console.error('Could not save the host phone number.', error);
@@ -203,13 +207,40 @@ export default function HostCreatePricingPublishScreen() {
 
   const handlePublish = async () => {
     if (isPublishing) return;
+    if (!phoneIsValid) {
+      setPhoneError('invalid');
+      return;
+    }
+    if (!isConfirmedListingLocation(draft.address)) {
+      setLocationError(true);
+      setPublishError(false);
+      return;
+    }
+
     setPublishError(false);
+    setLocationError(false);
     setIsPublishing(true);
     try {
+      if (!phoneIsSaved) {
+        try {
+          await updateAuthProfile({ phone: normalizedPhone });
+          setPhoneValue(normalizedPhone);
+          setPhoneError(null);
+        } catch (error) {
+          console.error('Could not save the host phone number before publishing.', error);
+          setPhoneError('save');
+          return;
+        }
+      }
+
       await publishDraft();
       hapticSuccess();
       router.replace('/host' as Href);
     } catch (error) {
+      if (error instanceof Error && error.message === LOCATION_CONFIRMATION_ERROR) {
+        setLocationError(true);
+        return;
+      }
       console.error('Could not publish the host listing.', error);
       setPublishError(true);
     } finally {
@@ -250,19 +281,17 @@ export default function HostCreatePricingPublishScreen() {
 
   return (
     <View style={styles.root}>
-      {stepIndex === 4 ? null : (
-        <HostHeader
-          onBack={handleBack}
-          showBack
-          onExit={stepIndex >= 4 ? undefined : handleExit}
-        />
-      )}
+      <HostHeader
+        onBack={stepIndex === 4 ? handleChecklistBack : handleBack}
+        showBack
+        onExit={stepIndex >= 4 ? undefined : handleExit}
+      />
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          stepIndex === 4 && { paddingHorizontal: 24, paddingTop: insets.top + 24 },
+          stepIndex === 4 && { paddingHorizontal: 24, paddingTop: 16 },
         ]}
         showsVerticalScrollIndicator={false}>
         {stepIndex === 1 ? (
@@ -651,8 +680,9 @@ export default function HostCreatePricingPublishScreen() {
                 </Text>
               </View>
               <PhoneNumberField
-                value={phoneValue || profile?.phone || ''}
+                value={phoneInputValue}
                 onChange={(nextPhone) => {
+                  setPhoneValueEdited(true);
                   setPhoneValue(nextPhone);
                   setPhoneError(null);
                 }}
@@ -669,16 +699,32 @@ export default function HostCreatePricingPublishScreen() {
               <View>
                 <PressableScale
                   accessibilityRole="button"
-                  accessibilityState={{ disabled: phoneSaving }}
-                  disabled={phoneSaving}
+                  accessibilityState={{ disabled: phoneSaving || phoneIsSaved }}
+                  disabled={phoneSaving || phoneIsSaved}
                   onPress={() => void handleSavePhone()}
-                  style={styles.savePhoneButton}>
+                  style={[
+                    styles.savePhoneButton,
+                    phoneIsSaved && styles.savePhoneButtonSaved,
+                    { flexDirection: rowDirection },
+                  ]}>
                   {phoneSaving ? (
                     <ActivityIndicator color={Palette.textInverse} size="small" />
                   ) : (
-                    <Text style={[styles.savePhoneButtonText, { writingDirection }]}>
-                      {listingCopy.publishReview.savePhone}
-                    </Text>
+                    <>
+                      {phoneIsSaved ? (
+                        <CheckCircleIcon size={16} color={Palette.primary} />
+                      ) : null}
+                      <Text
+                        style={[
+                          styles.savePhoneButtonText,
+                          phoneIsSaved && styles.savePhoneButtonTextSaved,
+                          { writingDirection },
+                        ]}>
+                        {phoneIsSaved
+                          ? listingCopy.publishReview.completed
+                          : listingCopy.publishReview.savePhone}
+                      </Text>
+                    </>
                   )}
                 </PressableScale>
               </View>
@@ -706,48 +752,6 @@ export default function HostCreatePricingPublishScreen() {
           </View>
         ) : null}
 
-        {stepIndex === 5 ? (
-          <View style={styles.section}>
-            <Text style={[styles.checksCompleteEyebrow, { textAlign, writingDirection }]}>
-              {listingCopy.publishReview.readyEyebrow}
-            </Text>
-
-            <View style={styles.verifiedBadgeCircle}>
-              <Svg width={44} height={44} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M20 7L9.5 17.5L4 12"
-                  stroke={Palette.primary}
-                  strokeWidth={2.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            </View>
-
-            <Text style={[styles.readyTitle, { textAlign, writingDirection }]}>
-              {listingCopy.publishReview.readyTitle}
-            </Text>
-            <Text style={[styles.readySubtitle, { textAlign, writingDirection }]}>
-              {listingCopy.publishReview.readySubtitle}
-            </Text>
-
-            <View style={styles.completedSummaryCard}>
-              {[
-                listingCopy.publishReview.phoneAdded,
-                listingCopy.publishReview.dateOfBirthConfirmed,
-              ].map((line) => (
-                <View
-                  key={line}
-                  style={[styles.completedLine, { flexDirection: rowDirection }]}>
-                  <CheckCircleIcon size={20} color={Palette.primary} />
-                  <Text style={[styles.completedLineText, { textAlign, writingDirection }]}>
-                    {line}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
       </ScrollView>
 
       {stepIndex === 1 || stepIndex === 2 || stepIndex === 3 ? (
@@ -765,35 +769,56 @@ export default function HostCreatePricingPublishScreen() {
         <View
           style={[
             styles.fullActionFooter,
-            stepIndex === 5 && styles.readyActionFooter,
             { paddingBottom: Math.max(insets.bottom, 24) },
           ]}>
-          {stepIndex === 5 && publishError ? (
+          {stepIndex === 4 && locationError ? (
+            <View style={styles.locationPrompt}>
+              <Text
+                accessibilityRole="alert"
+                style={[styles.publishErrorText, { textAlign, writingDirection }]}>
+                {LOCATION_CONFIRMATION_ERROR}
+              </Text>
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => {
+                  setLocationError(false);
+                  router.push(
+                    '/host/create/basics?step=3&returnTo=pricing-publish' as Href,
+                  );
+                }}
+                style={styles.locationPromptAction}>
+                <Text
+                  style={[
+                    styles.locationPromptLink,
+                    { textAlign, writingDirection },
+                  ]}>
+                  Go to location step
+                </Text>
+              </PressableScale>
+            </View>
+          ) : null}
+          {stepIndex === 4 && publishError ? (
             <Text style={styles.publishErrorText}>
               {listingCopy.publishError}
             </Text>
           ) : null}
           <PressableScale
-            disabled={stepIndex === 5 && isPublishing}
+            disabled={stepIndex === 4 && isPublishing}
             onPress={() => {
               if (stepIndex === 4) {
                 hapticLight();
-                if (!phoneIsSaved) {
-                  setPhoneError('invalid');
-                  return;
-                }
-                setStepIndex(5);
-                return;
               }
               void handlePublish();
             }}
             style={[
               styles.fullActionBtn,
-              stepIndex === 5 && isPublishing && styles.publishButtonDisabled,
+              stepIndex === 4 && isPublishing && styles.publishButtonDisabled,
             ]}>
             <Text style={styles.fullActionText}>
               {stepIndex === 4
-                ? listingCopy.publishReview.reviewReadiness
+                ? isPublishing
+                  ? listingCopy.publishReview.publishing
+                  : listingCopy.publishReview.publish
                 : isPublishing
                     ? listingCopy.publishReview.publishing
                     : listingCopy.publishReview.publish}
@@ -1414,12 +1439,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: Palette.primary,
     alignSelf: 'flex-start',
+    gap: 6,
+  },
+  savePhoneButtonSaved: {
+    backgroundColor: Palette.primarySoft,
   },
   savePhoneButtonText: {
     fontFamily: FontFamilies.medium,
     fontSize: 12,
     color: Palette.textInverse,
     textAlign: 'center',
+  },
+  savePhoneButtonTextSaved: {
+    color: Palette.primary,
   },
   phoneError: {
     fontFamily: FontFamilies.regular,
@@ -1438,48 +1470,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Palette.primary,
   },
-  checksCompleteEyebrow: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 12,
-    color: Palette.primary,
-  },
-  verifiedBadgeCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: Palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  readyTitle: {
-    fontFamily: FontFamilies.semiBold,
-    fontSize: 28,
-    lineHeight: 34,
-    color: Palette.primary,
-  },
-  readySubtitle: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 14,
-    lineHeight: 21,
-    color: Palette.textPrimary,
-  },
-  completedSummaryCard: {
-    backgroundColor: 'rgba(11, 79, 50, 0.08)',
-    borderRadius: 12,
-    paddingVertical: 6,
-  },
-  completedLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    height: 48,
-    paddingHorizontal: 16,
-  },
-  completedLineText: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 14,
-    color: Palette.textPrimary,
-  },
   fullActionFooter: {
     backgroundColor: Palette.surface,
     minHeight: 118,
@@ -1487,9 +1477,18 @@ const styles = StyleSheet.create({
     paddingTop: 34,
     paddingBottom: 30,
   },
-  readyActionFooter: {
-    paddingTop: 14,
-    paddingBottom: 50,
+  locationPrompt: {
+    marginBottom: 8,
+  },
+  locationPromptAction: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  locationPromptLink: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Palette.primary,
   },
   fullActionBtn: {
     height: 54,

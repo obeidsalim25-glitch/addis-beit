@@ -40,6 +40,7 @@ import {
 } from '@/components/booking/DateRangeCalendar';
 import { PriceDetailsModal } from '@/components/booking/PriceDetailsModal';
 import { LeaveReviewModal } from '@/components/reviews/LeaveReviewModal';
+import { ListingLanguageIndicator } from '@/components/ListingLanguageIndicator';
 import {
   BackArrowIcon,
   CalendarOutlineIcon,
@@ -75,6 +76,7 @@ import { useSaved } from '@/context/SavedContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import { useUser } from '@/context/UserContext';
 import { findApartmentById, getApartmentById } from '@/data/apartments';
+import { getLocalizedListingText } from '@/utils/listingText';
 import {
   type ListingReview,
   type ListingReviewRating,
@@ -130,6 +132,17 @@ export default function ApartmentDetailScreen() {
   } = useApartmentListing(params.id);
   const listingCopy = SETTINGS_COPY[language].listings;
   const apartment = loadedApartment ?? getApartmentById(undefined);
+  const localizedTitle = getLocalizedListingText(
+    apartment,
+    'title',
+    language,
+    apartment.fullTitle[language],
+  );
+  const localizedDescription = getLocalizedListingText(
+    apartment,
+    'description',
+    language,
+  );
   const airportDistance =
     apartment.hasSavedCoordinates === false
       ? null
@@ -732,9 +745,20 @@ export default function ApartmentDetailScreen() {
             <Text style={[styles.neighborhoodLabel, { textAlign, writingDirection }]}>
               {apartment.neighborhoodName ?? t.neighborhoods[apartment.neighborhood]}
             </Text>
-            <Text style={[styles.detailTitle, { textAlign, writingDirection }]}>
-              {apartment.fullTitle[language]}
-            </Text>
+            <View
+              style={[
+                styles.localizedListingTitleRow,
+                { flexDirection: rowDirection },
+              ]}>
+              <Text
+                style={[
+                  styles.detailTitle,
+                  { flex: 1, textAlign, writingDirection },
+                ]}>
+                {localizedTitle.text}
+              </Text>
+              <ListingLanguageIndicator language={localizedTitle.originalLanguage} />
+            </View>
 
             <View style={[styles.specsRow, { flexDirection: rowDirection }]}>
               {[
@@ -817,11 +841,22 @@ export default function ApartmentDetailScreen() {
 
           {/* 04 · About This Space */}
           <View style={[styles.sectionStack, { alignItems: alignStart }]}>
-            <Text style={[styles.sectionHeading, { textAlign, writingDirection }]}>
-              {t.details.aboutTitle}
-            </Text>
+            <View
+              style={[
+                styles.localizedSectionHeadingRow,
+                { flexDirection: rowDirection },
+              ]}>
+              <Text style={[styles.sectionHeading, { textAlign, writingDirection }]}>
+                {t.details.aboutTitle}
+              </Text>
+              <ListingLanguageIndicator
+                language={localizedDescription.originalLanguage}
+              />
+            </View>
             <Text style={[styles.bodyText, { textAlign, writingDirection }]}>
-              {aboutExpanded ? apartment.aboutFull[language] : apartment.aboutSummary[language]}
+              {aboutExpanded
+                ? localizedDescription.text
+                : apartment.aboutSummary[language]}
             </Text>
             {hasExpandableAbout ? (
               <Pressable
@@ -1181,7 +1216,7 @@ export default function ApartmentDetailScreen() {
         visible={showAboutModal}
         onClose={() => setShowAboutModal(false)}
         title={t.details.aboutTitle}
-        body={apartment.aboutFull[language]}
+        body={localizedDescription.text}
       />
 
       <PriceDetailsModal
@@ -1322,6 +1357,11 @@ const styles = StyleSheet.create({
     ...Typography.detailTitle,
     color: Palette.textPrimary,
   },
+  localizedListingTitleRow: {
+    width: '100%',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   specsRow: {
     flexWrap: 'wrap',
     gap: 10,
@@ -1403,6 +1443,10 @@ const styles = StyleSheet.create({
   },
   sectionStack: {
     gap: Spacing.three,
+  },
+  localizedSectionHeadingRow: {
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   sectionHeading: {
     ...Typography.detailHeading,

@@ -1,0 +1,57 @@
+Attached Element Context from Integrated Browser
+
+Element: div.css-view-g5y9jx.r-gap-z5qs1h.r-flex-13awgt0
+
+URL: http://localhost:8081/
+
+HTML Path: html > body > div#root > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-backgroundColor-s4j66t.r-flex-13awgt0.r-minHeight-1f2l425.r-width-13qz1uu > div.css-view-g5y9jx.r-flex-13awgt0.r-position-bnwqim.r-width-13qz1uu > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0.r-bottom-1p0dtai.r-left-1d2f490.r-position-u8s1d.r-right-zchlnj.r-top-ipm5af > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0.r-overflow-1udh08x > div.css-view-g5y9jx.r-bottom-1p0dtai.r-left-1d2f490.r-position-u8s1d.r-right-zchlnj.r-top-ipm5af > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-flex-13awgt0 > div.css-view-g5y9jx.r-backgroundColor-s4j66t.r-flex-13awgt0 > div.css-view-g5y9jx.r-WebkitOverflowScrolling-150rngu.r-flexDirection-eqz5dr.r-flexGrow-16y2uox.r-flexShrink-1wbh5a2.r-overflowX-11yh6sk.r-overflowY-1rnoaur.r-transform-agouwx > div.css-view-g5y9jx.r-WebkitOverflowScrolling-150rngu.r-flexDirection-eqz5dr.r-flexGrow-16y2uox.r-flexShrink-1wbh5a2.r-overflowX-11yh6sk.r-overflowY-1rnoaur.r-transform-agouwx.r-scrollbarWidth-2eszeu > div.css-view-g5y9jx.r-gap-1fdih9r.r-paddingTop-95jzfe > div.css-view-g5y9jx.r-gap-1fdih9r.r-overflow-bztko3 > div.css-view-g5y9jx.r-gap-f4gmv6.r-overflow-bztko3 > div.css-view-g5y9jx.r-WebkitOverflowScrolling-150rngu.r-flexDirection-18u37iz.r-flexGrow-16y2uox.r-flexShrink-1wbh5a2.r-overflowX-lltvgl.r-overflowY-buy8e9.r-transform-agouwx.r-overflow-bztko3.r-scrollbarWidth-2eszeu > div.css-view-g5y9jx.r-flexDirection-18u37iz.r-gap-1pnwn9g.r-paddingBottom-i03k3n.r-paddingInline-3pj75a.r-paddingTop-tskmnb > div.css-view-g5y9jx.r-flexDirection-18u37iz > div.css-view-g5y9jx > div.css-view-g5y9jx > div.css-view-g5y9jx.r-backgroundColor-14lw9ot.r-borderColor-1eg8bx3.r-borderRadius-6ncur5.r-borderWidth-rs99b7.r-justifyContent-1wtj0ep.r-paddingBottom-i03k3n.r-paddingInline-c6ipad.r-paddingTop-1h8ys4a.r-position-bnwqim.r-height-1pi2tsx > div.css-view-g5y9jx.r-cursor-1loqt21.r-touchAction-1otgn73.r-gap-1ssbvtb.r-flex-13awgt0 > div.css-view-g5y9jx.r-gap-1ssbvtb.r-paddingInline-1ntr0p.r-flex-13awgt0 > div.css-view-g5y9jx.r-gap-z5qs1h.r-flex-13awgt0
+
+Outer HTML:
+```html
+<div class="css-view-g5y9jx r-gap-z5qs1h r-flex-13awgt0"><div class="css-view-g5y9jx r-gap-9aw3ui r-minWidth-bcqeeo r-width-13qz1uu" style=""><div class="css-view-g5y9jx r-alignItems-1awozwy r-gap-1cmwbt1 r-justifyContent-1wtj0ep r-minWidth-bcqeeo r-width-13qz1uu" style="flex-direction: row;"><div dir="auto" class="css-text-146c3p1 r-maxWidth-dnmrzs r-overflow-1udh08x r-textOverflow-1udbk01 r-whiteSpace-3s2u2q r-wordWrap-1iln25a r-color-l506ur r-flex-13awgt0 r-flexShrink-1wbh5a2 r-fontFamily-izie90 r-fontSize-1i10wst r-fontWeight-majxgm r-lineHeight-135wba7 r-minWidth-bcqeeo" style="padding-right: 2px; padding-left: 2px; text-align: left; direction: ltr;">Bright terrace apartment</div><div dir="auto" class="css-text-146c3p1 r-maxWidth-dnmrzs r-overflow-1udh08x r-textOverflow-1udbk01 r-whiteSpace-3s2u2q r-wordWrap-1iln25a r-color-1v85w9f r-flexShrink-1q142lx r-fontFamily-1lzeb09 r-fontSize-1enofrn r-lineHeight-5fcqz0" style="padding-right: 2px; padding-left: 2px; text-align: left; direction: ltr;">Night</div></div><div class="css-view-g5y9jx r-alignItems-obd0qt r-gap-1cmwbt1 r-justifyContent-1wtj0ep r-minWidth-bcqeeo r-width-13qz1uu" style="flex-direction: row;"><div class="css-view-g5y9jx r-alignItems-1awozwy r-flex-13awgt0 r-gap-9aw3ui r-minWidth-bcqeeo" style="flex-direction: row;"><svg width="18" height="18" viewBox="0 0 13.648 13.648" fill="none"><path d="M11.3736 5.68672C11.3736 9.09873 6.82423 12.5107 6.82423 12.5107C6.82423 12.5107 2.27488 9.09873 2.27488 5.68672C2.27488 4.48016 2.75418 3.32302 3.60735 2.46985C4.46052 1.61668 5.61766 1.13737 6.82423 1.13737C8.03079 1.13737 9.18793 1.61668 10.0411 2.46985C10.8943 3.32302 11.3736 4.48016 11.3736 5.68672Z" stroke="#0B4F32" stroke-width="0.97486" stroke-linecap="round" stroke-linejoin="round"></path><path d="M8.24563 5.68694C8.24563 6.47211 7.60913 7.10862 6.82396 7.10862C6.0388 7.10862 5.40229 6.47211 5.40229 5.68694C5.40229 4.90178 6.0388 4.26527 6.82396 4.26527C7.60913 4.26527 8.24563 4.90178 8.24563 5.68694Z" stroke="#0B4F32" stroke-width="0.97486" stroke-linecap="round" stroke-linejoin="round"></path></svg><div dir="auto" class="css-text-146c3p1 r-maxWidth-dnmrzs r-overflow-1udh08x r-textOverflow-1udbk01 r-whiteSpace-3s2u2q r-wordWrap-1iln25a r-color-1qokbab r-flexShrink-1wbh5a2 r-fontFamily-izie90 r-fontSize-n6v787 r-lineHeight-14yzgew r-minWidth-bcqeeo r-paddingInline-lzsi8w" style="text-align: left; direction: ltr;">Fiyal Bet</div></div><div dir="auto" class="css-text-146c3p1 r-maxWidth-dnmrzs r-overflow-1udh08x r-textOverflow-1udbk01 r-whiteSpace-3s2u2q r-wordWrap-1iln25a r-color-l506ur r-flexShrink-1q142lx r-fontFamily-g1krbk r-fontSize-adyw6z r-lineHeight-135wba7" style="text-align: left; padding-right: 2px; padding-left: 2px; direction: ltr;">$90</div></div></div></div>
+```
+
+Dimensions:
+- top: 466px
+- left: 29px
+- width: 308px
+- height: 69px
+
+CSS:
+```css
+.css-view-g5y9jx { align-content: flex-start; align-items: stretch; background-color: rgba(0, 0, 0, 0); border: 0px solid black; box-sizing: border-box; display: flex; flex-basis: auto; flex-direction: column; flex-shrink: 0; list-style: none; margin: 0px; min-height: 0px; min-width: 0px; padding: 0px; position: relative; text-decoration: none; z-index: 0; }
+.r-flex-13awgt0 { flex: 1 1 0%; }
+.r-gap-z5qs1h { gap: 2px; }
+
+/* Inherited */
+.css-view-g5y9jx { list-style: none }
+.r-cursor-1loqt21 { cursor: pointer }
+
+/* Resolved values */
+margin: 0px;
+padding: 0px;
+border: 0px solid rgb(0, 0, 0);
+text-decoration: rgb(0, 0, 0);
+align-content: flex-start;
+align-items: stretch;
+background-color: rgba(0, 0, 0, 0);
+box-sizing: border-box;
+column-gap: 2px;
+cursor: pointer;
+display: flex;
+flex-basis: 0%;
+flex-direction: column;
+flex-grow: 1;
+flex-shrink: 1;
+height: 69.2812px;
+list-style-image: none;
+list-style-position: outside;
+list-style-type: none;
+min-height: 0px;
+min-width: 0px;
+position: relative;
+row-gap: 2px;
+unicode-bidi: isolate /*UA*/;
+width: 308px;
+z-index: 0;
+```

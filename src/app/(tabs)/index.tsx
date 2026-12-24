@@ -18,18 +18,11 @@ import { ApartmentCard } from '@/components/ApartmentCard';
 import { Header } from '@/components/Header';
 import {
   ArrowRightIcon,
-  BookingProtectionIcon,
-  ClearPricingIcon,
   CtaArrowIcon,
-  DirectChatIcon,
   EyebrowDiamondIcon,
   LocationIcon,
-  PayBankIcon,
-  PayDepositIcon,
-  PayTelebirrIcon,
   PayWhatsAppIcon,
   SearchIcon,
-  VerifiedHostsIcon,
 } from '@/components/Icons';
 import {
   formatShortDate,
@@ -77,7 +70,7 @@ const QUICK_NEIGHBORHOODS: FilterNeighborhood[] = [
   'oldAirport',
 ];
 
-const CAROUSEL_GAP = 18;
+const CAROUSEL_GAP = 16;
 
 interface ApartmentCarouselProps {
   title: string;
@@ -175,6 +168,45 @@ function ApartmentCarousel({
   );
 }
 
+function ListingCarouselSkeleton({ cardWidth }: { cardWidth: number }) {
+  const { rowDirection } = useLanguage();
+  const cardHeight = Math.ceil(cardWidth / 1.82 + 132);
+
+  return (
+    <View style={styles.carouselSection}>
+      <View style={[styles.sectionHeaderRow, { flexDirection: rowDirection }]}>
+        <View style={styles.skeletonSectionTitle} />
+        <View style={styles.skeletonArrow} />
+      </View>
+      <View
+        style={[
+          styles.carouselLoadingTrack,
+          { flexDirection: rowDirection, height: cardHeight },
+        ]}>
+        {[0, 1].map((item) => (
+          <View
+            key={item}
+            style={[
+              styles.skeletonCard,
+              { width: cardWidth, height: cardHeight },
+            ]}>
+            <View style={styles.skeletonPhoto} />
+            <View style={styles.skeletonBody}>
+              <View style={styles.skeletonTitleLine} />
+              <View style={styles.skeletonLocationLine} />
+              <View style={[styles.skeletonPillsRow, { flexDirection: rowDirection }]}>
+                <View style={styles.skeletonPill} />
+                <View style={styles.skeletonPill} />
+                <View style={styles.skeletonPill} />
+              </View>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function ExploreScreen() {
   const router = useRouter();
   const { showNotificationPrompt: notificationPromptParam } =
@@ -192,6 +224,7 @@ export default function ExploreScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [remoteListings, setRemoteListings] = useState<Apartment[]>([]);
   const [listingLoadError, setListingLoadError] = useState(false);
+  const [listingsLoading, setListingsLoading] = useState(true);
   const listingRequestVersion = useRef(0);
   const showNotificationPrompt = notificationPromptParam === '1';
 
@@ -207,6 +240,7 @@ export default function ExploreScreen() {
   const reloadActiveListings = useCallback(async (showRefreshIndicator = false) => {
     const requestVersion = ++listingRequestVersion.current;
     if (showRefreshIndicator) setRefreshing(true);
+    else setListingsLoading(true);
 
     try {
       const rows = await fetchActiveListings();
@@ -222,6 +256,7 @@ export default function ExploreScreen() {
     } finally {
       if (requestVersion === listingRequestVersion.current) {
         setRefreshing(false);
+        setListingsLoading(false);
       }
     }
   }, []);
@@ -258,6 +293,31 @@ export default function ExploreScreen() {
   const kazanchisApartments = useMemo(
     () => getApartmentsByCategory('kazanchis', allApartments),
     [allApartments],
+  );
+  const relevantIds = useMemo(
+    () => new Set(relevantApartments.map(({ id }) => id)),
+    [relevantApartments],
+  );
+  const boleCarouselApartments = useMemo(
+    () =>
+      boleApartments.length > 1
+        ? boleApartments
+        : boleApartments.filter(({ id }) => !relevantIds.has(id)),
+    [boleApartments, relevantIds],
+  );
+  const fiyalBetCarouselApartments = useMemo(
+    () =>
+      fiyalBetApartments.length > 1
+        ? fiyalBetApartments
+        : fiyalBetApartments.filter(({ id }) => !relevantIds.has(id)),
+    [fiyalBetApartments, relevantIds],
+  );
+  const kazanchisCarouselApartments = useMemo(
+    () =>
+      kazanchisApartments.length > 1
+        ? kazanchisApartments
+        : kazanchisApartments.filter(({ id }) => !relevantIds.has(id)),
+    [kazanchisApartments, relevantIds],
   );
 
   const hasActiveFilters = useMemo(() => {
@@ -332,59 +392,6 @@ export default function ExploreScreen() {
     hapticLight();
     void reloadActiveListings(true);
   }, [reloadActiveListings]);
-
-  const features = [
-    {
-      key: 'verifiedHosts',
-      icon: <VerifiedHostsIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.verifiedHostsTitle,
-      description: t.whyBook.items.verifiedHostsDesc,
-    },
-    {
-      key: 'directChat',
-      icon: <DirectChatIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.directChatTitle,
-      description: t.whyBook.items.directChatDesc,
-    },
-    {
-      key: 'clearPricing',
-      icon: <ClearPricingIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.clearPricingTitle,
-      description: t.whyBook.items.clearPricingDesc,
-    },
-    {
-      key: 'bookingProtection',
-      icon: <BookingProtectionIcon size={20} color={Palette.primary} />,
-      title: t.whyBook.items.bookingProtectionTitle,
-      description: t.whyBook.items.bookingProtectionDesc,
-    },
-  ];
-  const payments = [
-    {
-      key: 'telebirr',
-      label: t.payment.telebirr,
-      icon: <PayTelebirrIcon size={16} color={Palette.primary} />,
-      accent: false,
-    },
-    {
-      key: 'bank',
-      label: t.payment.bankTransfer,
-      icon: <PayBankIcon size={16} color={Palette.primary} />,
-      accent: false,
-    },
-    {
-      key: 'whatsapp',
-      label: t.payment.whatsapp,
-      icon: <PayWhatsAppIcon size={16} color={Palette.primary} />,
-      accent: false,
-    },
-    {
-      key: 'deposit',
-      label: t.payment.deposit,
-      icon: <PayDepositIcon size={16} color={Palette.primary} />,
-      accent: true,
-    },
-  ];
 
   return (
     <View style={styles.screen}>
@@ -578,116 +585,50 @@ export default function ExploreScreen() {
           )
         ) : (
           <View style={styles.carouselsStack}>
-            <ApartmentCarousel
-              title={t.sections.mostRelevant}
-              apartments={relevantApartments}
-              cardWidth={cardWidth}
-              onCardPress={handleApartmentPress}
-            />
+            {listingsLoading ? (
+              <>
+                <ListingCarouselSkeleton cardWidth={cardWidth} />
+                <ListingCarouselSkeleton cardWidth={cardWidth} />
+              </>
+            ) : (
+              <>
+                <ApartmentCarousel
+                  title={t.sections.mostRelevant}
+                  apartments={relevantApartments}
+                  cardWidth={cardWidth}
+                  onCardPress={handleApartmentPress}
+                />
 
-            <ApartmentCarousel
-              title={t.sections.popularBole}
-              apartments={boleApartments}
-              cardWidth={cardWidth}
-              onCardPress={handleApartmentPress}
-            />
+                {boleCarouselApartments.length > 0 ? (
+                  <ApartmentCarousel
+                    title={t.sections.popularBole}
+                    apartments={boleCarouselApartments}
+                    cardWidth={cardWidth}
+                    onCardPress={handleApartmentPress}
+                  />
+                ) : null}
 
-            {fiyalBetApartments.length > 0 ? (
-              <ApartmentCarousel
-                title={t.sections.popularFiyalBet}
-                apartments={fiyalBetApartments}
-                cardWidth={cardWidth}
-                onCardPress={handleApartmentPress}
-              />
-            ) : null}
+                {fiyalBetCarouselApartments.length > 0 ? (
+                  <ApartmentCarousel
+                    title={t.sections.popularFiyalBet}
+                    apartments={fiyalBetCarouselApartments}
+                    cardWidth={cardWidth}
+                    onCardPress={handleApartmentPress}
+                  />
+                ) : null}
 
-            <ApartmentCarousel
-              title={t.sections.popularKazanchis}
-              apartments={kazanchisApartments}
-              cardWidth={cardWidth}
-              onCardPress={handleApartmentPress}
-            />
+                {kazanchisCarouselApartments.length > 0 ? (
+                  <ApartmentCarousel
+                    title={t.sections.popularKazanchis}
+                    apartments={kazanchisCarouselApartments}
+                    cardWidth={cardWidth}
+                    onCardPress={handleApartmentPress}
+                  />
+                ) : null}
+              </>
+            )}
           </View>
         )}
-
-        {/* Why Book With Us */}
-        <View style={styles.sectionBlock}>
-          <View style={[styles.sectionHeadingGroup, { alignItems: alignStart }]}>
-            <View style={[styles.eyebrowRow, { flexDirection: rowDirection }]}>
-              <EyebrowDiamondIcon size={8} color={Palette.primary} />
-              <Text style={[styles.sectionEyebrow, { writingDirection }]}>
-                {t.whyBook.eyebrow}
-              </Text>
-            </View>
-            <Text style={[styles.sectionHeadingLarge, { textAlign, writingDirection }]}>
-              {t.whyBook.heading}
-            </Text>
-            <Text style={[styles.trustIntro, { textAlign, writingDirection }]}>
-              {t.whyBook.description}
-            </Text>
-          </View>
-
-          <View style={styles.featureGrid}>
-            {features.map((item) => (
-              <View
-                key={item.key}
-                style={[styles.featureCard, { flexDirection: rowDirection }]}>
-                <View style={styles.featureIconCircle}>{item.icon}</View>
-                <View style={styles.featureCopy}>
-                  <Text style={[styles.featureTitle, { textAlign, writingDirection }]}>
-                    {item.title}
-                  </Text>
-                  <Text style={[styles.featureDescription, { textAlign, writingDirection }]}>
-                    {item.description}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Flexible Payment Options */}
-        <View style={styles.sectionBlock}>
-          <View style={[styles.sectionHeadingGroup, { alignItems: alignStart }]}>
-            <View style={[styles.eyebrowRow, { flexDirection: rowDirection }]}>
-              <EyebrowDiamondIcon size={8} color={Palette.primary} />
-              <Text style={[styles.sectionEyebrow, { writingDirection }]}>
-                {t.payment.eyebrow}
-              </Text>
-            </View>
-            <Text style={[styles.sectionHeadingLarge, { textAlign, writingDirection }]}>
-              {t.payment.heading}
-            </Text>
-          </View>
-
-          <View style={[styles.paymentGrid, { flexDirection: rowDirection }]}>
-            {payments.map((item) => (
-              <View
-                key={item.key}
-                style={[
-                  styles.paymentCard,
-                  item.accent && styles.paymentCardAccent,
-                  { flexDirection: rowDirection },
-                ]}>
-                <View
-                  style={[
-                    styles.paymentIconCircle,
-                    item.accent && styles.paymentIconCircleAccent,
-                  ]}>
-                  {item.icon}
-                </View>
-                <Text
-                  style={[
-                    styles.paymentLabel,
-                    item.accent && styles.paymentLabelAccent,
-                    { textAlign, writingDirection },
-                  ]}>
-                  {item.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
 
         {/* For Owners Banner */}
         <View style={styles.ownersSection}>
@@ -703,7 +644,7 @@ export default function ExploreScreen() {
               <Text
                 style={[
                   styles.ownersTitle,
-                  { alignSelf: 'center', textAlign: 'center', writingDirection },
+                  { alignSelf: alignStart, textAlign, writingDirection },
                 ]}>
                 {t.owners.heading}
               </Text>
@@ -1093,11 +1034,69 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   carouselSection: {
-    gap: Spacing.three,
+    gap: Spacing.sm,
     overflow: 'visible',
   },
   carouselList: {
     overflow: 'visible',
+  },
+  carouselLoadingTrack: {
+    gap: CAROUSEL_GAP,
+    paddingHorizontal: Spacing.screenGutter,
+  },
+  skeletonSectionTitle: {
+    width: 150,
+    height: 18,
+    borderRadius: 4,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  skeletonArrow: {
+    width: 30,
+    height: 30,
+    borderRadius: Radii.pill,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  skeletonCard: {
+    borderRadius: Radii.card,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    backgroundColor: Palette.surface,
+    paddingTop: Spacing.one,
+    paddingHorizontal: 7,
+    paddingBottom: 14,
+  },
+  skeletonPhoto: {
+    width: '100%',
+    aspectRatio: 1.82,
+    borderRadius: Radii.card,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  skeletonBody: {
+    flex: 1,
+    paddingHorizontal: 5,
+    paddingTop: 12,
+    gap: 10,
+  },
+  skeletonTitleLine: {
+    width: '68%',
+    height: 16,
+    borderRadius: 4,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  skeletonLocationLine: {
+    width: '42%',
+    height: 12,
+    borderRadius: 4,
+    backgroundColor: Palette.surfaceMuted,
+  },
+  skeletonPillsRow: {
+    gap: 8,
+  },
+  skeletonPill: {
+    flex: 1,
+    height: 37,
+    borderRadius: Radii.xs,
+    backgroundColor: Palette.surfaceMuted,
   },
   sectionHeaderRow: {
     paddingHorizontal: Spacing.screenGutter,
@@ -1134,119 +1133,14 @@ const styles = StyleSheet.create({
   carouselContent: {
     paddingHorizontal: Spacing.screenGutter,
     paddingTop: 8,
-    paddingBottom: 14,
+    paddingBottom: 12,
     gap: CAROUSEL_GAP,
-  },
-  sectionBlock: {
-    paddingHorizontal: Spacing.screenGutter,
-    gap: Spacing.base,
-  },
-  sectionHeadingGroup: {
-    gap: Spacing.xs,
   },
   sectionEyebrow: {
     ...Typography.eyebrow,
     color: Palette.primary,
     textTransform: 'uppercase',
     flexShrink: 0,
-  },
-  sectionHeadingLarge: {
-    ...Typography.sectionTitle,
-    color: Palette.textPrimary,
-    alignSelf: 'stretch',
-    minWidth: 0,
-    flexShrink: 1,
-  },
-  trustIntro: {
-    ...Typography.bodySmall,
-    color: Palette.textSecondary,
-    maxWidth: 560,
-  },
-  featureGrid: {
-    borderTopWidth: 1,
-    borderTopColor: Palette.border,
-  },
-  featureCard: {
-    alignItems: 'center',
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: Palette.border,
-  },
-  featureIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: Radii.pill,
-    backgroundColor: Palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  featureCopy: {
-    flex: 1,
-    minWidth: 0,
-    flexShrink: 1,
-    gap: Spacing.one,
-  },
-  featureTitle: {
-    ...Typography.featureTitle,
-    color: Palette.textPrimary,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  featureDescription: {
-    ...Typography.featureDescription,
-    color: Palette.textSecondary,
-    fontSize: 13,
-    lineHeight: 18.5,
-  },
-  paymentGrid: {
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-    overflow: 'visible',
-    paddingVertical: 4,
-    marginVertical: -4,
-  },
-  paymentCard: {
-    flex: 1,
-    minWidth: 140,
-    minHeight: 60,
-    backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    borderRadius: Radii.lg,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    alignItems: 'center',
-    gap: Spacing.sm,
-    ...Shadows.card,
-  },
-  paymentCardAccent: {
-    backgroundColor: Palette.primary,
-    borderColor: Palette.primary,
-    borderRadius: Radii.md,
-  },
-  paymentIconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: Radii.pill,
-    backgroundColor: Palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  paymentIconCircleAccent: {
-    backgroundColor: Palette.surface,
-  },
-  paymentLabel: {
-    ...Typography.paymentLabel,
-    color: Palette.textPrimary,
-    flex: 1,
-    minWidth: 0,
-    flexShrink: 1,
-  },
-  paymentLabelAccent: {
-    color: Palette.textInverse,
   },
   ownersSection: {
     paddingHorizontal: Spacing.screenGutter,

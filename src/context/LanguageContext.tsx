@@ -46,6 +46,9 @@ interface Translations {
     baths: (count: number) => string;
     guests: (count: number) => string;
   };
+  listingText: {
+    originalIn: (language: Language) => string;
+  };
   whyBook: {
     eyebrow: string;
     heading: string;
@@ -53,12 +56,10 @@ interface Translations {
     items: {
       verifiedHostsTitle: string;
       verifiedHostsDesc: string;
-      directChatTitle: string;
-      directChatDesc: string;
+      whatsappCoordinationTitle: string;
+      whatsappCoordinationDesc: string;
       clearPricingTitle: string;
       clearPricingDesc: string;
-      bookingProtectionTitle: string;
-      bookingProtectionDesc: string;
     };
   };
   payment: {
@@ -66,8 +67,13 @@ interface Translations {
     heading: string;
     telebirr: string;
     bankTransfer: string;
-    whatsapp: string;
     deposit: string;
+  };
+  welcome: {
+    eyebrow: string;
+    heading: string;
+    description: string;
+    startExploring: string;
   };
   owners: {
     eyebrow: string;
@@ -400,7 +406,7 @@ const translations: Record<Language, Translations> = {
     heroEyebrow: 'ADDIS ABABA, ETHIOPIA',
     heroTitleLine1: 'Stay in Addis,',
     heroTitleLine2: 'Hassle-Free',
-    heroSubtitle: 'Serviced apartments managed directly by Addis Beit.',
+    heroSubtitle: 'Vetted furnished homes across Addis Ababa.',
     searchPlaceholder: 'Start your search',
     searchInputPlaceholder: 'Search Bole, Fiyal Bet, Kazanchis, CMC, Old Airport...',
     clearSearch: 'Clear',
@@ -422,38 +428,45 @@ const translations: Record<Language, Translations> = {
     card: {
       selfCheckIn: 'Self Check-in',
       perNight: '/ night',
-      beds: (count) => `${count} ${count === 1 ? 'Bed' : 'Beds'}`,
-      baths: (count) => `${count} bath`,
-      guests: (count) => `${count} Guest`,
+      beds: (count) => `${count} ${count === 1 ? 'bed' : 'beds'}`,
+      baths: (count) => `${count} ${count === 1 ? 'bath' : 'baths'}`,
+      guests: (count) => `${count} ${count === 1 ? 'guest' : 'guests'}`,
+    },
+    listingText: {
+      originalIn: (language) =>
+        language === 'ar' ? 'Original in Arabic' : 'Original in English',
     },
     whyBook: {
-      eyebrow: 'The Addis Beit standard',
+      eyebrow: 'THE ADDIS BEIT STANDARD',
       heading: 'Why Book With Us',
-      description: 'A marketplace connecting renters directly with local hosts.',
+      description: 'Vetted stays, clear pricing, 30% upfront.',
       items: {
         verifiedHostsTitle: 'Verified Hosts',
-        verifiedHostsDesc: 'ID-checked owners & agents',
-        directChatTitle: 'Direct Host Chat',
-        directChatDesc: 'Message owners directly, no broker runaround',
+        verifiedHostsDesc: 'ID-checked owners & vetted stays',
+        whatsappCoordinationTitle: 'WhatsApp Coordination',
+        whatsappCoordinationDesc: 'Booking & check-in support',
         clearPricingTitle: 'Clear Pricing',
-        clearPricingDesc: 'ETB or USD, zero hidden fees',
-        bookingProtectionTitle: 'Booking Protection',
-        bookingProtectionDesc: 'Confirmed dates before you pay',
+        clearPricingDesc: 'ETB/USD, 30% upfront deposit',
       },
     },
     payment: {
-      eyebrow: 'Pay your way',
+      eyebrow: 'PAY YOUR WAY',
       heading: 'Flexible Payment Options',
       telebirr: 'Telebirr',
-      bankTransfer: 'Local Bank Transfer',
-      whatsapp: 'Pay via WhatsApp',
-      deposit: '30% Deposit Option',
+      bankTransfer: 'Bank Transfer',
+      deposit: '30% Deposit',
+    },
+    welcome: {
+      eyebrow: 'WELCOME TO ADDIS BEIT',
+      heading: 'A better way to stay in Addis',
+      description: 'Vetted stays, clear pricing, 30% upfront deposit.',
+      startExploring: 'Start exploring',
     },
     owners: {
-      eyebrow: 'For owners',
-      heading: 'Own an apartment in Addis?',
-      description: 'Partner with us for full management or brokerage.',
-      cta: 'List your apartment with us',
+      eyebrow: 'FOR OWNERS',
+      heading: 'Have a place in Addis?',
+      description: 'List your furnished home on Addis Beit.',
+      cta: 'List your place',
     },
     footer: {
       whatsappPrefix: 'WhatsApp:',
@@ -867,34 +880,41 @@ const translations: Record<Language, Translations> = {
       baths: (count) => `${count} حمام`,
       guests: (count) => `${count} ضيوف`,
     },
+    listingText: {
+      originalIn: (language) =>
+        language === 'ar' ? 'باللغة العربية' : 'باللغة الإنجليزية',
+    },
     whyBook: {
       eyebrow: 'معيار أديس بيت',
       heading: 'لماذا تحجز معنا',
-      description: 'سوق يربط المستأجرين مباشرةً بالمضيفين المحليين.',
+      description: 'إقامات موثوقة، أسعار واضحة، وعربون 30% مقدمًا.',
       items: {
         verifiedHostsTitle: 'مضيفون موثّقون',
-        verifiedHostsDesc: 'ملاك ووكلاء تم التحقق من هوياتهم',
-        directChatTitle: 'تواصل مباشر مع المضيف',
-        directChatDesc: 'راسل المالك مباشرة دون وسيط',
+        verifiedHostsDesc: 'ملاك تم التحقق من هوياتهم وإقامات تم فحصها',
+        whatsappCoordinationTitle: 'تنسيق عبر واتساب',
+        whatsappCoordinationDesc: 'دعم الحجز وتسجيل الوصول',
         clearPricingTitle: 'أسعار واضحة',
-        clearPricingDesc: 'ETB أو USD، دون رسوم خفية',
-        bookingProtectionTitle: 'حماية الحجز',
-        bookingProtectionDesc: 'تأكيد التواريخ قبل الدفع',
+        clearPricingDesc: 'ETB/USD، عربون 30% مقدمًا',
       },
     },
     payment: {
       eyebrow: 'ادفع بالطريقة التي تناسبك',
       heading: 'خيارات دفع مرنة',
       telebirr: 'تيليبير',
-      bankTransfer: 'تحويل بنكي محلي',
-      whatsapp: 'الدفع عبر واتساب',
-      deposit: 'خيار عربون 30%',
+      bankTransfer: 'تحويل بنكي',
+      deposit: 'عربون 30%',
+    },
+    welcome: {
+      eyebrow: 'مرحبًا بك في أديس بيت',
+      heading: 'إقامة أفضل في أديس',
+      description: 'إقامات موثوقة، أسعار واضحة، وعربون 30% مقدمًا.',
+      startExploring: 'ابدأ الاستكشاف',
     },
     owners: {
-      eyebrow: 'لملاك العقارات',
-      heading: 'هل تملك شقة في أديس؟',
-      description: 'شاركنا للإدارة الكاملة أو الوساطة العقارية.',
-      cta: 'أضف شقتك معنا',
+      eyebrow: 'للملاك',
+      heading: 'هل لديك مكان في أديس؟',
+      description: 'أدرج منزلك المفروش مباشرة عبر أديس بيت.',
+      cta: 'أدرج مكانك',
     },
     footer: {
       whatsappPrefix: 'واتساب:',

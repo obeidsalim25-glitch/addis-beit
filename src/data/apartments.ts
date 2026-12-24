@@ -1,6 +1,6 @@
 import { type ImageProps } from 'expo-image';
 
-import { type NeighborhoodKey } from '@/context/LanguageContext';
+import { type Language, type NeighborhoodKey } from '@/context/LanguageContext';
 import type { ListingSafetyChecklist } from '@/lib/database.types';
 
 export interface TourCategory {
@@ -22,9 +22,18 @@ export interface TourSection {
   photos: ImageProps['source'][];
 }
 
+export interface ListingTextContent {
+  sourceLanguage: Language;
+  originalTitle: string;
+  originalDescription: string;
+  title: Record<Language, string | null>;
+  description: Record<Language, string | null>;
+}
+
 export interface Apartment {
   id: string;
   ownerId?: string;
+  listingText?: ListingTextContent;
   title: {
     en: string;
     ar: string;
